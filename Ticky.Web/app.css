@@ -733,6 +733,18 @@ input[type="checkbox"].toggle {
     @apply flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-card border border-dashed border-line px-5 py-4 text-center text-subtext transition-colors ease-in-out select-none hover:border-secondary hover:bg-secondary/5 hover:text-secondary dark:text-subtextDark dark:hover:border-secondaryDark dark:hover:bg-secondaryDark/10 dark:hover:text-secondaryDark;
 }
 
+/*
+    A label that opens the file input inside it. The input is only visually hidden, so it can be reached by keyboard, and
+    the label shows its focus.
+*/
+.file-picker {
+    @apply relative has-focus-visible:ring-2 has-focus-visible:ring-secondary has-focus-visible:ring-inset has-disabled:cursor-default has-disabled:opacity-50 dark:has-focus-visible:ring-secondaryDark;
+}
+
+.file-picker > input[type="file"] {
+    @apply sr-only;
+}
+
 .board-card-create {
     @apply flex h-min w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-card px-5 py-4 text-add-outline outline-1 outline-dashed outline-line transition-colors ease-in-out select-none hover:bg-secondary/5 hover:text-add-outline-hover hover:outline-add-outline-hover sm:w-72;
 }

@@ -134,6 +134,30 @@ public class RepeatHostedServiceTest
         Assert.That((await db.Cards.SingleAsync(x => x.ColumnId == _firstColumnId && x.Id != _cardId)).CreatedById, Is.EqualTo(_userId));
     }
 
+    [Test]
+    public async Task Job_CopiesTheCardsAttachmentsButNotTheFilesOfItsComments()
+    {
+        using (var db = _provider.GetRequiredService<IDbContextFactory<DataContext>>().CreateDbContext())
+        {
+            var comment = new Comment { Text = "See screenshot", CreatedById = _userId, CardId = _cardId };
+            db.Comments.Add(comment);
+            await db.SaveChangesAsync();
+
+            db.Attachments.AddRange(
+                new Attachment { CardId = _cardId, FileName = "card.bin", OriginalName = "plan.pdf" },
+                new Attachment { CardId = _cardId, CommentId = comment.Id, FileName = "comment.bin", OriginalName = "screenshot.png" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        await RunJobAndGetCopyColumnsAsync();
+
+        using var check = _provider.GetRequiredService<IDbContextFactory<DataContext>>().CreateDbContext();
+        var copied = await check.Attachments.Where(x => x.CardId != _cardId).ToListAsync();
+
+        Assert.That(copied.Select(x => (x.OriginalName, x.CommentId)), Is.EqualTo(new[] { ("plan.pdf", (int?)null) }));
+    }
+
     [TestCase(null)]
     [TestCase(0)]
     [TestCase(999_999)]

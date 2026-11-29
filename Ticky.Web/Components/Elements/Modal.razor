@@ -41,6 +41,7 @@
 	[Parameter]
 	public EventCallback OnSubmitAttempted { get; set; }
 
+	/// <summary>Called whenever the modal closes, whether the user closed it or the dialog did.</summary>
 	[Parameter]
 	public EventCallback OnClose { get; set; }
 
@@ -87,6 +88,8 @@
 
 	public async Task Close()
 	{
+		await OnClose.InvokeAsync();
+
 		_shown = false;
 		StateHasChanged();
 		await Task.Delay(200);
@@ -96,8 +99,6 @@
 
 	private async Task Cancel()
 	{
-		await OnClose.InvokeAsync();
-
 		await OnCancel.InvokeAsync();
 
 		await Close();

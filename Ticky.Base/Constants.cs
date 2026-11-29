@@ -107,6 +107,9 @@ namespace Ticky.Base
             public const long MAX_IMAGE_SIZE = MAX_FILE_SIZE;
             public const long MAX_JSON_SIZE = MAX_FILE_SIZE;
             public const int MAX_FILES = 20;
+
+            /// <summary>A request uploading one file: the file plus room for the multipart framing around it.</summary>
+            public const long MAX_UPLOAD_REQUEST_SIZE = MAX_FILE_SIZE + 64 * 1024;
             public const int DEBOUNCE_TIME_IN_MS = 1000;
             public const int MAX_DISPLAY_NAME_LENGTH = 64;
 

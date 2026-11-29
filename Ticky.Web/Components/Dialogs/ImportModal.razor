@@ -32,13 +32,14 @@
         </div>
 
         <div class="form-group flex flex-col items-center">
-            <InputFile class="hidden" id="file-upload" OnChange="OnFileChanged" />
-            <label for="file-upload" class="board-card-create">
+            @* Enter opens the file picker, so it mustn't reach the modal, which would submit the form. *@
+            <label for="file-upload" class="file-picker board-card-create" @onkeydown:stopPropagation="true">
+                <InputFile id="file-upload" OnChange="OnFileChanged" />
                 @if (_isLoading)
                 {
                     <Spinner/>
                 } else {
-                    <i class="fa fa-upload text-3xl" title="Upload JSON file"></i>
+                    <i class="fa fa-upload text-3xl" aria-hidden="true"></i>
                     <div>Upload JSON</div>
                 }
             </label>

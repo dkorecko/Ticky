@@ -168,6 +168,32 @@ public class BoardExportHelperTest
     }
 
     [Test]
+    public void Serialize_WritesACommentsFilesOnceWithTheCard()
+    {
+        var (board, _) = NewBoard();
+        var card = board.Columns[0].Cards[0];
+        var comment = card.Comments[0];
+        comment.Id = 5;
+
+        // Linked both ways, as when a card's comments and attachments are loaded together.
+        foreach (var name in new[] { "one.png", "two.png", "three.png" })
+        {
+            var file = new Attachment { CardId = 0, Card = card, CommentId = comment.Id, Comment = comment, FileName = $"stored-{name}", OriginalName = name };
+            card.Attachments.Add(file);
+            comment.Attachments.Add(file);
+        }
+
+        var json = BoardExportHelper.Serialize(board);
+
+        foreach (var name in new[] { "one.png", "two.png", "three.png" })
+            Assert.That(json.Split($"\"{name}\""), Has.Length.EqualTo(2), name);
+
+        using var document = JsonDocument.Parse(json);
+        var attachments = document.RootElement.GetProperty("Columns")[0].GetProperty("Cards")[0].GetProperty("Attachments").EnumerateArray();
+        Assert.That(attachments.Select(x => x.GetProperty("CommentId").GetInt32()), Is.EqualTo(new[] { 5, 5, 5 }));
+    }
+
+    [Test]
     public void Serialize_KeepsTheRestOfTheBoard()
     {
         var (board, _) = NewBoard();

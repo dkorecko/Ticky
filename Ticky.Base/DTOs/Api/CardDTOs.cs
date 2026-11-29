@@ -4,6 +4,7 @@ namespace Ticky.Base.DTOs.Api;
 /// <param name="Code">The key people know it by, like <c>TKY-12</c>.</param>
 /// <param name="Index">Its position in the column, from 0 at the top.</param>
 /// <param name="SnoozedUntil">While set, the card is hidden from the board until then.</param>
+/// <param name="AttachmentCount">Files attached to the card itself, not counting the files of its comments.</param>
 public record CardSummaryDTO(
     int Id,
     int Number,
@@ -36,6 +37,7 @@ public record CardSummaryDTO(
 /// <param name="SnoozedUntil">While set, the card is hidden from the board until then.</param>
 /// <param name="Repeat">If the card repeats, how; null otherwise.</param>
 /// <param name="Comments">Newest first.</param>
+/// <param name="Attachments">Files attached to the card itself. A comment's files are listed with the comment.</param>
 /// <param name="Links">Related cards, possibly on other boards you can open.</param>
 /// <param name="TimeRecords">Time tracked on the card by everyone; a record without an end is a running timer.</param>
 public record CardDetailDTO(
@@ -75,16 +77,26 @@ public record CardAssigneeDTO(int Id, string DisplayName);
 /// <param name="Index">Its position in the card's list, from 0.</param>
 public record SubtaskDTO(int Id, string Text, bool Completed, int Index, IReadOnlyList<int> AssigneeIds);
 
-public record CommentDTO(int Id, string Text, DateTime CreatedAt, int CreatedById, string CreatedByName);
+/// <param name="Text">Can be empty when the comment has files.</param>
+/// <param name="Attachments">Files posted with the comment.</param>
+public record CommentDTO(
+    int Id,
+    string Text,
+    DateTime CreatedAt,
+    int CreatedById,
+    string CreatedByName,
+    IReadOnlyList<AttachmentDTO> Attachments
+);
 
 /// <param name="At">When the card's assignees and creator get an e-mail about it (if the instance sends e-mail).</param>
 public record ReminderDTO(int Id, DateTime At);
 
+/// <param name="CommentId">The comment it was posted with; null for a file attached to the card itself.</param>
 /// <param name="Name">The file's name as uploaded.</param>
-public record AttachmentDTO(int Id, int CardId, string Name, DateTime CreatedAt)
+public record AttachmentDTO(int Id, int CardId, int? CommentId, string Name, DateTime CreatedAt)
 {
     /// <summary>Whether the web app shows a preview of it.</summary>
-    public bool IsImage => Constants.Attachments.IMAGE_FILE_EXTENSIONS.Contains(Path.GetExtension(Name));
+    public bool IsImage => Entities.Attachment.IsImageFile(Name);
 
     /// <summary>Downloads the file. Send your token with the request, as with every other endpoint.</summary>
     public string DownloadUrl => $"{Constants.BASE_URL}{Constants.Api.BasePath}/cards/{CardId}/attachments/{Id}/content";

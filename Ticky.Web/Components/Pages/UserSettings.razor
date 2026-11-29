@@ -191,8 +191,10 @@
             }
 
             <div class="flex flex-row gap-4">
-                <label class="btn btn-yellow max-w-44" for="file-upload">Upload</label>
-                <InputFile class="hidden" id="file-upload" OnChange="OnFileChanged" accept="@string.Join(',', Constants.Avatars.CONTENT_TYPES.Keys)" />
+                <label class="file-picker btn btn-yellow max-w-44" for="file-upload">
+                    Upload
+                    <InputFile id="file-upload" OnChange="OnFileChanged" accept="@string.Join(',', Constants.Avatars.CONTENT_TYPES.Keys)" />
+                </label>
                 <button class="btn btn-red max-w-44" @onclick="RestoreToOriginal">Reset</button>
             </div>
         </div>

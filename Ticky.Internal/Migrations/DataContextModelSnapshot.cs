@@ -314,6 +314,9 @@ namespace Ticky.Internal.Migrations
                     b.Property<int>("CardId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("CommentId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
@@ -328,6 +331,8 @@ namespace Ticky.Internal.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CardId");
+
+                    b.HasIndex("CommentId");
 
                     b.ToTable("Attachments");
                 });
@@ -1514,7 +1519,14 @@ namespace Ticky.Internal.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Ticky.Base.Entities.Comment", "Comment")
+                        .WithMany("Attachments")
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.Navigation("Card");
+
+                    b.Navigation("Comment");
                 });
 
             modelBuilder.Entity("Ticky.Base.Entities.Board", b =>
@@ -1823,6 +1835,11 @@ namespace Ticky.Internal.Migrations
             modelBuilder.Entity("Ticky.Base.Entities.Column", b =>
                 {
                     b.Navigation("Cards");
+                });
+
+            modelBuilder.Entity("Ticky.Base.Entities.Comment", b =>
+                {
+                    b.Navigation("Attachments");
                 });
 
             modelBuilder.Entity("Ticky.Base.Entities.Project", b =>

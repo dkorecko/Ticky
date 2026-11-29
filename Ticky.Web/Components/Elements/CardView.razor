@@ -61,13 +61,17 @@
                 @Card.Deadline.Value.ToShortString()
             </label>
         }
-        @if (Card.Attachments.Any())
+        @{
+            // Files posted with comments belong to the comments, as in the card dialog.
+            var attachmentCount = Card.Attachments.Count(x => x.CommentId is null);
+        }
+        @if (attachmentCount > 0)
         {
             <label class="card-data-point">
                 <span class="material-symbols-rounded self-center" title="Attached files">
                     attach_file
                 </span>
-                @Card.Attachments.Count
+                @attachmentCount
             </label>
         }
         @if (Card.Subtasks.Any())

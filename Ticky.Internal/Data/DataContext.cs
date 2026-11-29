@@ -124,6 +124,13 @@ namespace Ticky.Internal.Data
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder
+                .Entity<Comment>()
+                .HasMany(x => x.Attachments)
+                .WithOne(x => x.Comment)
+                .HasForeignKey(x => x.CommentId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder
                 .Entity<Card>()
                 .HasMany(x => x.Activities)
                 .WithOne(x => x.Card)
