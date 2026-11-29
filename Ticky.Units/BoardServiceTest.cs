@@ -1,4 +1,7 @@
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Ticky.Internal.Data;
 using Ticky.Base.DTOs;
 
 namespace Ticky.Units;
@@ -199,6 +202,145 @@ public class BoardServiceTest
             Assert.That(copiedColumn.Cards.Count(x => x.Assignees.Any(a => a.Id == _db.BoardMemberId)), Is.EqualTo(2));
             Assert.That(copiedColumn.Cards.SelectMany(x => x.Labels).Select(x => x.Id).Distinct(), Is.EqualTo(new[] { copy.Labels.Single().Id }));
         });
+    }
+
+    #endregion
+
+    #region Visits
+
+    [Test]
+    public async Task RecordVisit_Twice_KeepsOneRowWithTheLaterTime()
+    {
+        Assert.That((await _boards.RecordVisitAsync(_db.BoardId, _db.BoardMemberId)).Succeeded, Is.True);
+        var id = (await GetVisitsAsync()).Single().Id;
+        await BackdateVisitsAsync();
+
+        Assert.That((await _boards.RecordVisitAsync(_db.BoardId, _db.BoardMemberId)).Succeeded, Is.True);
+
+        var visit = (await GetVisitsAsync()).Single();
+        using var db = _db.CreateDbContext();
+        Assert.That(visit.Id, Is.EqualTo(id));
+        Assert.That(visit.VisitTime, Is.EqualTo(DateTime.Now).Within(TimeSpan.FromMinutes(1)));
+        Assert.That((await db.Users.SingleAsync(x => x.Id == _db.BoardMemberId)).LastVisitedBoardId, Is.EqualTo(_db.BoardId));
+    }
+
+    [Test]
+    public async Task RecordVisit_LeavesOtherBoardsAndUsersAlone()
+    {
+        var other = await _db.AddOtherBoardAsync(_db.BoardMemberId);
+        await _boards.RecordVisitAsync(other.BoardId, _db.BoardMemberId);
+        await _boards.RecordVisitAsync(_db.BoardId, _db.BoardAdminId);
+        await _boards.RecordVisitAsync(_db.BoardId, _db.BoardMemberId);
+        await BackdateVisitsAsync();
+
+        await _boards.RecordVisitAsync(_db.BoardId, _db.BoardMemberId);
+
+        var updated = (await GetVisitsAsync()).Single(x => x.VisitTime.Year > 2000);
+        Assert.That((updated.BoardId, updated.UserId), Is.EqualTo((_db.BoardId, _db.BoardMemberId)));
+
+        using var db = _db.CreateDbContext();
+        var lastBoards = await db.Users.Where(x => x.LastVisitedBoardId != null).ToDictionaryAsync(x => x.Id, x => x.LastVisitedBoardId);
+        Assert.That(lastBoards, Is.EquivalentTo(new Dictionary<int, int?> { [_db.BoardAdminId] = _db.BoardId, [_db.BoardMemberId] = _db.BoardId }));
+    }
+
+    [Test]
+    public async Task RecordVisit_NoAccess_NotFoundAndNothingRecorded()
+    {
+        Assert.That((await _boards.RecordVisitAsync(_db.BoardId, _db.OutsiderId)).Status, Is.EqualTo(OperationStatus.NotFound));
+
+        using var db = _db.CreateDbContext();
+        Assert.That(await GetVisitsAsync(), Is.Empty);
+        Assert.That(await db.Users.AnyAsync(x => x.LastVisitedBoardId != null), Is.False);
+    }
+
+    [Test]
+    public async Task RecordVisit_RowReplacedByAnotherLoad_DoesNotThrow()
+    {
+        await _boards.RecordVisitAsync(_db.BoardId, _db.BoardMemberId);
+
+        // The other load replaces the row, the way visits were recorded before, after this one has read it.
+        var interleaved = await RecordVisitWithAsync(async () =>
+        {
+            using var db = _db.CreateDbContext();
+            await db.LastVisits.ExecuteDeleteAsync();
+            db.LastVisits.Add(new LastVisit { BoardId = _db.BoardId, UserId = _db.BoardMemberId, VisitTime = DateTime.Now });
+            await db.SaveChangesAsync();
+        });
+
+        Assert.That(interleaved, Is.True);
+        Assert.That(await GetVisitsAsync(), Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task RecordVisit_TwoFirstVisitsAtOnce_LaterVisitUpdatesBothRows()
+    {
+        var interleaved = await RecordVisitWithAsync(() => _boards.RecordVisitAsync(_db.BoardId, _db.BoardMemberId));
+
+        Assert.That(interleaved, Is.True);
+        Assert.That(await GetVisitsAsync(), Has.Count.EqualTo(2));
+
+        await BackdateVisitsAsync();
+        await _boards.RecordVisitAsync(_db.BoardId, _db.BoardMemberId);
+
+        Assert.That((await GetVisitsAsync()).Select(x => x.VisitTime), Has.All.GreaterThan(new DateTime(2001, 1, 1)));
+    }
+
+    private async Task<List<LastVisit>> GetVisitsAsync()
+    {
+        using var db = _db.CreateDbContext();
+        return await db.LastVisits.AsNoTracking().ToListAsync();
+    }
+
+    private async Task BackdateVisitsAsync()
+    {
+        using var db = _db.CreateDbContext();
+        await db.LastVisits.ExecuteUpdateAsync(x => x.SetProperty(y => y.VisitTime, new DateTime(2000, 1, 1)));
+    }
+
+    /// <summary>Records a visit, running <paramref name="otherLoad"/> after it has read the visits and before it writes them.</summary>
+    private async Task<bool> RecordVisitWithAsync(Func<Task> otherLoad)
+    {
+        using var seed = _db.CreateDbContext();
+        var interceptor = new BeforeVisitWrite(otherLoad);
+        var options = new DbContextOptionsBuilder<DataContext>()
+            .UseSqlite(seed.Database.GetDbConnection())
+            .AddInterceptors(interceptor)
+            .Options;
+        var factory = new Mock<IDbContextFactory<DataContext>>();
+        factory.Setup(x => x.CreateDbContext()).Returns(() => new DataContext(options));
+
+        await new BoardService(factory.Object).RecordVisitAsync(_db.BoardId, _db.BoardMemberId);
+        return interceptor.Ran;
+    }
+
+    private sealed class BeforeVisitWrite(Func<Task> action) : ISaveChangesInterceptor, IDbCommandInterceptor
+    {
+        public bool Ran { get; private set; }
+
+        public async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            await RunOnceAsync();
+            return result;
+        }
+
+        public async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("\"LastVisits\""))
+                await RunOnceAsync();
+
+            return result;
+        }
+
+        private async Task RunOnceAsync()
+        {
+            if (Ran)
+                return;
+
+            Ran = true;
+            await action();
+        }
     }
 
     #endregion

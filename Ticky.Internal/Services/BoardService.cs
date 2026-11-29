@@ -121,6 +121,45 @@ public class BoardService(IDbContextFactory<DataContext> dbContextFactory)
     }
 
     /// <summary>
+    /// Records that the user opened the board: when, and as the board they opened last. Safe when the same board loads
+    /// twice at once, e.g. in two tabs. Nothing in the database keeps two first visits from both adding a row; later
+    /// visits then update both.
+    /// </summary>
+    public async Task<OperationResult> RecordVisitAsync(int boardId, int userId)
+    {
+        using var db = dbContextFactory.CreateDbContext();
+
+        if (await db.GetBoardAccessAsync(boardId, userId) == AccessLevel.None)
+            return OperationResult.NotFound(BoardAccessHelper.BOARD_NOT_FOUND);
+
+        var now = DateTime.Now;
+
+        await db.Users
+            .Where(x => x.Id == userId)
+            .ExecuteUpdateAsync(x => x.SetProperty(y => y.LastVisitedBoardId, boardId));
+
+        // Updated by id: filtering by user and board locks rows through two indexes, which can deadlock.
+        var visitIds = await db.LastVisits
+            .Where(x => x.UserId == userId && x.BoardId == boardId)
+            .Select(x => x.Id)
+            .ToListAsync();
+
+        if (visitIds.Count > 0)
+        {
+            await db.LastVisits
+                .Where(x => visitIds.Contains(x.Id))
+                .ExecuteUpdateAsync(x => x.SetProperty(y => y.VisitTime, now));
+        }
+        else
+        {
+            db.LastVisits.Add(new LastVisit { UserId = userId, BoardId = boardId, VisitTime = now });
+            await db.SaveChangesAsync();
+        }
+
+        return OperationResult.Success;
+    }
+
+    /// <summary>
     /// Copies the board into a project the user administers: its board members, labels, columns and cards with their
     /// labels, assignees, subtasks, reminders and repeats. Comments, attachments, time records, links and activity
     /// stay with the original. The copy is named "Copy of …". Only admins of the board may clone it.

@@ -7,6 +7,7 @@
 @inject IJSRuntime _js
 @inject ILogger<BoardView> _logger
 @inject IHttpContextAccessor _httpContextAccessor
+@inject BoardService _boardService
 @inject CardService _cardService
 @inject ColumnService _columnService
 @inherits NotifiableBase
@@ -359,30 +360,10 @@
         if (_board is null)
             return;
 
-        using var db = _dbContextFactory.CreateDbContext();
+        var visit = await _boardService.RecordVisitAsync(_board.Id, _user.Id);
 
-        var user = await db.Users
-            .Include(x => x.LastVisits)
-            .FirstOrDefaultAsync(x => x.Id.Equals(_user.Id));
-
-        if (user is null)
+        if (!visit.Succeeded)
             return;
-
-        user.LastVisitedBoardId = _board.Id;
-
-        var pastVisit = user.LastVisits.FirstOrDefault(x => x.BoardId.Equals(_board.Id));
-
-        if (pastVisit is not null)
-            user.LastVisits.Remove(pastVisit);
-
-        user.LastVisits.Add(new LastVisit
-        {
-            UserId = _user.Id,
-            BoardId = _board.Id,
-            VisitTime = DateTime.Now
-        });
-
-        await db.SaveChangesAsync();
 
         if(CardId.HasValue)
             _editCardModal?.Open(CardId.Value, _members, _board.Columns);
