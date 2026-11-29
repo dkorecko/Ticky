@@ -85,7 +85,8 @@ public class RepeatHostedService(IServiceScopeFactory serviceScopeFactory) : Abs
 
             newCard.Attachments =
             [
-                .. card.Attachments.Select(x => new Attachment()
+                // Comments aren't copied, so neither are their files.
+                .. card.Attachments.Where(x => x.CommentId is null).Select(x => new Attachment()
                 {
                     CardId = newCard.Id,
                     FileName = x.FileName,

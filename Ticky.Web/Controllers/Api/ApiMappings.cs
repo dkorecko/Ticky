@@ -112,7 +112,14 @@ public static class ApiMappings
     #region Cards
 
     public static readonly Expression<Func<Comment, CommentDTO>> CommentProjection = comment =>
-        new CommentDTO(comment.Id, comment.Text, comment.CreatedAt, comment.CreatedById, comment.CreatedBy.DisplayName);
+        new CommentDTO(
+            comment.Id,
+            comment.Text,
+            comment.CreatedAt,
+            comment.CreatedById,
+            comment.CreatedBy.DisplayName,
+            comment.Attachments.OrderBy(a => a.Id).Select(a => a.ToDto()).ToList()
+        );
 
     public static readonly Expression<Func<TimeRecord, TimeRecordDTO>> TimeRecordProjection = record =>
         new TimeRecordDTO(record.Id, record.CardId, record.UserId, record.User.DisplayName, record.StartedAt, record.EndedAt);
@@ -147,7 +154,7 @@ public static class ApiMappings
             card.Labels.Select(l => l.Id).ToList(),
             card.Subtasks.Count,
             card.Subtasks.Count(s => s.Completed),
-            card.Attachments.Count,
+            card.Attachments.Count(a => a.CommentId == null),
             card.Comments.Count
         );
 
@@ -178,7 +185,7 @@ public static class ApiMappings
                 .ToList(),
             card.Comments.OrderByDescending(c => c.CreatedAt).AsQueryable().Select(CommentProjection).ToList(),
             card.Reminders.OrderBy(r => r.At).Select(r => new ReminderDTO(r.Id, r.At)).ToList(),
-            card.Attachments.OrderBy(a => a.Id).Select(a => new AttachmentDTO(a.Id, a.CardId, a.OriginalName, a.CreatedAt)).ToList(),
+            card.Attachments.Where(a => a.CommentId == null).OrderBy(a => a.Id).Select(a => a.ToDto()).ToList(),
             card.LinkedIssuesOne.OrderBy(l => l.Id).AsQueryable().Select(CardLinkProjection).ToList(),
             card.TimeRecords.OrderBy(t => t.StartedAt).AsQueryable().Select(TimeRecordProjection).ToList()
         );
@@ -189,7 +196,7 @@ public static class ApiMappings
     public static ReminderDTO ToDto(this Reminder reminder) => new(reminder.Id, reminder.At);
 
     public static AttachmentDTO ToDto(this Attachment attachment) =>
-        new(attachment.Id, attachment.CardId, attachment.OriginalName, attachment.CreatedAt);
+        new(attachment.Id, attachment.CardId, attachment.CommentId, attachment.OriginalName, attachment.CreatedAt);
 
     public static CardAssigneeDTO ToAssigneeDto(this User user) => new(user.Id, user.DisplayName);
 

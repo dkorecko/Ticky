@@ -3,7 +3,10 @@ using Ticky.Base.DTOs.Api;
 
 namespace Ticky.Web.Controllers.Api;
 
-/// <summary>Files attached to a card. A card lists its attachments, each with a download link.</summary>
+/// <summary>
+/// Files attached to a card. A card lists its attachments, each with a download link. Files posted with a comment are
+/// listed with the comment, and are downloaded and deleted here too.
+/// </summary>
 [Route(Constants.Api.RoutePrefix + "/cards/{cardId:int}/attachments")]
 [Tags("Attachments")]
 [ProblemResponse(StatusCodes.Status404NotFound)]
@@ -24,8 +27,8 @@ public class CardAttachmentsController(AttachmentService attachmentService, Card
     [HttpPost]
     [ApiWrite(tokenOnly: true)]
     [Consumes("multipart/form-data")]
-    [RequestSizeLimit(Constants.Limits.MAX_FILE_SIZE + 64 * 1024)]
-    [RequestFormLimits(MultipartBodyLengthLimit = Constants.Limits.MAX_FILE_SIZE + 64 * 1024)]
+    [RequestSizeLimit(Constants.Limits.MAX_UPLOAD_REQUEST_SIZE)]
+    [RequestFormLimits(MultipartBodyLengthLimit = Constants.Limits.MAX_UPLOAD_REQUEST_SIZE)]
     [ProblemResponse(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<AttachmentDTO>(StatusCodes.Status201Created)]
     public async Task<ActionResult<AttachmentDTO>> Upload(int cardId, IFormFile? file)
@@ -34,7 +37,7 @@ public class CardAttachmentsController(AttachmentService attachmentService, Card
             return Invalid(nameof(file), "Send the file in a form field named file.");
 
         await using var content = file.OpenReadStream();
-        var result = await attachmentService.AddAsync(cardId, UserId, content, file.FileName, file.Length);
+        var result = await attachmentService.AddAsync(cardId, UserId, new AttachmentService.Upload(content, file.FileName, file.Length));
 
         if (await FailureOrNotifyAsync(result, cardId) is { } refused)
             return refused;
@@ -63,10 +66,14 @@ public class CardAttachmentsController(AttachmentService attachmentService, Card
     }
 
     /// <summary>Delete an attachment</summary>
+    /// <remarks>
+    /// A comment's file can only be deleted by the comment's author. A comment left with neither text nor files is
+    /// deleted with its last file.
+    /// </remarks>
     /// <param name="cardId">The card's id.</param>
     /// <param name="attachmentId">The attachment's id.</param>
     /// <response code="204">The attachment is deleted.</response>
-    /// <response code="403">The token is read-only.</response>
+    /// <response code="403">The token is read-only, or the file is on someone else's comment.</response>
     /// <response code="404">The card or attachment doesn't exist, or you aren't a member of the card's board or project.</response>
     [HttpDelete("{attachmentId:int}")]
     [ApiWrite]

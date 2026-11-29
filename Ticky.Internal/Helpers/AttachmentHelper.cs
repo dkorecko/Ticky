@@ -2,11 +2,7 @@
 
 public static class AttachmentHelper
 {
-    public static bool IsImage(Attachment attachment)
-    {
-        var extension = Path.GetExtension(attachment.OriginalName);
-        return Constants.Attachments.IMAGE_FILE_EXTENSIONS.Contains(extension);
-    }
+    public static bool IsImage(Attachment attachment) => Attachment.IsImageFile(attachment.OriginalName);
 
     public static string GetFileTypeFromAttachment(Attachment attachment)
     {

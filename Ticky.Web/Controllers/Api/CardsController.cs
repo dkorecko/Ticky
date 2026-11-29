@@ -234,7 +234,10 @@ public class CardsController(IDbContextFactory<DataContext> dbContextFactory, Ca
     #endregion
 
     /// <summary>Comment on a card</summary>
-    /// <remarks>Adds a comment as you. Open boards update right away.</remarks>
+    /// <remarks>
+    /// Adds a comment as you. Open boards update right away. To post files with it, upload each to the new comment
+    /// (`POST /cards/{cardId}/comments/{commentId}/attachments`).
+    /// </remarks>
     /// <param name="id">The card's id.</param>
     /// <param name="request">The comment.</param>
     /// <response code="201">The new comment.</response>

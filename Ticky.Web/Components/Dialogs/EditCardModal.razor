@@ -304,54 +304,8 @@
                             <hr />
                             <section class="flex flex-col gap-3">
                                 <h5 class="text-card-heading font-semibold select-none">Attachments</h5>
-                                @{
-                                    var imageAttachments = _card.Attachments.Where(AttachmentHelper.IsImage).ToList();
-                                    var fileAttachments = _card.Attachments.Where(x => !AttachmentHelper.IsImage(x)).ToList();
-                                }
-
-                                @if (imageAttachments.Count > 0)
-                                {
-                                    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                        @foreach (var attachment in imageAttachments)
-                                        {
-                                            <article @key="attachment.Id" class="group relative overflow-hidden rounded-lg border border-line transition-colors hover:border-secondary/40 dark:hover:border-secondaryDark/40 @(imageAttachments.Count == 1 ? "sm:col-span-2" : string.Empty)">
-                                                <button type="button" class="block w-full cursor-pointer overflow-hidden text-left" aria-label="Download @attachment.OriginalName" @onclick="() => DownloadAttachment(attachment)">
-                                                    <img class="w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] @(imageAttachments.Count == 1 ? "max-h-96 min-h-56" : "h-44")"
-                                                         src="@GetAttachmentPreviewUrl(attachment)"
-                                                         alt="@attachment.OriginalName"
-                                                         loading="lazy" />
-                                                    <span class="absolute inset-x-0 bottom-0 flex items-end bg-gradient-to-t from-black/70 via-black/25 to-transparent px-3 pt-10 pb-2 text-xs font-medium text-white">
-                                                        <span class="truncate pr-8">@attachment.OriginalName</span>
-                                                    </span>
-                                                </button>
-                                                <button type="button" class="material-symbols-rounded absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/50 !text-lg text-white backdrop-blur-sm transition hover:bg-red-button sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
-                                                        title="Delete attachment"
-                                                        aria-label="Delete @attachment.OriginalName"
-                                                        @onclick="() => DeleteAttachment(attachment)"
-                                                        @onclick:stopPropagation="true">delete</button>
-                                            </article>
-                                        }
-                                    </div>
-                                }
-
-                                @if (fileAttachments.Count > 0)
-                                {
-                                    <div class="flex flex-col gap-1">
-                                        @foreach (var attachment in fileAttachments)
-                                        {
-                                            <div @key="attachment.Id" class="group flex cursor-pointer flex-row items-center gap-3 rounded-lg border border-line px-3 py-2 transition-colors select-none hover:border-secondary/40 hover:bg-secondary/5 dark:hover:border-secondaryDark/40 dark:hover:bg-secondaryDark/10"
-                                                 @onclick="() => DownloadAttachment(attachment)" title="Download">
-                                                <div class='@GetAttachmentTileClass(attachment) flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-2xs font-semibold tracking-wide'>@GetAttachmentExtension(attachment)</div>
-                                                <div class="flex min-w-0 flex-1 flex-col">
-                                                    <span class="truncate text-sm font-medium">@attachment.OriginalName</span>
-                                                    <span class="subtext text-2xs">@AttachmentHelper.GetFileTypeFromAttachment(attachment)</span>
-                                                </div>
-                                                <span class="material-symbols-rounded !text-lg text-subtext opacity-0 transition-opacity group-hover:opacity-100 dark:text-subtextDark">download</span>
-                                                <button type="button" class="material-symbols-rounded icon-button !text-lg hover:!text-red-button" @onclick="() => DeleteAttachment(attachment)" @onclick:stopPropagation=true title="Delete attachment">delete</button>
-                                            </div>
-                                        }
-                                    </div>
-                                }
+                                @* Files posted with comments are shown with their comments. *@
+                                <AttachmentList Attachments="_card.Attachments.Where(x => x.CommentId is null).ToList()" OnDelete="DeleteAttachment" />
 
                                 <label class="upload-zone" for="file-upload">
                                     <span class="material-symbols-rounded !text-2xl" title="Upload attachment">upload_file</span>
@@ -362,16 +316,44 @@
                         }
                         else if (_tab == 1)
                         {
-                            <textarea class="input-field max-h-48 min-h-24 resize-none [field-sizing:content]"
+                            @* Files pasted while typing here go to the comment, not the card (see attachCardPasteHandler). *@
+                            <textarea class="input-field max-h-48 min-h-24 resize-none [field-sizing:content]" data-comment-input
                                 @oninput="OnCommentTextChanged" value="@_commentText"
                                 placeholder="Say what's on your mind ..."></textarea>
-                            <div class="flex flex-row justify-end">
-                                <button class="btn btn-yellow !w-max px-4" @onclick="PostComment">Submit</button>
+                            @if (_commentFiles.Files.Count > 0 || _commentFiles.IsAdding)
+                            {
+                                <div class="flex flex-row flex-wrap gap-1.5">
+                                    @foreach (var file in _commentFiles.Files)
+                                    {
+                                        <span @key="file.Path" class="inline-flex max-w-full min-w-0 flex-row items-center gap-1.5 rounded-button border border-line py-0.5 pr-0.5 pl-2 text-xs">
+                                            <span class="material-symbols-rounded shrink-0 !text-sm text-subtext dark:text-subtextDark">@(Attachment.IsImageFile(file.Name) ? "image" : "draft")</span>
+                                            <span class="truncate font-medium">@file.Name</span>
+                                            <span class="shrink-0 subtext">@file.Length.ToHumanReadableSize()</span>
+                                            <button type="button" class="material-symbols-rounded icon-button shrink-0 !p-0.5 !text-sm hover:!text-red-button" title="Remove @file.Name" aria-label="Remove @file.Name" disabled="@_postingComment" @onclick="() => RemoveCommentFile(file)">close</button>
+                                        </span>
+                                    }
+                                    @if (_commentFiles.IsAdding)
+                                    {
+                                        <span class="inline-flex flex-row items-center gap-1.5 px-1 py-0.5 text-xs subtext">
+                                            <span class="material-symbols-rounded animate-spin !text-sm">progress_activity</span>
+                                            Adding files ...
+                                        </span>
+                                    }
+                                </div>
+                            }
+                            <div class="flex flex-row items-center justify-between gap-2">
+                                <label class="chip-button" for="comment-file-upload" title="Attach files to the comment">
+                                    <span class="material-symbols-rounded">attach_file</span>Attach files
+                                    <InputFile class="hidden" multiple id="comment-file-upload" OnChange="OnCommentFilesChanged" />
+                                </label>
+                                <button class="btn btn-yellow !w-max px-4" @onclick="PostComment" disabled="@(_commentFiles.IsAdding || _postingComment)">Submit</button>
                             </div>
                             <hr />
                             @if (_card.Comments.Any())
                             {
                                 int j = 0;
+                                // Comment files are loaded as the card's attachments, so they're matched to comments here.
+                                var commentFiles = _card.Attachments.Where(x => x.CommentId is not null).ToLookup(x => x.CommentId!.Value);
                                 @foreach (var comment in _card.Comments.OrderByDescending(x => x.CreatedAt))
                                 {
                                     @* Keyed, so a new comment at the top doesn't hand the others' folded state along. *@
@@ -390,7 +372,16 @@
                                             <label id=@commentId class="cursor-pointer text-sm font-medium" @onclick="() => MainLayout.UserInfoModal?.Open(commentId, comment.CreatedById)">@(comment.CreatedBy?.DisplayName ?? "Deleted User")</label>
                                             <label class="text-xs subtext">@TimeHelper.ToElapsedString(comment.CreatedAt)</label>
                                         </div>
-                                        <FoldableText Text="@comment.Text" Class="text-sm font-normal" />
+                                        @if (comment.Text.Length > 0)
+                                        {
+                                            <FoldableText Text="@comment.Text" Class="text-sm font-normal" />
+                                        }
+                                        @if (commentFiles[comment.Id].ToList() is { Count: > 0 } files)
+                                        {
+                                            <div class="flex flex-col gap-2 pt-1">
+                                                <AttachmentList Attachments="files" Compact="true" CanDelete="comment.CreatedById == _user.Id" OnDelete="DeleteAttachment" />
+                                            </div>
+                                        }
                                     </div>
 
                                     j++;
@@ -531,6 +522,10 @@
 
     private DotNetObjectReference<EditCardModal>? _pasteObjRef;
 
+    /// <summary>Files picked or pasted for the comment being written. Replaced when the dialog closes.</summary>
+    private StagedUploads _commentFiles = new();
+    private bool _postingComment;
+
     private int _tab = 0;
     private string _identifier = string.Empty;
     private string _commentText = string.Empty;
@@ -588,6 +583,14 @@
         MainLayout.RunNotification(new Notification("File upload failed.", NotificationType.Fail));
     }
 
+    /// <summary>A file pasted into the comment box, sent by the paste handler as a stream.</summary>
+    [JSInvokable]
+    public async Task OnFilePastedIntoComment(string name, long size, IJSStreamReference content)
+    {
+        await using (content)
+            await AddCommentFileAsync(_commentFiles, name, size, async () => await content.OpenReadStreamAsync(Constants.Limits.MAX_FILE_SIZE));
+    }
+
     public async Task OnClose()
     {
         await _js.InvokeVoidAsync("detachCardPasteHandler");
@@ -597,6 +600,10 @@
 
     public override void Dispose()
     {
+        // Called on close too: a draft's files don't carry over to the next card.
+        _commentFiles.Discard();
+        _commentFiles = new StagedUploads();
+
         if (_pasteObjRef is not null)
         {
             _pasteObjRef.Dispose();
@@ -611,26 +618,6 @@
         }
 
         base.Dispose();
-    }
-
-    private static string GetAttachmentExtension(Attachment attachment)
-    {
-        var ext = Path.GetExtension(attachment.OriginalName).TrimStart('.').ToUpperInvariant();
-        return ext.Length == 0 ? "FILE" : (ext.Length > 4 ? ext[..4] : ext);
-    }
-
-    // Tint follows the same file type as the caption under the tile (images are listed separately).
-    private static string GetAttachmentTileClass(Attachment attachment)
-    {
-        return AttachmentHelper.GetFileTypeFromAttachment(attachment) switch
-        {
-            "PDF" => "bg-red-500/10 text-red-600 dark:bg-red-400/15 dark:text-red-300",
-            "DOC" => "bg-blue-500/10 text-blue-600 dark:bg-blue-400/15 dark:text-blue-300",
-            "Excel" => "bg-green-500/10 text-green-600 dark:bg-green-400/15 dark:text-green-300",
-            "PowerPoint" => "bg-orange-500/10 text-orange-600 dark:bg-orange-400/15 dark:text-orange-300",
-            "Archive" => "bg-amber-500/10 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300",
-            _ => "bg-text/[0.06] text-subtext dark:bg-textDark/10 dark:text-subtextDark",
-        };
     }
 
     private async Task CopyDeepLink()
@@ -692,8 +679,86 @@
 
     private async Task PostComment()
     {
-        if (await ChangeAsync(cardId => _cardService.AddCommentAsync(cardId, _user.Id, _commentText)))
-            _commentText = string.Empty;
+        if (_postingComment || _commentFiles.IsAdding)
+            return;
+
+        _postingComment = true;
+
+        try
+        {
+            // Only these are posted: what's typed or picked while it's being posted stays in the draft.
+            var draft = _commentFiles;
+            var files = draft.Files.ToList();
+            var text = _commentText;
+
+            if (await ChangeAsync(cardId => SaveCommentAsync(cardId, text, draft, files)))
+            {
+                if (_commentText.StartsWith(text, StringComparison.Ordinal))
+                    _commentText = _commentText[text.Length..].TrimStart();
+
+                foreach (var file in files)
+                    draft.Remove(file);
+            }
+        }
+        finally
+        {
+            _postingComment = false;
+        }
+    }
+
+    private void RemoveCommentFile(StagedUploads.StagedFile file)
+    {
+        // The files being posted are already open, so removing one now would post it anyway.
+        if (!_postingComment)
+            _commentFiles.Remove(file);
+    }
+
+    private async Task<OperationResult<Comment>> SaveCommentAsync(int cardId, string text, StagedUploads draft, IReadOnlyList<StagedUploads.StagedFile> files)
+    {
+        try
+        {
+            return await draft.UseAsync(files, uploads => _attachmentService.PostCommentAsync(cardId, _user.Id, text, uploads));
+        }
+        // A copy is gone or the disk is full: the comment stays in the box.
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogError(ex, "Failed to save the files of a comment on card {CardId}", cardId);
+            return OperationResult.Invalid("Files", "The comment's files couldn't be saved. Remove them and add them again.");
+        }
+    }
+
+    private async Task OnCommentFilesChanged(InputFileChangeEventArgs e)
+    {
+        // The dialog may close before every file is copied; the rest still belongs to this draft.
+        var draft = _commentFiles;
+
+        if (AttachmentService.CheckFileCount(draft.Files.Count + e.FileCount) is { } tooMany)
+        {
+            MainLayout.Report(tooMany);
+            return;
+        }
+
+        foreach (var file in e.GetMultipleFiles(Constants.Limits.MAX_FILES))
+            await AddCommentFileAsync(draft, file.Name, file.Size, () => Task.FromResult(file.OpenReadStream(Constants.Limits.MAX_FILE_SIZE)));
+    }
+
+    /// <summary>Copies a picked or pasted file into the comment's draft, or says why it can't be added.</summary>
+    private async Task AddCommentFileAsync(StagedUploads draft, string name, long size, Func<Task<Stream>> open)
+    {
+        try
+        {
+            var adding = draft.AddAsync(name, size, open);
+            // Shows that the file is being added; large files take a moment.
+            await InvokeAsync(StateHasChanged);
+            MainLayout.Report(await adding);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to add {FileName} to a comment on card {CardId}", name, _card?.Id);
+            MainLayout.RunNotification(new Notification($"Couldn't add {name} to the comment.", NotificationType.Fail));
+        }
+
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task StartTimer()
@@ -781,16 +846,6 @@
         _navigationManager.NavigateTo($"/boards/{linkedCard.Column.BoardId}/{linkedCard.Id}", forceLoad: true);
     }
 
-    private async Task DownloadAttachment(Attachment attachment)
-    {
-        await _js.InvokeVoidAsync("triggerFileDownload", attachment.OriginalName, $"{Constants.Mappings.ATTACHMENTS_DOWNLOAD_PATH}/{attachment.FileName}");
-    }
-
-    private static string GetAttachmentPreviewUrl(Attachment attachment)
-    {
-        return $"{Constants.Mappings.ATTACHMENTS_PREVIEW_PATH}/{Uri.EscapeDataString(attachment.FileName)}";
-    }
-
     private async Task DeleteAttachment(Attachment attachment)
     {
         if (await ChangeAsync(cardId => _cardService.RemoveAttachmentAsync(cardId, _user.Id, attachment.Id)))
@@ -842,14 +897,18 @@
 
         foreach (var file in e.GetMultipleFiles(Constants.Limits.MAX_FILES))
         {
+            // A file over the limit isn't read at all.
+            if (AttachmentService.CheckFile(file.Name, file.Size) is { } refused)
+            {
+                MainLayout.Report(refused);
+                continue;
+            }
+
             try
             {
-                // A file over the limit isn't read at all; the service refuses it by its size.
-                await using var content = file.Size > Constants.Limits.MAX_FILE_SIZE
-                    ? Stream.Null
-                    : file.OpenReadStream(Constants.Limits.MAX_FILE_SIZE);
+                await using var content = file.OpenReadStream(Constants.Limits.MAX_FILE_SIZE);
                 // Checks access before anything is written to disk.
-                var result = await _attachmentService.AddAsync(_card.Id, _user.Id, content, file.Name, file.Size);
+                var result = await _attachmentService.AddAsync(_card.Id, _user.Id, new AttachmentService.Upload(content, file.Name, file.Size));
 
                 // The card was deleted meanwhile, or the user lost access: say so once and stop.
                 if (result.Status == OperationStatus.NotFound)

@@ -190,6 +190,7 @@ curl -s "$TICKY_URL/api/v1/boards/$BOARD/activity?limit=50&before=$NEXT" -H "Aut
 - Labels: `POST /api/v1/boards/{id}/labels` to create; `/api/v1/labels/{id}` to change or delete
 - Reminders on a card: `/api/v1/cards/{id}/reminders`
 - Attachments on a card (upload with a read and write token): `/api/v1/cards/{id}/attachments`
+- Files on your own comment (post the comment first): `POST /api/v1/cards/{id}/comments/{commentId}/attachments`
 - Links between cards: `/api/v1/cards/{id}/links`
 - Snoozing and repeating cards: `/api/v1/cards/{id}/snooze`, `/api/v1/cards/{id}/repeat`
 - Subtask order and assignees, and editing or deleting time records

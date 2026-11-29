@@ -3,11 +3,23 @@ namespace Ticky.Internal.Services.Hosted;
 public class CleanupHostedService(IServiceScopeFactory serviceScopeFactory)
     : AbstractHostedService<CleanupHostedService>(serviceScopeFactory, TimeSpan.FromMinutes(15), TimeSpan.FromHours(1))
 {
+    /// <summary>How long an uploaded file may be without an attachment before it's taken for a leftover.</summary>
+    public static readonly TimeSpan UnlinkedAttachmentMinAge = TimeSpan.FromHours(1);
+
     protected override async Task OnRun()
     {
         await CleanCodes();
         await DeleteUnusedProfilePictures();
         await DeleteUnlinkedAttachments();
+        DeleteStagedUploadLeftovers();
+    }
+
+    private void DeleteStagedUploadLeftovers()
+    {
+        var deleted = StagedUploads.DeleteLeftovers();
+
+        if (deleted > 0)
+            Logger.LogInformation("{Count} files picked for comments that were never posted have been deleted.", deleted);
     }
 
     private async Task CleanCodes()
@@ -95,10 +107,13 @@ public class CleanupHostedService(IServiceScopeFactory serviceScopeFactory)
         if (!Directory.Exists(folderPath))
             Directory.CreateDirectory(folderPath);
 
+        // Files are written before the database knows about them, so a recent one may still be getting its attachment.
+        var writtenBefore = DateTime.UtcNow - UnlinkedAttachmentMinAge;
         var unlinkedAttachments = Directory
             .GetFiles(folderPath)
             .Where(x =>
-                !allFileNames.Contains(x[(Math.Max(x.LastIndexOf('/'), x.LastIndexOf('\\')) + 1)..])
+                File.GetLastWriteTimeUtc(x) < writtenBefore
+                && !allFileNames.Contains(x[(Math.Max(x.LastIndexOf('/'), x.LastIndexOf('\\')) + 1)..])
             )
             .ToList();
 

@@ -64,7 +64,7 @@ public class AttachmentsController : ControllerBase
         try
         {
             await using var content = file.OpenReadStream();
-            var result = await _attachmentService.AddAsync(cardId, userId, content, file.FileName, file.Length);
+            var result = await _attachmentService.AddAsync(cardId, userId, new AttachmentService.Upload(content, file.FileName, file.Length));
 
             // A missing card and one the user can't open look the same, so card ids don't leak.
             return result.Status switch

@@ -450,11 +450,21 @@ public class CardService
 
     #region Comments
 
-    public async Task<OperationResult<Comment>> AddCommentAsync(int cardId, int userId, string text)
+    private const string COMMENT_NOT_FOUND = "The comment doesn't exist, or you can't access it.";
+
+    /// <summary>A file already saved to the uploads folder: the name it's stored under and the name it was uploaded with.</summary>
+    public record SavedFile(string FileName, string OriginalName);
+
+    /// <summary>
+    /// Posts a comment with text, files or both. The files must already be saved to the uploads folder (see
+    /// <see cref="AttachmentService.PostCommentAsync"/>); each is written to the activity log as an upload.
+    /// </summary>
+    public async Task<OperationResult<Comment>> AddCommentAsync(int cardId, int userId, string text, IReadOnlyList<SavedFile>? files = null)
     {
         text = text?.Trim() ?? string.Empty;
+        files ??= [];
 
-        if (OperationResult.RequireText(text, "Text", "comment") is { } empty)
+        if (files.Count == 0 && OperationResult.RequireText(text, "Text", "comment") is { } empty)
             return empty;
 
         using var db = _dbContextFactory.CreateDbContext();
@@ -467,13 +477,34 @@ public class CardService
             Text = text,
             CreatedById = userId,
             CardId = cardId,
+            Attachments = [.. files.Select(x => new Attachment { CardId = cardId, FileName = x.FileName, OriginalName = x.OriginalName })],
         };
 
         db.Comments.Add(comment);
         Log(db, cardId, userId, new CommentPostedActivity());
 
+        foreach (var file in files)
+            Log(db, cardId, userId, new AttachmentUploadedActivity { FileName = file.OriginalName });
+
         await db.SaveChangesAsync();
         return comment;
+    }
+
+    /// <summary>Why the user can't add another file to the comment, or null if they can.</summary>
+    private static async Task<OperationResult?> CheckCanAddFileAsync(DataContext db, int cardId, int userId, int commentId)
+    {
+        var comment = await db.Comments
+            .Where(x => x.Id == commentId && x.CardId == cardId)
+            .Select(x => new { x.CreatedById, FileCount = x.Attachments.Count })
+            .FirstOrDefaultAsync();
+
+        if (comment is null)
+            return OperationResult.NotFound(COMMENT_NOT_FOUND);
+
+        if (comment.CreatedById != userId)
+            return OperationResult.Forbidden("Only the comment's author can add files to it.");
+
+        return AttachmentService.CheckFileCount(comment.FileCount + 1);
     }
 
     #endregion
@@ -631,17 +662,24 @@ public class CardService
 
     #region Attachments
 
-    /// <summary>Records a file that has already been saved to the uploads folder (see <see cref="AttachmentService"/>).</summary>
-    public async Task<OperationResult<Attachment>> AddAttachmentAsync(int cardId, int userId, string fileName, string originalName)
+    /// <summary>
+    /// Records a file that has already been saved to the uploads folder (see <see cref="AttachmentService"/>). With
+    /// <paramref name="commentId"/> it's one of that comment's files, which only the comment's author can add.
+    /// </summary>
+    public async Task<OperationResult<Attachment>> AddAttachmentAsync(int cardId, int userId, string fileName, string originalName, int? commentId = null)
     {
         using var db = _dbContextFactory.CreateDbContext();
 
         if (await CheckCardAsync(db, cardId, userId) is { } missing)
             return missing;
 
+        if (commentId is { } id && await CheckCanAddFileAsync(db, cardId, userId, id) is { } refused)
+            return refused;
+
         var attachment = new Attachment
         {
             CardId = cardId,
+            CommentId = commentId,
             FileName = fileName,
             OriginalName = originalName,
         };
@@ -653,14 +691,29 @@ public class CardService
         return attachment;
     }
 
-    /// <summary>Removes the attachment. The file itself is deleted by the cleanup job.</summary>
+    /// <summary>
+    /// Removes the attachment. A comment's file can only be removed by the comment's author, and a comment left with
+    /// neither text nor files goes with it. The file itself is deleted by the cleanup job.
+    /// </summary>
     public async Task<OperationResult> RemoveAttachmentAsync(int cardId, int userId, int attachmentId)
     {
         using var db = _dbContextFactory.CreateDbContext();
-        var attachment = await db.Attachments.AccessibleBy(userId).FirstOrDefaultAsync(x => x.Id == attachmentId && x.CardId == cardId);
+        var attachment = await db.Attachments
+            .AccessibleBy(userId)
+            .Include(x => x.Comment!.Attachments)
+            .FirstOrDefaultAsync(x => x.Id == attachmentId && x.CardId == cardId);
 
         if (attachment is null)
             return OperationResult.NotFound("The attachment doesn't exist, or you can't access it.");
+
+        if (attachment.Comment is { } comment)
+        {
+            if (comment.CreatedById != userId)
+                return OperationResult.Forbidden("Only the comment's author can remove its files.");
+
+            if (comment.Text.Length == 0 && comment.Attachments.All(x => x.Id == attachment.Id))
+                db.Comments.Remove(comment);
+        }
 
         db.Attachments.Remove(attachment);
         Log(db, cardId, userId, new AttachmentDeletedActivity { FileName = attachment.OriginalName });

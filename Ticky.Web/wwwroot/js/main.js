@@ -294,11 +294,22 @@ function attachCardPasteHandler(dotNetReference, targetCardId, antiforgeryHeader
         if (!clipboardItems) 
             return;
 
+        // Pasted into the comment box: the files go with the comment, so they're handed to the dialog as streams
+        // rather than uploaded to the card.
+        const intoComment = e.target instanceof Element && e.target.closest('[data-comment-input]') !== null;
+
         for (let i = 0; i < clipboardItems.length; i++) {
             const item = clipboardItems[i];
 
             const file = typeof item.getAsFile === 'function' ? item.getAsFile() : null;
             if (!file) continue;
+
+            if (intoComment) {
+                if (pasteDotNetRef)
+                    pasteDotNetRef.invokeMethodAsync('OnFilePastedIntoComment', file.name, file.size, DotNet.createJSStreamReference(file));
+                continue;
+            }
+
             const formData = new FormData();
             formData.append('file', file, file.name);
             formData.append('cardId', targetCardId);

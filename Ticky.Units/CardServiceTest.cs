@@ -69,6 +69,8 @@ public class CardServiceTest
         ("SetLabel", async (s, card, user) => await s.SetLabelAsync(card, user, 1, true)),
         ("SetAssignee", async (s, card, user) => await s.SetAssigneeAsync(card, user, user, true)),
         ("AddComment", async (s, card, user) => await s.AddCommentAsync(card, user, "Taken")),
+        ("AddCommentWithFile", async (s, card, user) => await s.AddCommentAsync(card, user, "", [new("x.bin", "x.txt")])),
+        ("AddCommentAttachment", async (s, card, user) => await s.AddAttachmentAsync(card, user, "x.bin", "x.txt", commentId: 1)),
         ("AddSubtask", async (s, card, user) => await s.AddSubtaskAsync(card, user, "Taken")),
         ("AddReminder", async (s, card, user) => await s.AddReminderAsync(card, user, DateTime.Today)),
         ("AddAttachment", async (s, card, user) => await s.AddAttachmentAsync(card, user, "x.bin", "x.txt")),
