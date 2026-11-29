@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Ticky.Base.DTOs.Api;
 
 namespace Ticky.Web.Controllers.Api;
@@ -12,7 +13,9 @@ public class ProjectsController(
     IDbContextFactory<DataContext> dbContextFactory,
     ProjectService projectService,
     BoardService boardService,
-    MembershipService membershipService
+    MembershipService membershipService,
+    ProjectExportService projectExportService,
+    ProjectImportService projectImportService
 ) : ApiControllerBase
 {
     /// <summary>List projects</summary>
@@ -134,6 +137,84 @@ public class ProjectsController(
         var board = await BoardsController.LoadDetailAsync(dbContextFactory, result.Value!.Id, UserId);
         return CreatedAtAction(nameof(BoardsController.Get), "Boards", new { id = board!.Id }, board);
     }
+
+    #region Export and import
+
+    /// <summary>Export a project</summary>
+    /// <remarks>
+    /// Downloads the project to import it again, here or on another Ticky. A `Template` is a JSON file with the boards
+    /// and their columns and labels, without cards or people, so it can be shared. A `Full` backup is a ZIP archive with
+    /// everything: also the cards with their comments, attachments, subtasks, reminders, repeats, time records, links
+    /// and history, and the members with their names and e-mail addresses. Project admins only.
+    /// </remarks>
+    /// <param name="id">The project's id.</param>
+    /// <param name="type">`Template` or `Full`.</param>
+    /// <response code="200">The template's JSON, or the backup's ZIP archive.</response>
+    /// <response code="400">The type is missing or unknown.</response>
+    /// <response code="403">You aren't an admin of the project.</response>
+    /// <response code="404">The project doesn't exist, or you aren't a member of it.</response>
+    /// <response code="409">The project is too large to be imported again, not counting its attachments, or others are still being exported or imported.</response>
+    [HttpGet("{id:int}/export")]
+    [ProducesResponseType<FileResult>(StatusCodes.Status200OK, ProjectExportService.JSON_CONTENT_TYPE, ProjectExportService.ZIP_CONTENT_TYPE)]
+    [ProblemResponse(StatusCodes.Status400BadRequest), ProblemResponse(StatusCodes.Status403Forbidden), ProblemResponse(StatusCodes.Status404NotFound), ProblemResponse(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> Export(int id, [FromQuery, BindRequired] ProjectExportKind type)
+    {
+        var result = await projectExportService.ExportAsync(id, UserId, type, HttpContext.RequestAborted);
+
+        if (!result.Succeeded)
+            return Failure(result);
+
+        // The stream is closed, and a backup's temporary file deleted, once the response is sent.
+        return File(result.Value!.Content, result.Value.ContentType, result.Value.FileName);
+    }
+
+    /// <summary>Import a project</summary>
+    /// <remarks>
+    /// Creates a project from an export, with you as its admin. Send a template's JSON or a full backup's ZIP archive as
+    /// `multipart/form-data` in a field named `file`, for example:
+    /// `curl -F "file=@Website-backup-2026-11-28.zip" -F "addMembers=true" …/projects/import`.
+    ///
+    /// With `addMembers`, the backup's members who have an account here, found by their e-mail address, become members
+    /// again and keep their assignments and what they made: cards, comments, time records and history. Without it, or
+    /// for anyone else, that becomes yours and their assignments are left out. Only with a read and write token: a
+    /// signed-in browser imports through the app itself.
+    /// </remarks>
+    /// <param name="file">The export.</param>
+    /// <param name="name">The new project's name; leave it out for the one in the file.</param>
+    /// <param name="addMembers">Whether the file's members with an account here become members again.</param>
+    /// <response code="201">The new project, and what was left out.</response>
+    /// <response code="400">No file was sent, or it isn't an export this Ticky can import.</response>
+    /// <response code="403">The token is read-only, or the request has no token.</response>
+    /// <response code="409">Other projects are still being exported or imported. Try again later.</response>
+    [HttpPost("import")]
+    [ApiWrite(tokenOnly: true)]
+    [Consumes("multipart/form-data")]
+    [DisableRequestSizeLimit]
+    [RequestFormLimits(MultipartBodyLengthLimit = long.MaxValue)]
+    [ProblemResponse(StatusCodes.Status400BadRequest), ProblemResponse(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProjectImportDTO>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<ProjectImportDTO>> Import(IFormFile? file, [FromForm] string? name, [FromForm] bool addMembers = false)
+    {
+        if (file is null)
+            return Invalid(nameof(file), "Send the export in a form field named file.");
+
+        await using var upload = file.OpenReadStream();
+        var read = await ProjectImportFile.ReadAsync(upload, HttpContext.RequestAborted);
+
+        if (!read.Succeeded)
+            return Failure(read);
+
+        using var import = read.Value!;
+        var result = await projectImportService.ImportAsync(import, UserId, new() { Name = name, AddMembers = addMembers }, HttpContext.RequestAborted);
+
+        if (!result.Succeeded)
+            return Failure(result);
+
+        var projectId = result.Value!.ProjectId;
+        return CreatedAtAction(nameof(Get), new { id = projectId }, new ProjectImportDTO((await LoadDetailAsync(projectId))!, result.Value.Notes));
+    }
+
+    #endregion
 
     #region Members
 

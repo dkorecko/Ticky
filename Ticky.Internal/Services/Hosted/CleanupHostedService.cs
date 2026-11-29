@@ -19,7 +19,7 @@ public class CleanupHostedService(IServiceScopeFactory serviceScopeFactory)
         var deleted = StagedUploads.DeleteLeftovers();
 
         if (deleted > 0)
-            Logger.LogInformation("{Count} files picked for comments that were never posted have been deleted.", deleted);
+            Logger.LogInformation("{Count} temporary files left behind by comments never posted, exports or imports have been deleted.", deleted);
     }
 
     private async Task CleanCodes()

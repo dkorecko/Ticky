@@ -1,0 +1,227 @@
+@using Ticky.Base.DTOs.ProjectExport
+@inherits AbstractModal
+@inject ProjectImportService _projectImportService
+@inject ILogger<ImportProjectModal> _logger
+
+<Modal @ref="Modal" Title="Import project" SubmitButtonText="Import" OnSubmitAttempted="OnSubmitAttempted" OnClose="Discard">
+    <div class="form">
+        <p class="subtext">Create a project from a template or a full backup exported from Ticky. You'll be its admin.</p>
+
+        <div class="flex justify-center">
+            @* Enter opens the file picker, so it mustn't reach the modal, which would submit the form. *@
+            <label for="project-import-file" class="file-picker board-card-create" @onkeydown:stopPropagation="true">
+                @* A new input for each pick: the browser doesn't report picking the same file again, e.g. after fixing it. *@
+                <InputFile @key="_pick" id="project-import-file" accept=".json,.zip,application/json,application/zip" OnChange="OnFileChanged" disabled="@IsBusy" />
+                @if (IsBusy)
+                {
+                    <Spinner />
+                }
+                else
+                {
+                    <span class="material-symbols-rounded g-icon text-3xl" aria-hidden="true">upload_file</span>
+                    <span>@(_file is null ? "Choose a .json or .zip file" : "Choose another file")</span>
+                }
+            </label>
+        </div>
+
+        @if (_file is not null)
+        {
+            <div class="flex flex-col gap-1 rounded-card border border-line p-3">
+                <span class="text-2xs font-medium tracking-wide text-subtext uppercase dark:text-subtextDark">@_file.Kind.GetDisplayName()</span>
+                <span class="font-semibold">@_file.Name</span>
+                <span class="subtext">@Describe(_file)</span>
+                @if (_file.Summary.Attachments > 0 && !_file.HasFiles)
+                {
+                    <span class="subtext">This file has no attachments' files, only a backup's ZIP archive does, so its attachments will be left out.</span>
+                }
+            </div>
+
+            <div class="form-group">
+                <label for="project-import-name">Project name</label>
+                <input id="project-import-name" class="input-field" @bind="_name" @bind:event="oninput" placeholder="@_file.Name" />
+            </div>
+
+            var others = OtherMembers(_file);
+
+            @if (others.Count > 0)
+            {
+                <label for="project-import-members" class="flex cursor-pointer flex-row items-start gap-3">
+                    <input id="project-import-members" type="checkbox" class="toggle mt-0.5 shrink-0" @bind="_addMembers" />
+                    <span class="flex flex-col gap-0.5">
+                        <span class="font-semibold">Add the members again</span>
+                        <span class="subtext">
+                            @if (others.Count == 1)
+                            {
+                                @($"{others[0].DisplayName} becomes a member again if they have an account here, found by e-mail address, and keeps their assignments, cards, comments, time records and history. Otherwise all of that becomes yours, and their assignments are left out.")
+                            }
+                            else
+                            {
+                                @($"{Names(others)} become members again if they have an account here, found by e-mail address, and keep their assignments, cards, comments, time records and history. For anyone else, all of that becomes yours, and their assignments are left out.")
+                            }
+                        </span>
+                    </span>
+                </label>
+            }
+        }
+    </div>
+</Modal>
+
+@code {
+    [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
+    private User _user { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback OnSubmit { get; set; }
+
+    private ProjectImportFile? _file;
+    private string _name = string.Empty;
+    private bool _addMembers;
+
+    /// <summary>The pick being read or shown. Cancelled when the dialog closes or another file is picked.</summary>
+    private CancellationTokenSource _pick = new();
+
+    private bool _isReading;
+
+    /// <summary>
+    /// The file being imported. The import owns it, so closing the dialog meanwhile doesn't pull it away, and the
+    /// project still gets imported.
+    /// </summary>
+    private ProjectImportFile? _importing;
+
+    private bool IsBusy => _isReading || _importing is not null;
+
+    protected override void OnOpen() => Discard();
+
+    /// <summary>What the file holds, like "2 boards, 7 columns, 6 labels, 40 cards, 12 comments, 3 attachments."</summary>
+    private static string Describe(ProjectImportFile file)
+    {
+        var summary = file.Summary;
+        List<string> parts = [summary.Boards.WithNoun("board"), summary.Columns.WithNoun("column"), summary.Labels.WithNoun("label")];
+
+        if (file.Kind == ProjectExportKind.Full || summary.Cards > 0)
+            parts.AddRange([summary.Cards.WithNoun("card"), summary.Comments.WithNoun("comment"), summary.Attachments.WithNoun("attachment")]);
+
+        return string.Join(", ", parts) + ".";
+    }
+
+    /// <summary>The file's members other than you: what's yours in the file stays yours either way.</summary>
+    private List<ExportPersonDTO> OtherMembers(ProjectImportFile file) =>
+        file.Members.Where(x => !string.Equals(x.Email?.Trim(), _user.Email, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    /// <summary>Like "Ann, Bob and Cleo", or "Ann, Bob, Cleo and 4 others" for long lists.</summary>
+    private static string Names(List<ExportPersonDTO> people)
+    {
+        const int SHOWN = 4;
+        var names = people.Select(x => x.DisplayName).ToList();
+
+        if (names.Count > SHOWN + 1)
+            return $"{string.Join(", ", names.Take(SHOWN))} and {names.Count - SHOWN} others";
+
+        return $"{string.Join(", ", names.SkipLast(1))} and {names[^1]}";
+    }
+
+    private async Task OnFileChanged(InputFileChangeEventArgs e)
+    {
+        Discard();
+
+        // The dialog may close, and even open again, before the file is read; it belongs to this pick only.
+        var pick = _pick;
+        _isReading = true;
+
+        try
+        {
+            await using var upload = e.File.OpenReadStream(long.MaxValue, pick.Token);
+            var result = await ProjectImportFile.ReadAsync(upload, pick.Token);
+
+            if (pick.IsCancellationRequested)
+                result.Value?.Dispose();
+            else if (MainLayout.Report(result))
+            {
+                _file = result.Value;
+                _name = _file!.Name;
+            }
+        }
+        catch (Exception) when (pick.IsCancellationRequested)
+        {
+            // Not wanted any more.
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Reading the project export {FileName} failed.", e.File.Name);
+            MainLayout.RunNotification(new("The file couldn't be read. Please try again.", NotificationType.Fail));
+        }
+        finally
+        {
+            if (!pick.IsCancellationRequested)
+                _isReading = false;
+        }
+    }
+
+    private async Task OnSubmitAttempted()
+    {
+        if (Modal is null || IsBusy)
+            return;
+
+        if (_file is not { } file)
+        {
+            MainLayout.RunNotification(new("Choose the file to import first.", NotificationType.Fail));
+            return;
+        }
+
+        var pick = _pick;
+        var options = new ProjectImportService.ImportOptions { Name = _name, AddMembers = _addMembers };
+        _importing = file;
+
+        try
+        {
+            var result = await _logger.TrySaveAsync(
+                () => _projectImportService.ImportAsync(file, _user.Id, options),
+                "The project couldn't be imported. Please try again."
+            );
+
+            if (!MainLayout.Report(result))
+                return;
+
+            var notes = (result as OperationResult<ProjectImportService.ImportResult>)?.Value?.Notes ?? [];
+            MainLayout.RunNotification(new(string.Join(" ", notes.Prepend("Project imported."))));
+        }
+        finally
+        {
+            _importing = null;
+
+            // Closed while importing: the file was left to this.
+            if (pick.IsCancellationRequested)
+                file.Dispose();
+        }
+
+        // Closed meanwhile, it may be open again with another file.
+        if (!pick.IsCancellationRequested)
+            await Modal.Close();
+
+        await OnSubmit.InvokeAsync();
+    }
+
+    /// <summary>
+    /// Forgets the picked file and deletes its temporary copy, whenever the dialog closes and before another pick. One
+    /// being imported is left to the import.
+    /// </summary>
+    private void Discard()
+    {
+        _pick.Cancel();
+        _pick = new CancellationTokenSource();
+        _isReading = false;
+
+        if (_file != _importing)
+            _file?.Dispose();
+
+        _file = null;
+        _name = string.Empty;
+        _addMembers = false;
+    }
+
+    public override void Dispose()
+    {
+        Discard();
+        base.Dispose();
+    }
+}

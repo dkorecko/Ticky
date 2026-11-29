@@ -21,4 +21,7 @@ public static class StringHelper
 
         return sb.ToString();
     }
+
+    /// <summary>Like "1 card" or "3 cards", for nouns whose plural only adds an s.</summary>
+    public static string WithNoun(this int count, string noun) => $"{count} {noun}{(count == 1 ? string.Empty : "s")}";
 }

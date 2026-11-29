@@ -1,0 +1,419 @@
+{
+  "format": "ticky-project",
+  "version": 1,
+  "kind": "Full",
+  "exportedAt": "2026-11-29T16:00:02.4193802",
+  "name": "Project",
+  "people": [
+    {
+      "id": 1,
+      "displayName": "Project admin",
+      "email": "project-admin@test"
+    },
+    {
+      "id": 2,
+      "displayName": "Project member",
+      "email": "project@test"
+    },
+    {
+      "id": 3,
+      "displayName": "Board admin",
+      "email": "board-admin@test"
+    },
+    {
+      "id": 4,
+      "displayName": "Board member",
+      "email": "board@test"
+    }
+  ],
+  "members": [
+    {
+      "userId": 1,
+      "isAdmin": true,
+      "addedAt": "2026-11-29T16:00:01.3328477"
+    },
+    {
+      "userId": 2,
+      "isAdmin": false,
+      "addedAt": "2026-11-29T16:00:01.3328703"
+    }
+  ],
+  "boards": [
+    {
+      "name": "Board",
+      "description": "Plans",
+      "code": "TST",
+      "disableSortingAnimations": true,
+      "members": [
+        {
+          "userId": 3,
+          "isAdmin": true,
+          "addedAt": "2026-11-29T16:00:01.3759513"
+        },
+        {
+          "userId": 4,
+          "isAdmin": false,
+          "addedAt": "2026-11-29T16:00:01.3759731"
+        }
+      ],
+      "labels": [
+        {
+          "id": 1,
+          "name": "Bug",
+          "textColor": "#FFFFFF",
+          "backgroundColor": "#DC2626"
+        }
+      ],
+      "columns": [
+        {
+          "id": 1,
+          "name": "To do",
+          "maxCards": 0,
+          "finished": false,
+          "collapsed": false,
+          "newCardPlacement": "Bottom",
+          "cards": [
+            {
+              "id": 1,
+              "number": 1,
+              "name": "Card 1",
+              "description": "Text",
+              "priority": "High",
+              "deadline": "2026-12-26T10:00:00",
+              "deadlineProcessed": true,
+              "flagged": true,
+              "snoozedUntil": "2026-12-16T10:00:00",
+              "createdById": 4,
+              "createdAt": "2026-11-29T16:00:01.439678",
+              "labelIds": [
+                1
+              ],
+              "assigneeIds": [
+                4
+              ],
+              "subtasks": [
+                {
+                  "text": "Check",
+                  "completed": true,
+                  "assigneeIds": [
+                    2
+                  ]
+                }
+              ],
+              "reminders": [
+                "2099-01-05T10:00:00"
+              ],
+              "repeat": {
+                "type": "WeekDays",
+                "time": "09:30:00",
+                "number": 2,
+                "selected": "Mon",
+                "lastRepeat": "2026-11-26T10:00:00",
+                "cardPlacement": "Bottom",
+                "targetColumnId": 2
+              },
+              "comments": [
+                {
+                  "text": "Look",
+                  "authorId": 2,
+                  "createdAt": "2026-11-26T10:00:00",
+                  "attachments": [
+                    {
+                      "name": "shot.png",
+                      "file": "attachments/2.png",
+                      "createdAt": "2026-11-26T10:00:00"
+                    }
+                  ]
+                }
+              ],
+              "attachments": [
+                {
+                  "name": "report.pdf",
+                  "file": "attachments/1.pdf",
+                  "createdAt": "2026-11-26T10:00:00"
+                }
+              ],
+              "timeRecords": [
+                {
+                  "userId": 3,
+                  "startedAt": "2026-11-26T10:00:00",
+                  "endedAt": "2026-11-26T11:00:00"
+                }
+              ],
+              "activities": [
+                {
+                  "kind": "CardMoved",
+                  "fromColumnId": 1,
+                  "fromColumnName": "CardMovedActivity FromColumnName",
+                  "toColumnId": 2,
+                  "toColumnName": "CardMovedActivity ToColumnName",
+                  "toColumnFinished": true,
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7257315"
+                },
+                {
+                  "kind": "TitleChanged",
+                  "oldTitle": "TitleChangedActivity OldTitle",
+                  "newTitle": "TitleChangedActivity NewTitle",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7263168"
+                },
+                {
+                  "kind": "DescriptionChanged",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7264059"
+                },
+                {
+                  "kind": "CommentPosted",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7264096"
+                },
+                {
+                  "kind": "PriorityChanged",
+                  "priority": "Medium",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7264121"
+                },
+                {
+                  "kind": "DeadlineSet",
+                  "deadline": "2026-11-26T10:00:00",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7265346"
+                },
+                {
+                  "kind": "DeadlineRemoved",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7265955"
+                },
+                {
+                  "kind": "Snoozed",
+                  "until": "2026-11-26T10:00:00",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7265997"
+                },
+                {
+                  "kind": "Unsnoozed",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7266833"
+                },
+                {
+                  "kind": "RepeatSet",
+                  "repeatType": "WeekDays",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7266892"
+                },
+                {
+                  "kind": "RepeatDisabled",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7267661"
+                },
+                {
+                  "kind": "AssigneeAdded",
+                  "assigneeId": 2,
+                  "assigneeName": "AssigneeAddedActivity AssigneeName",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7267694"
+                },
+                {
+                  "kind": "AssigneeRemoved",
+                  "assigneeId": 2,
+                  "assigneeName": "AssigneeRemovedActivity AssigneeName",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7268729"
+                },
+                {
+                  "kind": "SubtaskAssigneeAdded",
+                  "assigneeId": 2,
+                  "assigneeName": "SubtaskAssigneeAddedActivity AssigneeName",
+                  "subtaskText": "SubtaskAssigneeAddedActivity SubtaskText",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7268856"
+                },
+                {
+                  "kind": "SubtaskAssigneeRemoved",
+                  "assigneeId": 2,
+                  "assigneeName": "SubtaskAssigneeRemovedActivity AssigneeName",
+                  "subtaskText": "SubtaskAssigneeRemovedActivity SubtaskText",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7270173"
+                },
+                {
+                  "kind": "LabelAdded",
+                  "labelId": 1,
+                  "labelName": "LabelAddedActivity LabelName",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.727034"
+                },
+                {
+                  "kind": "LabelRemoved",
+                  "labelId": 1,
+                  "labelName": "LabelRemovedActivity LabelName",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7271566"
+                },
+                {
+                  "kind": "ReminderAdded",
+                  "at": "2026-11-26T10:00:00",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7271695"
+                },
+                {
+                  "kind": "ReminderRemoved",
+                  "at": "2026-11-26T10:00:00",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7272262"
+                },
+                {
+                  "kind": "SubtaskAdded",
+                  "subtaskText": "SubtaskAddedActivity SubtaskText",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7272359"
+                },
+                {
+                  "kind": "SubtaskEdited",
+                  "oldSubtaskText": "SubtaskEditedActivity OldSubtaskText",
+                  "subtaskText": "SubtaskEditedActivity SubtaskText",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7273016"
+                },
+                {
+                  "kind": "SubtaskCompletionChanged",
+                  "completed": true,
+                  "subtaskText": "SubtaskCompletionChangedActivity SubtaskText",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7273732"
+                },
+                {
+                  "kind": "SubtaskDeleted",
+                  "subtaskText": "SubtaskDeletedActivity SubtaskText",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7274401"
+                },
+                {
+                  "kind": "AttachmentUploaded",
+                  "fileName": "AttachmentUploadedActivity FileName",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7274466"
+                },
+                {
+                  "kind": "AttachmentDeleted",
+                  "fileName": "AttachmentDeletedActivity FileName",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7275078"
+                },
+                {
+                  "kind": "TimeRecordAdded",
+                  "duration": "01:30:00",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7275156"
+                },
+                {
+                  "kind": "TimeRecordChanged",
+                  "oldDuration": "01:30:00",
+                  "duration": "01:30:00",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7275791"
+                },
+                {
+                  "kind": "TimeRecordDeleted",
+                  "duration": "01:30:00",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7276381"
+                },
+                {
+                  "kind": "LinkAdded",
+                  "category": "LinkAddedActivity Category",
+                  "relatedCardId": 2,
+                  "relatedCardCode": "LinkAddedActivity RelatedCardCode",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7276439"
+                },
+                {
+                  "kind": "LinkRemoved",
+                  "category": "LinkRemovedActivity Category",
+                  "relatedCardId": 2,
+                  "relatedCardCode": "LinkRemovedActivity RelatedCardCode",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7278097"
+                },
+                {
+                  "kind": "RepeatedFrom",
+                  "relatedCardId": 2,
+                  "relatedCardCode": "RepeatedFromActivity RelatedCardCode",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7278247"
+                },
+                {
+                  "kind": "RepeatCardCreated",
+                  "relatedCardId": 2,
+                  "relatedCardCode": "RepeatCardCreatedActivity RelatedCardCode",
+                  "userId": 4,
+                  "createdAt": "2026-11-29T16:00:01.7278304"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "number": 2,
+              "name": "Card 2",
+              "description": "",
+              "priority": "Normal",
+              "deadlineProcessed": false,
+              "flagged": false,
+              "createdById": 4,
+              "createdAt": "2026-11-29T16:00:01.4397895",
+              "labelIds": [],
+              "assigneeIds": [],
+              "subtasks": [],
+              "reminders": [],
+              "comments": [],
+              "attachments": [],
+              "timeRecords": [],
+              "activities": []
+            },
+            {
+              "id": 3,
+              "number": 3,
+              "name": "Card 3",
+              "description": "",
+              "priority": "Normal",
+              "deadlineProcessed": false,
+              "flagged": false,
+              "createdById": 4,
+              "createdAt": "2026-11-29T16:00:01.4397905",
+              "labelIds": [],
+              "assigneeIds": [],
+              "subtasks": [],
+              "reminders": [],
+              "comments": [],
+              "attachments": [],
+              "timeRecords": [],
+              "activities": []
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Done",
+          "maxCards": 4,
+          "finished": true,
+          "collapsed": true,
+          "newCardPlacement": "Bottom",
+          "cards": []
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "cardId": 1,
+      "linkedCardId": 2,
+      "category": "blocks"
+    },
+    {
+      "cardId": 2,
+      "linkedCardId": 1,
+      "category": "is blocked by"
+    }
+  ]
+}

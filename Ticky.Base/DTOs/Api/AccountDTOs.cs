@@ -27,6 +27,11 @@ public record ProjectDetailDTO(
     IReadOnlyList<MemberDTO> Members
 );
 
+/// <summary>A project made by importing an export.</summary>
+/// <param name="Project">The new project.</param>
+/// <param name="Notes">What was left out and why, e.g. members without an account here. Empty if nothing was.</param>
+public record ProjectImportDTO(ProjectDetailDTO Project, IReadOnlyList<string> Notes);
+
 /// <summary>Something that happened on a card.</summary>
 /// <param name="Type">What kind of change it was.</param>
 /// <param name="CardCode">The card's key, like <c>TKY-12</c>.</param>

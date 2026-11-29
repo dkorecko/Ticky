@@ -48,6 +48,19 @@ public class RepeatInfo
         return problem;
     }
 
+    /// <summary>The same schedule for a copy of the card, which repeats into another column, or its own if null.</summary>
+    public RepeatInfo CopyTo(int? targetColumnId) =>
+        new()
+        {
+            Type = Type,
+            Time = Time,
+            Number = Number,
+            Selected = Selected,
+            LastRepeat = LastRepeat,
+            CardPlacement = CardPlacement,
+            TargetColumnId = targetColumnId,
+        };
+
     /// <summary>Clears the settings the type doesn't use, e.g. the interval of a weekly repeat.</summary>
     public void ClearUnused()
     {

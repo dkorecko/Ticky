@@ -925,7 +925,8 @@ public class CardService
         return OperationResult.Success;
     }
 
-    private static string? GetOppositeLinkCategory(string category)
+    /// <summary>The relationship as seen from the other card, e.g. "is blocked by" for "blocks"; null for an unknown one.</summary>
+    internal static string? GetOppositeLinkCategory(string category)
     {
         if (Constants.LINK_TYPE_PAIRS.TryGetValue(category, out var opposite))
             return opposite;

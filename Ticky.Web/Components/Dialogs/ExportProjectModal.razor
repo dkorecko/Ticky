@@ -1,0 +1,74 @@
+@inherits AbstractModal
+@inject IDbContextFactory<DataContext> _dbContextFactory
+@inject IJSRuntime _js
+
+<Modal @ref="Modal" Title="Export project" SubmitButtonText="Export" OnSubmitAttempted="OnSubmitAttempted">
+    <div class="flex flex-col gap-4">
+        <p class="subtext">Download <span class="font-semibold">@_projectName</span> to import it again, here or on another Ticky.</p>
+
+        <div class="flex flex-col gap-2" role="radiogroup" aria-label="What to export">
+            @foreach (var kind in Enum.GetValues<ProjectExportKind>())
+            {
+                var id = $"project-export-{kind}";
+                <label for="@id" class="flex cursor-pointer flex-row items-start gap-3 rounded-card border p-3 transition-colors @(_kind == kind ? "border-secondary bg-secondary/5 dark:border-secondaryDark dark:bg-secondaryDark/10" : "border-line hover:bg-text/[0.03] dark:hover:bg-textDark/5")">
+                    <input id="@id" type="radio" name="project-export-kind" class="mt-1 accent-secondary dark:accent-secondaryDark" checked="@(_kind == kind)" @onchange="() => _kind = kind" />
+                    <span class="flex flex-col gap-0.5">
+                        <span class="font-semibold">@kind.GetDisplayName()</span>
+                        <span class="subtext">@Describe(kind)</span>
+                    </span>
+                </label>
+            }
+        </div>
+    </div>
+</Modal>
+
+@code {
+    [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
+    private User _user { get; set; } = default!;
+
+    private int _projectId;
+    private string _projectName = string.Empty;
+    private ProjectExportKind _kind = ProjectExportKind.Template;
+
+    public void Open(Project project)
+    {
+        _projectId = project.Id;
+        _projectName = project.Name;
+        _kind = ProjectExportKind.Template;
+
+        base.Open();
+    }
+
+    private static string Describe(ProjectExportKind kind) => kind switch
+    {
+        ProjectExportKind.Template =>
+            "The boards with their columns and labels, without cards or people. A JSON file to share, or to start new projects set up the same way.",
+        _ =>
+            "Everything: also the cards with their comments, attachments, subtasks, reminders, time records, links and history, and the members. A ZIP archive to keep as a backup or to move the project. It has the members' names and e-mail addresses.",
+    };
+
+    private async Task OnSubmitAttempted()
+    {
+        if (Modal is null)
+            return;
+
+        // The role may have changed since the page loaded; a refused download would only show the browser's error.
+        using (var db = _dbContextFactory.CreateDbContext())
+        {
+            if (await db.CheckProjectAdminAsync(_projectId, _user.Id, "export the project") is { } denied)
+            {
+                await SucceededAsync(denied);
+                return;
+            }
+        }
+
+        // The browser downloads it from the API, so a large backup goes straight to disk instead of through this page.
+        var url = $"{Constants.Api.RoutePrefix}/projects/{_projectId}/export?type={_kind}";
+        await _js.InvokeVoidAsync("triggerFileDownload", ProjectExportService.FileName(_projectName, _kind, DateTime.Now), url);
+
+        MainLayout.RunNotification(new(_kind == ProjectExportKind.Template
+            ? "Template exported."
+            : "Exporting the project. The download starts once the backup is packed."));
+        await Modal.Close();
+    }
+}
