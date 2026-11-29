@@ -47,8 +47,4 @@ public static class TimeHelper
         dateTime.Date == DateTime.Now.Date
             ? dateTime.ToString("HH:mm")
             : dateTime.ToString("MMM d");
-
-    /// <summary>The date at the given time of day (<c>HH:mm</c>, as picked in a time select).</summary>
-    public static DateTime AtTime(this DateTime date, string time) =>
-        DateOnly.FromDateTime(date).ToDateTime(TimeOnly.ParseExact(time, "HH:mm", System.Globalization.CultureInfo.InvariantCulture));
 }
