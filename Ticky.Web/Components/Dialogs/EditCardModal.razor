@@ -307,10 +307,10 @@
                                 @* Files posted with comments are shown with their comments. *@
                                 <AttachmentList Attachments="_card.Attachments.Where(x => x.CommentId is null).ToList()" OnDelete="DeleteAttachment" />
 
-                                <label class="upload-zone" for="file-upload">
-                                    <span class="material-symbols-rounded !text-2xl" title="Upload attachment">upload_file</span>
+                                <label class="file-picker upload-zone" for="file-upload">
+                                    <span class="material-symbols-rounded !text-2xl" aria-hidden="true">upload_file</span>
                                     <span class="text-sm">Upload attachment</span>
-                                    <InputFile class="hidden" multiple id="file-upload" OnChange="OnFileChanged"/>
+                                    <InputFile multiple id="file-upload" OnChange="OnFileChanged" disabled="@_uploadingFiles" />
                                 </label>
                             </section>
                         }
@@ -342,9 +342,9 @@
                                 </div>
                             }
                             <div class="flex flex-row items-center justify-between gap-2">
-                                <label class="chip-button" for="comment-file-upload" title="Attach files to the comment">
-                                    <span class="material-symbols-rounded">attach_file</span>Attach files
-                                    <InputFile class="hidden" multiple id="comment-file-upload" OnChange="OnCommentFilesChanged" />
+                                <label class="file-picker chip-button" for="comment-file-upload" title="Attach files to the comment">
+                                    <span class="material-symbols-rounded" aria-hidden="true">attach_file</span>Attach files
+                                    <InputFile multiple id="comment-file-upload" OnChange="OnCommentFilesChanged" disabled="@_commentFiles.IsAdding" />
                                 </label>
                                 <button class="btn btn-yellow !w-max px-4" @onclick="PostComment" disabled="@(_commentFiles.IsAdding || _postingComment)">Submit</button>
                             </div>
@@ -525,6 +525,12 @@
     /// <summary>Files picked or pasted for the comment being written. Replaced when the dialog closes.</summary>
     private StagedUploads _commentFiles = new();
     private bool _postingComment;
+
+    /// <summary>
+    /// Whether files picked for the card are being uploaded. A picker is disabled while its files are read, because the
+    /// browser only lets them be read until the next pick.
+    /// </summary>
+    private bool _uploadingFiles;
 
     private int _tab = 0;
     private string _identifier = string.Empty;
@@ -895,7 +901,24 @@
             return;
         }
 
-        foreach (var file in e.GetMultipleFiles(Constants.Limits.MAX_FILES))
+        _uploadingFiles = true;
+
+        try
+        {
+            await UploadFilesAsync(e.GetMultipleFiles(Constants.Limits.MAX_FILES));
+        }
+        finally
+        {
+            _uploadingFiles = false;
+        }
+    }
+
+    private async Task UploadFilesAsync(IReadOnlyList<IBrowserFile> files)
+    {
+        if (_card is null)
+            return;
+
+        foreach (var file in files)
         {
             // A file over the limit isn't read at all.
             if (AttachmentService.CheckFile(file.Name, file.Size) is { } refused)

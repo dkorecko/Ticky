@@ -43,18 +43,19 @@
     <div class="flex flex-col gap-1">
         @foreach (var attachment in files)
         {
-            <div @key="attachment.Id" class="group flex cursor-pointer flex-row items-center gap-3 rounded-lg border border-line px-3 py-2 transition-colors select-none hover:border-secondary/40 hover:bg-secondary/5 dark:hover:border-secondaryDark/40 dark:hover:bg-secondaryDark/10"
-                 @onclick="() => Download(attachment)" title="Download">
-                <div class='@GetTileClass(attachment) flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-2xs font-semibold tracking-wide'>@GetExtension(attachment.OriginalName)</div>
-                <div class="flex min-w-0 flex-1 flex-col">
-                    <span class="truncate text-sm font-medium">@attachment.OriginalName</span>
-                    <span class="subtext text-2xs">@AttachmentHelper.GetFileTypeFromAttachment(attachment)</span>
-                </div>
-                @* Only shows on hover, so phones don't keep room for it. *@
-                <span class="material-symbols-rounded hidden !text-lg text-subtext opacity-0 transition-opacity group-hover:opacity-100 sm:block dark:text-subtextDark">download</span>
+            <div @key="attachment.Id" class="group flex flex-row items-center rounded-lg border border-line transition-colors select-none focus-within:border-secondary/40 hover:border-secondary/40 hover:bg-secondary/5 dark:focus-within:border-secondaryDark/40 dark:hover:border-secondaryDark/40 dark:hover:bg-secondaryDark/10 @(CanDelete ? "pr-3" : string.Empty)">
+                <button type="button" class="flex min-w-0 flex-1 cursor-pointer flex-row items-center gap-3 rounded-lg px-3 py-2 text-left" title="Download" aria-label="Download @attachment.OriginalName" @onclick="() => Download(attachment)">
+                    <span class='@GetTileClass(attachment) flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-2xs font-semibold tracking-wide'>@GetExtension(attachment.OriginalName)</span>
+                    <span class="flex min-w-0 flex-1 flex-col">
+                        <span class="truncate text-sm font-medium">@attachment.OriginalName</span>
+                        <span class="subtext text-2xs">@AttachmentHelper.GetFileTypeFromAttachment(attachment)</span>
+                    </span>
+                    @* Only shows on hover or focus, so phones don't keep room for it. *@
+                    <span class="material-symbols-rounded hidden !text-lg text-subtext opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 sm:block dark:text-subtextDark">download</span>
+                </button>
                 @if (CanDelete)
                 {
-                    <button type="button" class="material-symbols-rounded icon-button !text-lg hover:!text-red-button" @onclick="() => OnDelete.InvokeAsync(attachment)" @onclick:stopPropagation=true title="Delete attachment">delete</button>
+                    <button type="button" class="material-symbols-rounded icon-button !text-lg hover:!text-red-button" @onclick="() => OnDelete.InvokeAsync(attachment)" title="Delete attachment" aria-label="Delete @attachment.OriginalName">delete</button>
                 }
             </div>
         }
