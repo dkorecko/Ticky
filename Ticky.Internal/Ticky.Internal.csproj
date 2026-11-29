@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Devity.Extensions" Version="2026.11.16.725" />
+    <PackageReference Include="Devity.Extensions" Version="2026.11.29.1131" />
     <PackageReference Include="Devity.Mailing" Version="2026.11.16.725" />
     <PackageReference Include="Microsoft.AspNetCore.Components" Version="10.0.14" />
     <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="9.0.22" />

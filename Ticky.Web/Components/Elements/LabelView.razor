@@ -1,5 +1,5 @@
 <div class="label @Class"
-    style="--lc: @Label.BackgroundColor.R @Label.BackgroundColor.G @Label.BackgroundColor.B; background-color: rgb(@Label.BackgroundColor.R @Label.BackgroundColor.G @Label.BackgroundColor.B); color: rgb(@Label.TextColor.R @Label.TextColor.G @Label.TextColor.B);">
+    style="--lc: @Label.BackgroundColor.R @Label.BackgroundColor.G @Label.BackgroundColor.B; background-color: @Label.BackgroundColor.ToCssColor(); color: @Label.TextColor.ToCssColor();">
     @Label.Name
 </div>
 

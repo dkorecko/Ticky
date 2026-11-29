@@ -1,0 +1,61 @@
+@* The new card's properties as a row of pills. *@
+@{
+    var assignees = Members.Where(x => Draft.AssigneeIds.Contains(x.Id)).OrderBy(x => x.DisplayName).ToList();
+    var labels = Labels.Where(x => Draft.LabelIds.Contains(x.Id)).ToList();
+    List<string> priorities = Draft.Priority is { } priority ? [priority.ToString()] : [];
+    List<string> deadlines = Draft.Deadline is { } deadline ? [deadline.ToReadableStringWithTime()] : [];
+}
+<div class="flex flex-row flex-wrap items-center gap-1">
+    <NewCardPill Name="Priority" Icon="flag" IconClass="@PriorityColor(Draft.Priority)" Values="priorities"
+                 OnOpen="x => Pickers?.OpenPriority(x, Draft, StateHasChanged)" />
+
+    <NewCardPill Name="Assignee" Plural="assignees" Icon="person" Values="assignees.Select(x => x.DisplayName).ToList()"
+                 OnOpen="x => Pickers?.OpenAssignees(x, Draft, Members, StateHasChanged)">
+        <Stack>
+            @foreach (var assignee in assignees.Take(MAX_STACKED))
+            {
+                <span class="pill-avatar" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@assignee.ProfilePictureFileName');"></span>
+            }
+        </Stack>
+    </NewCardPill>
+
+    <NewCardPill Name="Labels" Plural="labels" Icon="label" Values="labels.Select(x => x.Name).ToList()"
+                 OnOpen="x => Pickers?.OpenLabels(x, Draft, Labels, StateHasChanged)">
+        <Stack>
+            @foreach (var label in labels.Take(MAX_STACKED))
+            {
+                <span class="pill-dot" style="background-color: @label.BackgroundColor.ToCssColor();"></span>
+            }
+        </Stack>
+    </NewCardPill>
+
+    <NewCardPill Name="Deadline" Icon="event" Values="deadlines" OnOpen="x => Pickers?.OpenDeadline(x, Draft, StateHasChanged)" />
+</div>
+
+@code {
+    [Parameter]
+    public required CreateCardModel Draft { get; set; }
+
+    [Parameter]
+    public required List<User> Members { get; set; }
+
+    [Parameter]
+    public required List<Label> Labels { get; set; }
+
+    /// <summary>Null until the board has rendered them.</summary>
+    [Parameter]
+    public NewCardPickers? Pickers { get; set; }
+
+    // More avatars or label colours than this only make the pill wider; the count says the rest.
+    private const int MAX_STACKED = 3;
+
+    // The text colours of PriorityLabel, a shade lighter on the pill's grey.
+    private static string? PriorityColor(CardPriority? priority) => priority switch
+    {
+        null => null,
+        CardPriority.Medium => "text-amber-600 dark:text-tintDark",
+        CardPriority.High => "text-orange-600 dark:text-orange-300",
+        CardPriority.Critical => "text-red-600 dark:text-red-400",
+        _ => "text-sky-600 dark:text-sky-300",
+    };
+}

@@ -1,0 +1,45 @@
+@*
+    One property of the new card. It names what it sets until something is picked, then shows the pick itself, or a
+    count when there are several.
+*@
+<button type="button" @ref="_button" class="chip-button @(Values.Count == 0 ? "is-placeholder" : null)"
+        title="@(Values.Count == 0 ? Name : string.Join(", ", Values))" @onclick="() => OnOpen(_button)" @onclick:stopPropagation="true">
+    @if (Stack is null || Values.Count == 0)
+    {
+        <span class="material-symbols-rounded @IconClass" aria-hidden="true">@Icon</span>
+    }
+    else
+    {
+        <span class="pill-stack">@Stack</span>
+    }
+    <span class="pill-text">@(Values.Count switch { 0 => Name, 1 => Values[0], var count => $"{count} {Plural}" })</span>
+</button>
+
+@code {
+    [Parameter]
+    public required string Name { get; set; }
+
+    [Parameter]
+    public required string Icon { get; set; }
+
+    [Parameter]
+    public string? IconClass { get; set; }
+
+    /// <summary>What's picked, as shown to the user.</summary>
+    [Parameter]
+    public required List<string> Values { get; set; }
+
+    /// <summary>What several values are called, after their count.</summary>
+    [Parameter]
+    public string? Plural { get; set; }
+
+    /// <summary>Avatars or colours of what's picked, shown instead of the icon.</summary>
+    [Parameter]
+    public RenderFragment? Stack { get; set; }
+
+    /// <summary>Opens the property's picker next to the pill's element.</summary>
+    [Parameter]
+    public required Action<ElementReference?> OnOpen { get; set; }
+
+    private ElementReference? _button;
+}

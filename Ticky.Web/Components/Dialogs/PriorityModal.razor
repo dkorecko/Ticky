@@ -1,40 +1,19 @@
 @inject CardService _cardService
 
 <ActionModal @ref=_modalRef Title="Priority">
-    @if(_card is null) {
-        <Spinner/>
-    } else {
-        <div class="flex w-36 flex-col gap-1">
-            <div class="priority-selector-item" @onclick="() => OnChangeTo(CardPriority.Normal)">
-                <PriorityLabel Priority="CardPriority.Normal"/>
+    <div class="flex w-36 flex-col gap-1">
+        @foreach (var priority in Enum.GetValues<CardPriority>())
+        {
+            <div class="priority-selector-item" @onclick="() => _pick(priority)">
+                <PriorityLabel Priority="priority"/>
 
-                @if(_card.Priority.Equals(CardPriority.Normal)) {
+                @if (_current == priority)
+                {
                     <i class="fa fa-check text-icon" title="Selected"></i>
                 }
             </div>
-            <div class="priority-selector-item" @onclick="() => OnChangeTo(CardPriority.Medium)">
-                <PriorityLabel Priority="CardPriority.Medium"/>
-
-                @if(_card.Priority.Equals(CardPriority.Medium)) {
-                    <i class="fa fa-check text-icon" title="Selected"></i>
-                }
-            </div>
-            <div class="priority-selector-item" @onclick="() => OnChangeTo(CardPriority.High)">
-                <PriorityLabel Priority="CardPriority.High"/>
-
-                @if(_card.Priority.Equals(CardPriority.High)) {
-                    <i class="fa fa-check text-icon" title="Selected"></i>
-                }
-            </div>
-            <div class="priority-selector-item" @onclick="() => OnChangeTo(CardPriority.Critical)">
-                <PriorityLabel Priority="CardPriority.Critical"/>
-
-                @if(_card.Priority.Equals(CardPriority.Critical)) {
-                    <i class="fa fa-check text-icon" title="Selected"></i>
-                }
-            </div>
-        </div>
-    }
+        }
+    </div>
 </ActionModal>
 
 @code {
@@ -46,22 +25,43 @@
 
     private ActionModal? _modalRef;
 
-    private Card? _card;
+    /// <summary>The priority shown as picked. Null shows none.</summary>
+    private CardPriority? _current;
 
-    public void Open(ElementReference? triggerElement, Card card) {
-        _card = card;
+    private Func<CardPriority, Task> _pick = _ => Task.CompletedTask;
+
+    /// <summary>Picks the priority of an existing card. A click saves right away.</summary>
+    public void Open(ElementReference? triggerElement, Card card) =>
+        Open(triggerElement, card.Priority, async priority =>
+        {
+            if (card.Priority == priority)
+                return;
+
+            await _cardService.SetPriorityAsync(card.Id, _user.Id, priority);
+
+            card.Priority = priority;
+            _current = priority;
+            await UpdateCard.InvokeAsync();
+        });
+
+    /// <summary>
+    /// Picks the priority of a card that doesn't exist yet: a click only hands the priority to
+    /// <paramref name="onPicked"/> and closes the picker.
+    /// </summary>
+    public void Open(ElementReference? triggerElement, CardPriority? current, Action<CardPriority> onPicked) =>
+        Open(triggerElement, current, priority =>
+        {
+            _current = priority;
+            onPicked(priority);
+            _modalRef?.Close();
+            return Task.CompletedTask;
+        });
+
+    private void Open(ElementReference? triggerElement, CardPriority? current, Func<CardPriority, Task> pick)
+    {
+        _current = current;
+        _pick = pick;
         StateHasChanged();
         _modalRef?.Open(triggerElement);
-    }
-
-    public async Task OnChangeTo(CardPriority priority)
-    {
-        if (_card is null || _card.Priority == priority)
-            return;
-
-        await _cardService.SetPriorityAsync(_card.Id, _user.Id, priority);
-
-        _card.Priority = priority;
-        await UpdateCard.InvokeAsync();
     }
 }

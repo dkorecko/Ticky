@@ -1,28 +1,25 @@
 @inject CardService _cardService
 
 <ActionModal @ref=_modalRef Title="Labels">
-    @if(_card is null || _labels is null) {
-        <Spinner/>
-    } else {
-        if (_labels.Any())
-        {
-            <div class="flex w-36 flex-col gap-1">
-                @foreach (var label in _labels)
-                {
-                    <div class="priority-selector-item" @onclick="() => OnSelect(label)">
-                        <LabelView Label="label"/>
+    @if (_labels.Any())
+    {
+        <div class="flex w-36 flex-col gap-1">
+            @foreach (var label in _labels)
+            {
+                <div class="priority-selector-item" @onclick="() => _toggle(label)">
+                    <LabelView Label="label"/>
 
-                        @if (_card.Labels.Any(x => x.Id.Equals(label.Id)))
-                        {
-                            <i class="fa fa-check text-add-outline" title="Selected"></i>
-                        }
-                    </div>
-                }
-            </div>
-        } else
-        {
-            <div>No labels have been created for this board. You can do so in the board settings.</div>
-        }
+                    @if (_isSelected(label.Id))
+                    {
+                        <i class="fa fa-check text-add-outline" title="Selected"></i>
+                    }
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div>No labels have been created for this board. You can do so in the board settings.</div>
     }
 </ActionModal>
 
@@ -35,28 +32,32 @@
 
     private ActionModal? _modalRef;
 
-    private Card? _card;
+    private List<Label> _labels = [];
 
-    private List<Label>? _labels;
+    private Func<int, bool> _isSelected = _ => false;
 
-    public void Open(ElementReference? triggerElement, Card card, List<Label> labels) {
-        _card = card;
+    private Func<Label, Task> _toggle = _ => Task.CompletedTask;
+
+    /// <summary>Picks the labels of an existing card. Each click saves right away.</summary>
+    public void Open(ElementReference? triggerElement, Card card, List<Label> labels) =>
+        Open(triggerElement, labels, id => card.Labels.Any(x => x.Id == id), async label =>
+        {
+            var updated = (await _cardService.SetLabelAsync(card.Id, _user.Id, label.Id, !card.Labels.Any(x => x.Id == label.Id))).Value;
+
+            if (updated is null)
+                return;
+
+            card.Labels = updated;
+            await UpdateCard.InvokeAsync();
+        });
+
+    /// <summary>Picks labels for something that isn't saved per click, such as a card that doesn't exist yet.</summary>
+    public void Open(ElementReference? triggerElement, List<Label> labels, Func<int, bool> isSelected, Func<Label, Task> toggle)
+    {
         _labels = labels;
+        _isSelected = isSelected;
+        _toggle = toggle;
         StateHasChanged();
         _modalRef?.Open(triggerElement);
-    }
-
-    public async Task OnSelect(Label label)
-    {
-        if (_card is null)
-            return;
-
-        var labels = (await _cardService.SetLabelAsync(_card.Id, _user.Id, label.Id, !_card.Labels.Any(x => x.Id == label.Id))).Value;
-
-        if (labels is null)
-            return;
-
-        _card.Labels = labels;
-        await UpdateCard.InvokeAsync();
     }
 }

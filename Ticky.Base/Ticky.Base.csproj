@@ -12,7 +12,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Devity.Extensions" Version="2026.11.16.725" />
+    <PackageReference Include="Devity.Extensions" Version="2026.11.29.1131" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.22" />
   </ItemGroup>
 

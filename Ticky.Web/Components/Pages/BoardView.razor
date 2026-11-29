@@ -25,6 +25,7 @@
 <DeleteConfirmationDialog T="Column" @ref="_deleteColumnModal" DeleteHandler="DeleteColumnAsync" OnConfirmed="HandleUpdate" />
 <DeleteConfirmationDialog T="Card" @ref="_deleteTaskModal" DeleteHandler="DeleteCardAsync" OnConfirmed="HandleUpdate" />
 <EditCardModal @ref="_editCardModal" OnSubmit="OnTaskEdited" />
+<NewCardPickers @ref="_newCardPickers" />
 <EditMembershipsModal @ref="_editBoardMembershipsModal" OnSubmit="async () => await RunNotification(typeof(BoardMembership), OperationType.Edited)" />
 
 @if(_board is null)
@@ -197,7 +198,7 @@
                 <section id="board-section" data-card-size="@_user.CardSize" class="w-full flex-row gap-2 overflow-x-auto pt-2 @(_preferences.ShowStats ? "hidden md:flex" : "flex")">
                     <SortableList Class="flex flex-1 flex-row gap-2" Style="@ColumnRowMaxWidth()" Animation=@(_board.DisableSortingAnimations ? 0 : 200) Items="_board.Columns.OrderBy(x => x.Index).ToList()" Context="column" OnUpdate="OnColumnMoved" Direction="horizontal" Handle=".drag-toggle" Pull=false Put=false>
                         <SortableItemTemplate>
-                            <ColumnView @key="column.Id" Column="column" Cards="_cards" Members="_members" Board="@_board" EditColumnModal="_editColumnModal" DeleteColumnModal="_deleteColumnModal" EditCardModal="_editCardModal" DeleteCardModal="_deleteTaskModal" OnCardMoved=StateHasChanged AddingSetter=SetAdding IsAdmin="IsAdmin" AddingCardHere="(_adding == column.Id)" OnUpdate="HandleUpdate" />
+                            <ColumnView @key="column.Id" Column="column" Cards="_cards" Members="_members" Board="@_board" EditColumnModal="_editColumnModal" DeleteColumnModal="_deleteColumnModal" EditCardModal="_editCardModal" DeleteCardModal="_deleteTaskModal" NewCardPickers="_newCardPickers" OnCardMoved=StateHasChanged AddingSetter=SetAdding IsAdmin="IsAdmin" AddingCardHere="(_adding == column.Id)" OnUpdate="HandleUpdate" />
                         </SortableItemTemplate>
                     </SortableList>
 
@@ -250,6 +251,8 @@
     }
     private EditColumnModal? _editColumnModal;
     private EditCardModal? _editCardModal;
+    // Lives here rather than in a column: a column's extra elements would count as columns for sorting.
+    private NewCardPickers? _newCardPickers;
     private DeleteConfirmationDialog<Column>? _deleteColumnModal;
     private DeleteConfirmationDialog<Card>? _deleteTaskModal;
     private EditMembershipsModal? _editBoardMembershipsModal;

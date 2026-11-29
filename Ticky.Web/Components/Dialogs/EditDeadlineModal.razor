@@ -1,26 +1,26 @@
 @inject CardService _cardService
 
 <ActionModal @ref=_modalRef Title="Set deadline">
-    @if(_card is null) {
-        <Spinner/>
-    } else {
-        <EditForm class="form p-2" Model="_deadlineModel" OnValidSubmit="SetDeadline">
-            <DataAnnotationsValidator />
+    <EditForm class="form p-2" Model="_deadlineModel" OnValidSubmit="SetDeadline">
+        <DataAnnotationsValidator />
 
-            <div class="form-group">
-                <Name For="() => _deadlineModel.At" />
-                <InputDate class="form-control" @bind-Value="_deadlineModel.At" min="@DateTime.Today.ToHtmlDateString()" />
-                <ValidationMessage For="() => _deadlineModel.At" />
-            </div>
-            <div class="form-group">
-                <Name For="() => _deadlineModel.Time" />
-                <TimeSelect @bind-Value="_deadlineModel.Time" />
-                <ValidationMessage For="() => _deadlineModel.Time" />
-            </div>
+        <div class="form-group">
+            <Name For="() => _deadlineModel.At" />
+            <InputDate class="form-control" @bind-Value="_deadlineModel.At" min="@DateTime.Today.ToHtmlDateString()" />
+            <ValidationMessage For="() => _deadlineModel.At" />
+        </div>
+        <div class="form-group">
+            <Name For="() => _deadlineModel.Time" />
+            <TimeSelect @bind-Value="_deadlineModel.Time" />
+            <ValidationMessage For="() => _deadlineModel.Time" />
+        </div>
 
-            <button type="submit" class="btn btn-yellow">Set</button>
-        </EditForm>
-    }
+        <button type="submit" class="btn btn-yellow">Set</button>
+        @if (_remove is not null)
+        {
+            <button type="button" class="btn btn-red" @onclick="RemoveDeadline">Remove</button>
+        }
+    </EditForm>
 </ActionModal>
 
 @code {
@@ -32,31 +32,54 @@
 
     private ActionModal? _modalRef;
 
-    private Card? _card;
-
     private DeadlineModel _deadlineModel = new();
 
-    public void Open(ElementReference? triggerElement, Card card) {
-        _card = card;
+    private Func<DateTime, Task> _set = _ => Task.CompletedTask;
+
+    /// <summary>Removes the deadline. Null hides the Remove button.</summary>
+    private Action? _remove;
+
+    /// <summary>Sets the deadline of an existing card. Set saves right away.</summary>
+    public void Open(ElementReference? triggerElement, Card card) =>
+        Open(triggerElement, card.Deadline, async deadline =>
+        {
+            await _cardService.SetDeadlineAsync(card.Id, _user.Id, deadline);
+            await UpdateCard.InvokeAsync();
+        }, remove: null);
+
+    /// <summary>
+    /// Sets the deadline of a card that doesn't exist yet: Set only hands the deadline to <paramref name="onPicked"/>,
+    /// and Remove (shown when there is one) hands it null.
+    /// </summary>
+    public void Open(ElementReference? triggerElement, DateTime? current, Action<DateTime?> onPicked) =>
+        Open(triggerElement, current, deadline =>
+        {
+            onPicked(deadline);
+            return Task.CompletedTask;
+        }, current is null ? null : () => onPicked(null));
+
+    private void Open(ElementReference? triggerElement, DateTime? current, Func<DateTime, Task> set, Action? remove)
+    {
+        _set = set;
+        _remove = remove;
         _deadlineModel = new()
             {
-                At = card.Deadline ?? DateTime.Today,
-                Time = (card.Deadline ?? DateTime.Now.AddHours(1).AddMinutes(-DateTime.Now.Minute)).ToString("HH:mm")
+                At = current ?? DateTime.Today,
+                Time = (current ?? DateTime.Now.AddHours(1).AddMinutes(-DateTime.Now.Minute)).ToString("HH:mm")
             };
         _modalRef?.Open(triggerElement);
         StateHasChanged();
     }
 
-    public async Task SetDeadline()
+    private async Task SetDeadline()
     {
-        if (_card is null)
-            return;
+        await _set(_deadlineModel.At.AtTime(_deadlineModel.Time));
+        _modalRef?.Close();
+    }
 
-        var time = DateTime.ParseExact(_deadlineModel.Time, "HH:mm", null);
-        await _cardService.SetDeadlineAsync(_card.Id, _user.Id, new DateTime(_deadlineModel.At.Year, _deadlineModel.At.Month, _deadlineModel.At.Day, time.Hour, time.Minute, 0));
-
-        StateHasChanged();
-        await UpdateCard.InvokeAsync();
+    private void RemoveDeadline()
+    {
+        _remove?.Invoke();
         _modalRef?.Close();
     }
 }
