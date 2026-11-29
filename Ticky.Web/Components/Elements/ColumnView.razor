@@ -92,6 +92,8 @@
                               }'
                               autofocus placeholder="Describe the task ..." wrap="soft" />
 
+                        <NewCardProperties Draft="_createTaskModel" Members="Members" Labels="Board.Labels" Pickers="NewCardPickers" />
+
                         <button class="btn btn-yellow" @onclick="async () => await AttemptCreateTaskSubmit(Column.Id)" @onclick:stopPropagation="true">Create</button>
                     </div>                
                 }
@@ -128,6 +130,10 @@
     [Parameter]
     public required DeleteConfirmationDialog<Card> DeleteCardModal { get; set; }
 
+    /// <summary>Pick the new card's properties. Null until the board has rendered them.</summary>
+    [Parameter]
+    public NewCardPickers? NewCardPickers { get; set; }
+
     [Parameter]
     public required Func<bool> IsAdmin { get; set; }
 
@@ -150,6 +156,12 @@
     private CreateCardModel _createTaskModel = new();
     private bool _wasAddingCard;
     private bool _closingForm;
+    private bool _creatingCard;
+
+    protected override void OnInitialized() => _createTaskModel = NewDraft();
+
+    /// <summary>An empty new card, assigned to the user when their settings say so (they can still unassign).</summary>
+    private CreateCardModel NewDraft() => new() { AssigneeIds = User.AutomaticAssign ? [User.Id] : [] };
 
     protected override void OnParametersSet()
     {
@@ -309,12 +321,32 @@
 
     private async Task AttemptCreateTaskSubmit(int columnId)
     {
-        if (_createTaskModel is null || string.IsNullOrWhiteSpace(_createTaskModel.Text))
+        // Enter pressed again while the card is being saved mustn't create it twice.
+        if (_creatingCard || _createTaskModel is null || string.IsNullOrWhiteSpace(_createTaskModel.Text))
             return;
 
-        var result = await _cardService.CreateCardAsync(columnId, User.Id, new(_createTaskModel.Text)
+        _creatingCard = true;
+
+        try
         {
-            AssigneeIds = User.AutomaticAssign ? [User.Id] : [],
+            await CreateCardAsync(columnId);
+        }
+        finally
+        {
+            _creatingCard = false;
+        }
+    }
+
+    private async Task CreateCardAsync(int columnId)
+    {
+        var draft = _createTaskModel;
+        var result = await _cardService.CreateCardAsync(columnId, User.Id, new(draft.Text)
+        {
+            Priority = draft.Priority,
+            Deadline = draft.Deadline,
+            // A member removed or a label deleted while the form was open drops out here once the board reloads.
+            AssigneeIds = Members.Where(x => draft.AssigneeIds.Contains(x.Id)).Select(x => x.Id).ToList(),
+            LabelIds = Board.Labels.Where(x => draft.LabelIds.Contains(x.Id)).Select(x => x.Id).ToList(),
         });
 
         if (!MainLayout.Report(result) || result.Value is not { } newCard)
@@ -322,7 +354,7 @@
 
         await OnUpdate.InvokeAsync();
 
-        _createTaskModel = new();
+        _createTaskModel = NewDraft();
 
         await RunNotification(typeof(Card), OperationType.Added);
 

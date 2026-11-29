@@ -1,0 +1,44 @@
+@*
+    The pickers behind the new-card form's property pills. One set serves every column, and it lives on the board
+    rather than in a column: a column's extra elements would count as columns for sorting.
+*@
+<PriorityModal @ref="_priorityModal" />
+<AssigneesModal @ref="_assigneesModal" />
+<LabelModal @ref="_labelModal" />
+<EditDeadlineModal @ref="_deadlineModal" />
+
+@code {
+    private PriorityModal? _priorityModal;
+    private AssigneesModal? _assigneesModal;
+    private LabelModal? _labelModal;
+    private EditDeadlineModal? _deadlineModal;
+
+    // Each picker changes only the draft, then calls onChanged so the form can show the new value.
+
+    public void OpenPriority(ElementReference? triggerElement, CreateCardModel draft, Action onChanged) =>
+        _priorityModal?.Open(triggerElement, draft.Priority, priority =>
+        {
+            draft.Priority = priority;
+            onChanged();
+        });
+
+    public void OpenAssignees(ElementReference? triggerElement, CreateCardModel draft, List<User> members, Action onChanged) =>
+        _assigneesModal?.Open(triggerElement, members, draft.AssigneeIds.Contains, member => Toggle(draft.AssigneeIds, member.Id, onChanged));
+
+    public void OpenLabels(ElementReference? triggerElement, CreateCardModel draft, List<Label> labels, Action onChanged) =>
+        _labelModal?.Open(triggerElement, labels, draft.LabelIds.Contains, label => Toggle(draft.LabelIds, label.Id, onChanged));
+
+    public void OpenDeadline(ElementReference? triggerElement, CreateCardModel draft, Action onChanged) =>
+        _deadlineModal?.Open(triggerElement, draft.Deadline, deadline =>
+        {
+            draft.Deadline = deadline;
+            onChanged();
+        });
+
+    private static Task Toggle(HashSet<int> ids, int id, Action onChanged)
+    {
+        ids.Toggle(id);
+        onChanged();
+        return Task.CompletedTask;
+    }
+}

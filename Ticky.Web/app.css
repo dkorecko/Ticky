@@ -572,6 +572,11 @@ input[type="checkbox"].toggle {
 .new-card-form {
     --new-card-button: var(--color-secondary);
     --new-card-button-text: var(--color-primary);
+    /*
+      The height the form grows to and shrinks from. It fits the property pills on four rows, the most long
+      names take in the narrowest column; a bigger cap than the form needs delays the shrink.
+    */
+    --new-card-height: 17rem;
     @apply p-3;
     position: relative;
     animation: new-card-expand 0.24s cubic-bezier(0.4, 0, 0.2, 1);
@@ -626,14 +631,14 @@ input[type="checkbox"].toggle {
     }
     to {
         overflow: clip;
-        max-height: 10rem;
+        max-height: var(--new-card-height);
     }
 }
 
 @keyframes new-card-collapse {
     from {
         overflow: clip;
-        max-height: 10rem;
+        max-height: var(--new-card-height);
     }
     to {
         overflow: clip;
@@ -956,6 +961,40 @@ input[type="checkbox"].toggle {
 */
 .chip-button > .material-symbols-rounded {
     @apply relative -top-px !text-sm leading-none;
+}
+
+/* A property pill with nothing picked yet (new-card form): muted, like a placeholder. */
+.chip-button.is-placeholder {
+    @apply text-subtext dark:text-subtextDark;
+}
+
+/* What a property pill shows once something is picked: label colours or avatars, overlapping when there are several. */
+.pill-stack {
+    @apply relative -top-px flex flex-row items-center;
+}
+
+.pill-dot {
+    @apply h-2 w-2 shrink-0 rounded-full;
+}
+
+/* The fill shows until the picture loads, like .avatar's. */
+.pill-avatar {
+    @apply h-4 w-4 shrink-0 rounded-full bg-secondary/50 bg-cover bg-center dark:bg-secondaryDark/50;
+}
+
+/* Each one after the first tucks under the one before, ringed in the pill's colour to keep them apart. */
+.pill-stack > :not(:first-child) {
+    margin-left: -0.25rem;
+    box-shadow: 0 0 0 1.5px var(--color-background);
+}
+
+.dark .pill-stack > :not(:first-child) {
+    box-shadow: 0 0 0 1.5px var(--color-bgDark);
+}
+
+/* Long label and member names end in an ellipsis rather than widening the pill. */
+.pill-text {
+    @apply inline-block max-w-32 min-w-0 truncate;
 }
 
 /* A person shown as a pill (avatar + name), sized to match .chip-button. */

@@ -265,11 +265,7 @@
         ];
     }
 
-    private void ToggleColumn(int columnId)
-    {
-        if (!_expandedColumns.Remove(columnId))
-            _expandedColumns.Add(columnId);
-    }
+    private void ToggleColumn(int columnId) => _expandedColumns.Toggle(columnId);
 
     private static TimeSpan SumTime(IEnumerable<TimeRecord> records) =>
         TimeSpan.FromTicks(records.Sum(x => x.GetTotalTime().Ticks));

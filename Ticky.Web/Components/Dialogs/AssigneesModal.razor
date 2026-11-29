@@ -1,21 +1,16 @@
 @inject CardService _cardService
 
 <ActionModal @ref=_modalRef Title="Assignees">
-    @if(_assignable is null) 
-    {
-        <Spinner/>
-    } else {
-        <div class="flex w-full flex-col items-center">
-            @foreach(var member in _members) 
-            {
-                <div class="flex w-72 cursor-pointer flex-row items-center gap-5 rounded px-2 py-1 text-sm transition-all ease-in-out select-none hover:bg-dropdown-option" @onclick="() => SwitchMember(member)">
-                    <div class="avatar mr-auto" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@member.ProfilePictureFileName');"></div>
-                    <label class="cursor-pointer">@member.DisplayName</label>
-                    <i class='fa fa-check icon ml-auto @(!_assignable.Assignees.Any(x => x.Id.Equals(member.Id)) ? "opacity-0" : string.Empty)'></i>
-                </div>
-            }
-        </div>
-    }
+    <div class="flex w-full flex-col items-center">
+        @foreach(var member in _members)
+        {
+            <div class="flex w-72 cursor-pointer flex-row items-center gap-5 rounded px-2 py-1 text-sm transition-all ease-in-out select-none hover:bg-dropdown-option" @onclick="() => _toggle(member)">
+                <div class="avatar mr-auto" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@member.ProfilePictureFileName');"></div>
+                <label class="cursor-pointer">@member.DisplayName</label>
+                <i class='fa fa-check icon ml-auto @(!_isSelected(member.Id) ? "opacity-0" : string.Empty)'></i>
+            </div>
+        }
+    </div>
 </ActionModal>
 
 @code {
@@ -27,38 +22,40 @@
 
     private ActionModal? _modalRef;
 
-    private IAssignable? _assignable;
-
     private List<User> _members = [];
 
-    public void Open(ElementReference? triggerElement, IAssignable assignable, List<User> members) 
+    private Func<int, bool> _isSelected = _ => false;
+
+    private Func<User, Task> _toggle = _ => Task.CompletedTask;
+
+    /// <summary>Picks the assignees of an existing card or subtask. Each click saves right away.</summary>
+    public void Open(ElementReference? triggerElement, IAssignable assignable, List<User> members) =>
+        Open(triggerElement, members, id => assignable.Assignees.Any(x => x.Id == id), async member =>
+        {
+            var assign = !assignable.Assignees.Any(x => x.Id == member.Id);
+            var assignees = assignable switch
+            {
+                Card card => (await _cardService.SetAssigneeAsync(card.Id, _user.Id, member.Id, assign)).Value,
+                Subtask subtask => (await _cardService.SetSubtaskAssigneeAsync(subtask.CardId, _user.Id, subtask.Id, member.Id, assign)).Value,
+                _ => null
+            };
+
+            if (assignees is null)
+                return;
+
+            assignable.Assignees.Clear();
+            assignable.Assignees.AddRange(assignees);
+            StateHasChanged();
+            await UpdateCard.InvokeAsync();
+        });
+
+    /// <summary>Picks assignees for something that isn't saved per click, such as a card that doesn't exist yet.</summary>
+    public void Open(ElementReference? triggerElement, List<User> members, Func<int, bool> isSelected, Func<User, Task> toggle)
     {
-        _assignable = assignable;
         _members = members;
+        _isSelected = isSelected;
+        _toggle = toggle;
         StateHasChanged();
         _modalRef?.Open(triggerElement);
-    }
-
-    private bool IsAssigned(User member) => _assignable?.Assignees.Any(x => x.Id == member.Id) == true;
-
-    public async Task SwitchMember(User member)
-    {
-        if (_assignable is null)
-            return;
-
-        var assignees = _assignable switch
-        {
-            Card card => (await _cardService.SetAssigneeAsync(card.Id, _user.Id, member.Id, !IsAssigned(member))).Value,
-            Subtask subtask => (await _cardService.SetSubtaskAssigneeAsync(subtask.CardId, _user.Id, subtask.Id, member.Id, !IsAssigned(member))).Value,
-            _ => null
-        };
-
-        if (assignees is null)
-            return;
-
-        _assignable.Assignees.Clear();
-        _assignable.Assignees.AddRange(assignees);
-        StateHasChanged();
-        await UpdateCard.InvokeAsync();
     }
 }

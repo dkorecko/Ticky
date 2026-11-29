@@ -48,8 +48,7 @@
         if (_card is null)
             return;
 
-        var time = DateTime.ParseExact(_reminderModel.Time, "HH:mm", null);
-        await _cardService.AddReminderAsync(_card.Id, _user.Id, new DateTime(_reminderModel.At.Year, _reminderModel.At.Month, _reminderModel.At.Day, time.Hour, time.Minute, 0));
+        await _cardService.AddReminderAsync(_card.Id, _user.Id, _reminderModel.At.AtTime(_reminderModel.Time));
 
         StateHasChanged();
         await UpdateCard.InvokeAsync();
