@@ -99,6 +99,9 @@ public class CleanupHostedServiceTest
             await job.RunOnceAsync();
 
             Assert.That(File.Exists(unrecorded), Is.False, "nothing runs any more");
+
+            using var pass = await ProjectTransferGate.EnterAsync(maxWait: TimeSpan.Zero);
+            Assert.That(pass, Is.Not.Null, "imports can run again");
         }
         finally
         {

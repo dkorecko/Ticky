@@ -29,6 +29,7 @@
     private int _projectId;
     private string _projectName = string.Empty;
     private ProjectExportKind _kind = ProjectExportKind.Template;
+    private DotNetObjectReference<ExportProjectModal>? _reference;
 
     public void Open(Project project)
     {
@@ -53,9 +54,9 @@
             return;
 
         // The dialog may be closed and opened for another project meanwhile.
-        var (projectId, projectName, kind) = (_projectId, _projectName, _kind);
+        var (projectId, kind) = (_projectId, _kind);
 
-        // The role may have changed since the page loaded; a refused download would only show the browser's error.
+        // The role may have changed since the page loaded.
         using (var db = _dbContextFactory.CreateDbContext())
         {
             if (await db.CheckProjectAdminAsync(projectId, _user.Id, "export the project") is { } denied)
@@ -67,13 +68,23 @@
 
         // The browser downloads it from the API, so a large backup goes straight to disk instead of through this page.
         var url = $"{Constants.Api.RoutePrefix}/projects/{projectId}/export?type={kind}";
-        await _js.InvokeVoidAsync("triggerFileDownload", ProjectExportService.FileName(projectName, kind, DateTime.Now), url);
+        _reference ??= DotNetObjectReference.Create(this);
+        await _js.InvokeVoidAsync("downloadOrReport", url, _reference, nameof(OnRefused));
 
-        MainLayout.RunNotification(new(kind == ProjectExportKind.Template
-            ? "Template exported."
-            : "Exporting the project. The download starts once the backup is packed."));
+        MainLayout.RunNotification(new("Exporting the project. The download starts once it's ready."));
 
         if (projectId == _projectId)
             await Modal.Close();
+    }
+
+    /// <summary>The server refused the export, e.g. because the project is too large.</summary>
+    [JSInvokable]
+    public void OnRefused(string? reason) =>
+        MainLayout.RunNotification(new(reason ?? "The project couldn't be exported. Please try again.", NotificationType.Fail));
+
+    public override void Dispose()
+    {
+        _reference?.Dispose();
+        base.Dispose();
     }
 }
