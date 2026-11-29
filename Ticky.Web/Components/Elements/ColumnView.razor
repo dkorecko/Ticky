@@ -156,7 +156,6 @@
     private CreateCardModel _createTaskModel = new();
     private bool _wasAddingCard;
     private bool _closingForm;
-    private bool _creatingCard;
 
     protected override void OnInitialized() => _createTaskModel = NewDraft();
 
@@ -321,25 +320,14 @@
 
     private async Task AttemptCreateTaskSubmit(int columnId)
     {
-        // Enter pressed again while the card is being saved mustn't create it twice.
-        if (_creatingCard || _createTaskModel is null || string.IsNullOrWhiteSpace(_createTaskModel.Text))
+        if (_createTaskModel is null || string.IsNullOrWhiteSpace(_createTaskModel.Text))
             return;
 
-        _creatingCard = true;
-
-        try
-        {
-            await CreateCardAsync(columnId);
-        }
-        finally
-        {
-            _creatingCard = false;
-        }
-    }
-
-    private async Task CreateCardAsync(int columnId)
-    {
+        // The form starts over right away: what's typed or picked while the card is being saved belongs to the next one,
+        // and pressing Enter again doesn't create this one twice.
         var draft = _createTaskModel;
+        _createTaskModel = NewDraft();
+
         var result = await _cardService.CreateCardAsync(columnId, User.Id, new(draft.Text)
         {
             Priority = draft.Priority,
@@ -350,11 +338,12 @@
         });
 
         if (!MainLayout.Report(result) || result.Value is not { } newCard)
+        {
+            _createTaskModel = draft;
             return;
+        }
 
         await OnUpdate.InvokeAsync();
-
-        _createTaskModel = NewDraft();
 
         await RunNotification(typeof(Card), OperationType.Added);
 
