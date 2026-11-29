@@ -1,3 +1,4 @@
+using System.Data;
 using System.IO.Compression;
 using Ticky.Base.DTOs.ProjectExport;
 
@@ -19,6 +20,9 @@ public class ProjectExportService(IDbContextFactory<DataContext> dbContextFactor
     /// backup that can't be restored. Lower in tests.
     /// </summary>
     public long MaxManifestSize { get; init; } = Constants.ProjectExport.MAX_MANIFEST_SIZE;
+
+    /// <summary>The largest list of files in a backup's archive, like <see cref="MaxManifestSize"/>. Lower in tests.</summary>
+    public long MaxFileListSize { get; init; } = Constants.ProjectExport.MAX_FILE_LIST_SIZE;
 
     /// <summary>An export ready to download. Whoever gets it disposes <see cref="Content"/>.</summary>
     public sealed record ExportFile(string FileName, string ContentType, Stream Content);
@@ -52,7 +56,12 @@ public class ProjectExportService(IDbContextFactory<DataContext> dbContextFactor
                 return new ExportFile(fileName, JSON_CONTENT_TYPE, manifest);
             }
 
-            return new ExportFile(fileName, ZIP_CONTENT_TYPE, await WriteArchiveAsync(manifest, files));
+            var archive = await WriteArchiveAsync(manifest, files);
+
+            if (archive is null)
+                return OperationResult.Conflict("The project has too many attachments to be imported again. Split it into smaller projects first.");
+
+            return new ExportFile(fileName, ZIP_CONTENT_TYPE, archive);
         }
         finally
         {
@@ -77,6 +86,9 @@ public class ProjectExportService(IDbContextFactory<DataContext> dbContextFactor
             return denied;
 
         using var db = dbContextFactory.CreateDbContext();
+
+        // It's read in many queries; this way they all see the same moment, whatever people change meanwhile.
+        await using var snapshot = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
         var project = await LoadAsync(db, projectId, kind);
 
         if (project is null)
@@ -341,8 +353,11 @@ public class ProjectExportService(IDbContextFactory<DataContext> dbContextFactor
         return new ExportAttachmentDTO { Name = attachment.OriginalName, File = entry, CreatedAt = attachment.CreatedAt };
     }
 
-    /// <summary>The backup's ZIP archive, in a temporary file that's deleted once the stream is closed.</summary>
-    private async Task<Stream> WriteArchiveAsync(Stream manifest, List<(string Entry, string Path)> files)
+    /// <summary>
+    /// The backup's ZIP archive, in a temporary file that's deleted once the stream is closed. Null if an import would
+    /// refuse it for its number of files.
+    /// </summary>
+    private async Task<Stream?> WriteArchiveAsync(Stream manifest, List<(string Entry, string Path)> files)
     {
         var stream = UploadHelper.CreateTempFile();
 
@@ -375,8 +390,16 @@ public class ProjectExportService(IDbContextFactory<DataContext> dbContextFactor
                 }
             }
 
+            // As an import opens it.
+            using (ReadBudgetStream.OpenArchive(stream, MaxFileListSize)) { }
+
             stream.Position = 0;
             return stream;
+        }
+        catch (ReadBudgetStream.BudgetExceededException)
+        {
+            await stream.DisposeAsync();
+            return null;
         }
         catch
         {

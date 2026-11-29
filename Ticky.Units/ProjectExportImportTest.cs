@@ -626,7 +626,7 @@ public class ProjectExportImportTest
     {
         await SeedAsync();
         using var file = await ExportAndReadAsync(ProjectExportKind.Full);
-        var pass = await ProjectTransferGate.EnterAsync();
+        using var pass = await ProjectTransferGate.EnterAsync();
 
         var export = _export.ExportAsync(_db.ProjectId, _db.ProjectAdminId, ProjectExportKind.Full);
         var import = _import.ImportAsync(file, _db.ProjectAdminId, new());
@@ -645,6 +645,63 @@ public class ProjectExportImportTest
         using var again = await ProjectTransferGate.EnterAsync(maxWait: TimeSpan.Zero);
         Assert.That(again, Is.Not.Null, "everyone left");
         Assert.That(await ProjectTransferGate.EnterAsync(maxWait: TimeSpan.Zero), Is.Null, "leaving twice lets in only one");
+    }
+
+    [Test]
+    public async Task Export_WithTooManyFilesToImportAgain_Refused()
+    {
+        await SeedAsync();
+        var export = new ProjectExportService(_db.Factory, NullLogger<ProjectExportService>.Instance) { MaxFileListSize = 100 };
+
+        var result = await export.ExportAsync(_db.ProjectId, _db.ProjectAdminId, ProjectExportKind.Full);
+
+        Assert.That(result.Status, Is.EqualTo(OperationStatus.Conflict));
+        Assert.That(result.Message, Does.Contain("too many attachments"));
+    }
+
+    [Test]
+    public async Task Import_LinkWithOneSide_GetsBoth()
+    {
+        var json = """
+            {
+              "format": "ticky-project", "version": 1, "kind": "Full", "name": "Links",
+              "links": [{ "cardId": 1, "linkedCardId": 2, "category": "blocks" }, { "cardId": 2, "linkedCardId": 3, "category": "relates to" }, { "cardId": 3, "linkedCardId": 2, "category": "relates to" }],
+              "boards": [{ "name": "B", "code": "LNK", "columns": [{ "name": "C", "cards": [{ "id": 1, "name": "A" }, { "id": 2, "name": "B" }, { "id": 3, "name": "C" }] }] }]
+            }
+            """;
+
+        using var file = (await ReadAsync(json)).Value!;
+        var result = await _import.ImportAsync(file, _db.OutsiderId, new());
+
+        var cards = (await LoadAsync(result.Value!.ProjectId)).Boards.Single().Columns.Single().Cards.OrderBy(x => x.Index).ToList();
+        Assert.That(
+            cards.SelectMany(card => card.LinkedIssuesOne.Select(x => $"{card.Name} {x.Category} {cards.Single(c => c.Id == x.CardTwoId).Name}")),
+            Is.EquivalentTo(new[] { "A blocks B", "B is blocked by A", "B relates to C", "C relates to B" })
+        );
+    }
+
+    [Test]
+    public async Task Import_RepeatIntoAnotherBoard_LosesTheTarget()
+    {
+        var json = """
+            {
+              "format": "ticky-project", "version": 1, "kind": "Full", "name": "Repeats",
+              "boards": [
+                { "name": "One", "code": "ONE", "columns": [{ "id": 1, "name": "C", "cards": [
+                  { "name": "Own", "repeat": { "type": "Daily", "time": "09:00:00", "cardPlacement": "Top", "targetColumnId": 1 } },
+                  { "name": "Other", "repeat": { "type": "Daily", "time": "09:00:00", "cardPlacement": "Top", "targetColumnId": 2 } }
+                ]}]},
+                { "name": "Two", "code": "TWO", "columns": [{ "id": 2, "name": "D" }] }
+              ]
+            }
+            """;
+
+        using var file = (await ReadAsync(json)).Value!;
+        var result = await _import.ImportAsync(file, _db.OutsiderId, new());
+
+        var column = (await LoadAsync(result.Value!.ProjectId)).Boards.Single(x => x.Code == "ONE").Columns.Single();
+        Assert.That(column.Cards.Single(x => x.Name == "Own").RepeatInfo!.TargetColumnId, Is.EqualTo(column.Id));
+        Assert.That(column.Cards.Single(x => x.Name == "Other").RepeatInfo!.TargetColumnId, Is.Null);
     }
 
     [Test]

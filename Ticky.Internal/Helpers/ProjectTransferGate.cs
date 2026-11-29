@@ -16,6 +16,9 @@ public static class ProjectTransferGate
     public static OperationResult Busy { get; } =
         OperationResult.Conflict("Another project is still being exported or imported. Try again in a few minutes.");
 
+    /// <summary>Whether an export or import is running.</summary>
+    public static bool IsBusy => Slot.CurrentCount == 0;
+
     /// <summary>Waits for the slot. Null if it took too long; otherwise dispose it when done.</summary>
     /// <param name="maxWait"><see cref="MaxWait"/> if left out.</param>
     public static async Task<IDisposable?> EnterAsync(CancellationToken cancellationToken = default, TimeSpan? maxWait = null) =>

@@ -82,4 +82,27 @@ public class CleanupHostedServiceTest
         Assert.That(File.Exists(attached), Is.True);
         Assert.That(File.Exists(beingPosted), Is.True);
     }
+
+    [Test]
+    public async Task Job_WhileAnImportRuns_LeavesItsFiles()
+    {
+        var unrecorded = NewUpload(CleanupHostedService.UnlinkedAttachmentMinAge + TimeSpan.FromMinutes(5));
+        var job = new RunnableCleanupHostedService(_provider.GetRequiredService<IServiceScopeFactory>());
+
+        try
+        {
+            using (await ProjectTransferGate.EnterAsync())
+                await job.RunOnceAsync();
+
+            Assert.That(File.Exists(unrecorded), Is.True);
+
+            await job.RunOnceAsync();
+
+            Assert.That(File.Exists(unrecorded), Is.False, "nothing runs any more");
+        }
+        finally
+        {
+            job.Dispose();
+        }
+    }
 }

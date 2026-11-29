@@ -52,10 +52,13 @@
         if (Modal is null)
             return;
 
+        // The dialog may be closed and opened for another project meanwhile.
+        var (projectId, projectName, kind) = (_projectId, _projectName, _kind);
+
         // The role may have changed since the page loaded; a refused download would only show the browser's error.
         using (var db = _dbContextFactory.CreateDbContext())
         {
-            if (await db.CheckProjectAdminAsync(_projectId, _user.Id, "export the project") is { } denied)
+            if (await db.CheckProjectAdminAsync(projectId, _user.Id, "export the project") is { } denied)
             {
                 await SucceededAsync(denied);
                 return;
@@ -63,12 +66,14 @@
         }
 
         // The browser downloads it from the API, so a large backup goes straight to disk instead of through this page.
-        var url = $"{Constants.Api.RoutePrefix}/projects/{_projectId}/export?type={_kind}";
-        await _js.InvokeVoidAsync("triggerFileDownload", ProjectExportService.FileName(_projectName, _kind, DateTime.Now), url);
+        var url = $"{Constants.Api.RoutePrefix}/projects/{projectId}/export?type={kind}";
+        await _js.InvokeVoidAsync("triggerFileDownload", ProjectExportService.FileName(projectName, kind, DateTime.Now), url);
 
-        MainLayout.RunNotification(new(_kind == ProjectExportKind.Template
+        MainLayout.RunNotification(new(kind == ProjectExportKind.Template
             ? "Template exported."
             : "Exporting the project. The download starts once the backup is packed."));
-        await Modal.Close();
+
+        if (projectId == _projectId)
+            await Modal.Close();
     }
 }

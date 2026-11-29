@@ -98,6 +98,11 @@ public class CleanupHostedService(IServiceScopeFactory serviceScopeFactory)
 
     private async Task DeleteUnlinkedAttachments()
     {
+        // An import writes all its files before it records any, which can take longer than their age protects them.
+        // Files of one that starts after this are recent.
+        if (ProjectTransferGate.IsBusy)
+            return;
+
         using var scope = ServiceScopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<DataContext>()!;
         var allFileNames = await db.Attachments.Select(x => x.FileName).ToListAsync();

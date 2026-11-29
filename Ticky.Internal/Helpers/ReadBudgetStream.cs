@@ -1,3 +1,5 @@
+using System.IO.Compression;
+
 namespace Ticky.Internal.Helpers;
 
 /// <summary>
@@ -11,6 +13,35 @@ public sealed class ReadBudgetStream(Stream inner) : Stream
 
     /// <summary>How many more bytes may be read; null for any number.</summary>
     public long? Budget { get; set; }
+
+    /// <summary>
+    /// Opens an archive whose list of files is at most this large. What an archive says about its list can be a lie, so
+    /// what's read for it is what's limited. The archive's stream stays open.
+    /// </summary>
+    /// <exception cref="BudgetExceededException">The list is larger.</exception>
+    public static ZipArchive OpenArchive(Stream stream, long maxListSize)
+    {
+        var listing = new ReadBudgetStream(stream) { Budget = maxListSize };
+        ZipArchive? archive = null;
+
+        try
+        {
+            archive = new ZipArchive(listing, ZipArchiveMode.Read, leaveOpen: true);
+            _ = archive.Entries;
+            listing.Budget = null;
+            return archive;
+        }
+        catch (Exception ex)
+        {
+            archive?.Dispose();
+
+            // .NET wraps it as a damaged archive while it looks for the list.
+            if (ex.InnerException is BudgetExceededException)
+                throw new BudgetExceededException();
+
+            throw;
+        }
+    }
 
     public override bool CanRead => true;
     public override bool CanSeek => true;

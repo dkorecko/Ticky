@@ -114,6 +114,8 @@ public class ProjectImportService(IDbContextFactory<DataContext> dbContextFactor
         private readonly List<(LabelActivity Activity, Label Label)> _labelActivities = [];
         private readonly List<(RelatedCardActivity Activity, Card Card)> _relatedCardActivities = [];
 
+        private readonly HashSet<(Card From, Card To, string Category)> _links = [];
+
         private readonly List<string> _writtenFiles = [];
         private readonly HashSet<string> _usedFiles = [];
         private long _unpacked;
@@ -176,24 +178,39 @@ public class ProjectImportService(IDbContextFactory<DataContext> dbContextFactor
             foreach (var (activity, members) in _activities)
                 PointToImported(activity, members);
 
-            var links = new HashSet<(int, int, string)>();
-
             foreach (var link in _content.Links)
-            {
-                if (CardService.GetOppositeLinkCategory(link.Category) is null || Find(_cards, link.CardId) is not { } card || Find(_cards, link.LinkedCardId) is not { } linked || card == linked)
-                    continue;
-
-                if (links.Add((link.CardId, link.LinkedCardId, link.Category)))
-                    card.LinkedIssuesOne.Add(new CardLink { CardOneId = 0, CardTwo = linked, CardTwoId = 0, Category = link.Category });
-            }
+                Link(link);
 
             return project;
+        }
+
+        /// <summary>Links two cards, from both sides like the app does, also if an edited file has only one.</summary>
+        private void Link(ExportLinkDTO source)
+        {
+            if (CardService.GetOppositeLinkCategory(source.Category) is not { } opposite
+                || Find(_cards, source.CardId) is not { } card
+                || Find(_cards, source.LinkedCardId) is not { } linked
+                || card == linked)
+                return;
+
+            Add(card, linked, source.Category);
+            Add(linked, card, opposite);
+
+            void Add(Card from, Card to, string category)
+            {
+                if (_links.Add((from, to, category)))
+                    from.LinkedIssuesOne.Add(new CardLink { CardOneId = 0, CardTwo = to, CardTwoId = 0, Category = category });
+            }
         }
 
         public void SetIds()
         {
             foreach (var (card, repeat) in _repeats)
-                card.RepeatInfo = repeat.CopyTo(Find(_columns, repeat.TargetColumnId)?.Id);
+            {
+                // Only a column of the card's own board can be a target.
+                var target = Find(_columns, repeat.TargetColumnId);
+                card.RepeatInfo = repeat.CopyTo(target?.BoardId == card.Column.BoardId ? target.Id : null);
+            }
 
             foreach (var (activity, label) in _labelActivities)
                 activity.LabelId = label.Id;

@@ -146,15 +146,10 @@ public sealed class ProjectImportFile : IDisposable
             return new OpenedFile(await ProjectExportSerializer.DeserializeAsync(file), null);
         }
 
-        // What an archive says about its list of files can be a lie, so what's read for it is what's limited.
-        var listing = new ReadBudgetStream(file) { Budget = Constants.ProjectExport.MAX_FILE_LIST_SIZE };
-        var archive = new ZipArchive(listing, ZipArchiveMode.Read, leaveOpen: true);
+        var archive = ReadBudgetStream.OpenArchive(file, Constants.ProjectExport.MAX_FILE_LIST_SIZE);
 
         try
         {
-            _ = archive.Entries;
-            listing.Budget = null;
-
             var manifest = archive.GetEntry(Constants.ProjectExport.MANIFEST_ENTRY)
                 ?? throw new NotAnExportException($"The archive has no {Constants.ProjectExport.MANIFEST_ENTRY}, so it isn't a Ticky backup.");
 
