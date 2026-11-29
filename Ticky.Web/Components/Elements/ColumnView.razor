@@ -155,8 +155,10 @@
     private ElementReference? _textElement;
     private CreateCardModel _createTaskModel = new();
 
-    /// <summary>Drafts put aside because a card submitted before them couldn't be saved and is back in the form.</summary>
-    private readonly Stack<CreateCardModel> _waitingDrafts = new();
+    /// <summary>The next card's draft, put aside because the one before it couldn't be saved and is back in the form.</summary>
+    private CreateCardModel? _waitingDraft;
+
+    private bool _savingCard;
 
     private bool _wasAddingCard;
     private bool _closingForm;
@@ -324,19 +326,20 @@
 
     private async Task AttemptCreateTaskSubmit(int columnId)
     {
-        if (_createTaskModel is null || string.IsNullOrWhiteSpace(_createTaskModel.Text))
+        // Pressing Enter again while a card is being saved mustn't submit the next one, which may be unfinished.
+        if (_savingCard || string.IsNullOrWhiteSpace(_createTaskModel.Text))
             return;
 
-        // The form starts over right away: what's typed or picked while the card is being saved belongs to the next one,
-        // and pressing Enter again doesn't create this one twice.
+        // The form starts over right away: what's typed or picked while the card is being saved belongs to the next one.
         var draft = _createTaskModel;
-        _createTaskModel = _waitingDrafts.TryPop(out var waiting) ? waiting : NewDraft();
+        _createTaskModel = _waitingDraft ?? NewDraft();
+        _waitingDraft = null;
 
         var newCard = await CreateCardAsync(columnId, draft);
 
         if (newCard is null)
         {
-            _waitingDrafts.Push(_createTaskModel);
+            _waitingDraft = _createTaskModel;
             _createTaskModel = draft;
             return;
         }
@@ -352,6 +355,8 @@
     /// <summary>Saves the draft as a card. Null if it couldn't be saved, which the user is told.</summary>
     private async Task<Card?> CreateCardAsync(int columnId, CreateCardModel draft)
     {
+        _savingCard = true;
+
         try
         {
             var result = await _cardService.CreateCardAsync(columnId, User.Id, new(draft.Text)
@@ -370,6 +375,10 @@
             _logger.LogError(ex, "Failed to create a card in column {ColumnId}", columnId);
             MainLayout.RunNotification(new Notification("Couldn't create the card.", NotificationType.Fail));
             return null;
+        }
+        finally
+        {
+            _savingCard = false;
         }
     }
 
