@@ -1,7 +1,6 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
-namespace Ticky.Web.Controllers.Api;
+namespace Ticky.Base.Converters;
 
 /// <summary>
 /// Ticky stores server-local times without an offset. A time sent with an offset or as UTC ("Z") is converted to it,

@@ -147,6 +147,8 @@ builder.Services.AddScoped<UserAccountService>();
 builder.Services.AddScoped<CardNumberingService>();
 builder.Services.AddScoped<SearchService>();
 builder.Services.AddScoped<TrelloImportService>();
+builder.Services.AddScoped<ProjectExportService>();
+builder.Services.AddScoped<ProjectImportService>();
 builder.Services.AddSingleton<InformationService>();
 builder.Services.AddSingleton<SignUpRateLimiter>();
 builder.Services.AddHostedService<CleanupHostedService>();
@@ -233,7 +235,7 @@ builder.Services
 
         // Times are server-local both ways. Only here: in the HTTP JSON options, the OpenAPI document would no longer
         // know that times are strings.
-        options.JsonSerializerOptions.Converters.Add(new Ticky.Web.Controllers.Api.ServerTimeJsonConverter());
+        options.JsonSerializerOptions.Converters.Add(new ServerTimeJsonConverter());
     });
 builder.Services.ConfigureHttpJsonOptions(options => UseApiJson(options.SerializerOptions));
 

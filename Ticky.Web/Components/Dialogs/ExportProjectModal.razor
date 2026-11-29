@@ -1,0 +1,90 @@
+@inherits AbstractModal
+@inject IDbContextFactory<DataContext> _dbContextFactory
+@inject IJSRuntime _js
+
+<Modal @ref="Modal" Title="Export project" SubmitButtonText="Export" OnSubmitAttempted="OnSubmitAttempted">
+    <div class="flex flex-col gap-4">
+        <p class="subtext">Download <span class="font-semibold">@_projectName</span> to import it again, here or on another Ticky.</p>
+
+        <div class="flex flex-col gap-2" role="radiogroup" aria-label="What to export">
+            @foreach (var kind in Enum.GetValues<ProjectExportKind>())
+            {
+                var id = $"project-export-{kind}";
+                <label for="@id" class="flex cursor-pointer flex-row items-start gap-3 rounded-card border p-3 transition-colors @(_kind == kind ? "border-secondary bg-secondary/5 dark:border-secondaryDark dark:bg-secondaryDark/10" : "border-line hover:bg-text/[0.03] dark:hover:bg-textDark/5")">
+                    <input id="@id" type="radio" name="project-export-kind" class="mt-1 accent-secondary dark:accent-secondaryDark" checked="@(_kind == kind)" @onchange="() => _kind = kind" />
+                    <span class="flex flex-col gap-0.5">
+                        <span class="font-semibold">@kind.GetDisplayName()</span>
+                        <span class="subtext">@Describe(kind)</span>
+                    </span>
+                </label>
+            }
+        </div>
+    </div>
+</Modal>
+
+@code {
+    [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
+    private User _user { get; set; } = default!;
+
+    private int _projectId;
+    private string _projectName = string.Empty;
+    private ProjectExportKind _kind = ProjectExportKind.Template;
+    private DotNetObjectReference<ExportProjectModal>? _reference;
+
+    public void Open(Project project)
+    {
+        _projectId = project.Id;
+        _projectName = project.Name;
+        _kind = ProjectExportKind.Template;
+
+        base.Open();
+    }
+
+    private static string Describe(ProjectExportKind kind) => kind switch
+    {
+        ProjectExportKind.Template =>
+            "The boards with their columns and labels, without cards or people. A JSON file to share, or to start new projects set up the same way.",
+        _ =>
+            "Everything: also the cards with their comments, attachments, subtasks, reminders, time records, links and history, and the members. A ZIP archive to keep as a backup or to move the project. It has the members' names and e-mail addresses.",
+    };
+
+    private async Task OnSubmitAttempted()
+    {
+        if (Modal is null)
+            return;
+
+        // The dialog may be closed and opened for another project meanwhile.
+        var (projectId, kind) = (_projectId, _kind);
+
+        // The role may have changed since the page loaded.
+        using (var db = _dbContextFactory.CreateDbContext())
+        {
+            if (await db.CheckProjectAdminAsync(projectId, _user.Id, "export the project") is { } denied)
+            {
+                await SucceededAsync(denied);
+                return;
+            }
+        }
+
+        // The browser downloads it from the API, so a large backup goes straight to disk instead of through this page.
+        var url = $"{Constants.Api.RoutePrefix}/projects/{projectId}/export?type={kind}";
+        _reference ??= DotNetObjectReference.Create(this);
+        await _js.InvokeVoidAsync("downloadOrReport", url, _reference, nameof(OnRefused));
+
+        MainLayout.RunNotification(new("Exporting the project. The download starts once it's ready."));
+
+        if (projectId == _projectId)
+            await Modal.Close();
+    }
+
+    /// <summary>The server refused the export, e.g. because the project is too large.</summary>
+    [JSInvokable]
+    public void OnRefused(string? reason) =>
+        MainLayout.RunNotification(new(reason ?? "The project couldn't be exported. Please try again.", NotificationType.Fail));
+
+    public override void Dispose()
+    {
+        _reference?.Dispose();
+        base.Dispose();
+    }
+}

@@ -19,7 +19,7 @@ public class CleanupHostedService(IServiceScopeFactory serviceScopeFactory)
         var deleted = StagedUploads.DeleteLeftovers();
 
         if (deleted > 0)
-            Logger.LogInformation("{Count} files picked for comments that were never posted have been deleted.", deleted);
+            Logger.LogInformation("{Count} temporary files left behind by comments never posted, exports or imports have been deleted.", deleted);
     }
 
     private async Task CleanCodes()
@@ -98,6 +98,13 @@ public class CleanupHostedService(IServiceScopeFactory serviceScopeFactory)
 
     private async Task DeleteUnlinkedAttachments()
     {
+        // An import writes all its files before it records any, which can take longer than their age protects them, so
+        // the two never run at once. The next run gets what this one leaves.
+        using var pass = await ProjectTransferGate.EnterAsync(maxWait: TimeSpan.Zero);
+
+        if (pass is null)
+            return;
+
         using var scope = ServiceScopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<DataContext>()!;
         var allFileNames = await db.Attachments.Select(x => x.FileName).ToListAsync();

@@ -12,7 +12,7 @@ namespace Ticky.Internal.Services;
 public class BoardService(IDbContextFactory<DataContext> dbContextFactory)
 {
     private const string CODE_FORMAT = "The code must be 1 to 5 upper-case letters, like TKY.";
-    private static readonly Regex CodePattern = new("^[A-Z]{1,5}$");
+    private static readonly Regex CodePattern = new(@"^[A-Z]{1,5}\z");
 
     /// <summary>A new board's name, description and the code its cards' keys start with, like <c>TKY</c>.</summary>
     public record BoardDetails(string Name, string Description, string Code);
@@ -294,22 +294,14 @@ public class BoardService(IDbContextFactory<DataContext> dbContextFactory)
         // A repeat's target column becomes the copy's column, which only has an id now.
         foreach (var (copy, repeat) in repeats)
         {
-            copy.RepeatInfo = new RepeatInfo
-            {
-                CardPlacement = repeat.CardPlacement,
-                LastRepeat = repeat.LastRepeat,
-                Number = repeat.Number,
-                Time = repeat.Time,
-                Type = repeat.Type,
-                Selected = repeat.Selected,
-                TargetColumnId = repeat.TargetColumnId is { } id && columns.TryGetValue(id, out var target) ? target.Id : null,
-            };
+            copy.RepeatInfo = repeat.CopyTo(repeat.TargetColumnId is { } id && columns.TryGetValue(id, out var target) ? target.Id : null);
         }
 
         await db.SaveChangesAsync();
         return newBoard;
     }
 
-    private static OperationResult? ValidateCode(string code) =>
+    /// <summary>Why a board can't have this code, or null if it can.</summary>
+    internal static OperationResult? ValidateCode(string code) =>
         CodePattern.IsMatch(code) ? null : OperationResult.Invalid(nameof(Board.Code), CODE_FORMAT);
 }

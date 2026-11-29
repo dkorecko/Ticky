@@ -119,7 +119,7 @@ public class AttachmentService(CardService cardService, IDbContextFactory<DataCo
     /// Writes the upload to a new file in the uploads folder. Its path is added to <paramref name="paths"/> before
     /// writing, so a file left half written is deleted too.
     /// </summary>
-    private static async Task<CardService.SavedFile> WriteAsync(Upload upload, List<string> paths)
+    internal static async Task<CardService.SavedFile> WriteAsync(Upload upload, List<string> paths)
     {
         var folderPath = Constants.SAVE_UPLOADED_FILES_PATH;
         Directory.CreateDirectory(folderPath);
@@ -135,7 +135,8 @@ public class AttachmentService(CardService cardService, IDbContextFactory<DataCo
         return new CardService.SavedFile(fileName, originalName);
     }
 
-    private static void DeleteFiles(IEnumerable<string> paths)
+    /// <summary>Deletes saved files whose attachments couldn't be recorded.</summary>
+    internal static void DeleteFiles(IEnumerable<string> paths)
     {
         foreach (var path in paths)
         {
@@ -153,7 +154,7 @@ public class AttachmentService(CardService cardService, IDbContextFactory<DataCo
         if (attachment is null || !await db.Cards.AccessibleBy(userId).AnyAsync(x => x.Id == attachment.CardId))
             return null;
 
-        var path = Path.GetFullPath(Path.Combine(Constants.SAVE_UPLOADED_FILES_PATH, attachment.FileName));
+        var path = PathOf(attachment);
 
         if (!File.Exists(path))
         {
@@ -163,4 +164,8 @@ public class AttachmentService(CardService cardService, IDbContextFactory<DataCo
 
         return new StoredFile(attachment, path);
     }
+
+    /// <summary>Where the attachment's file is stored, whether or not it still exists.</summary>
+    internal static string PathOf(Attachment attachment) =>
+        Path.GetFullPath(Path.Combine(Constants.SAVE_UPLOADED_FILES_PATH, attachment.FileName));
 }

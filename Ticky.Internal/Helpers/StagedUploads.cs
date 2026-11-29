@@ -8,7 +8,10 @@ namespace Ticky.Internal.Helpers;
 /// </summary>
 public sealed class StagedUploads
 {
-    /// <summary>Where the copies are kept, shared by every draft (and every Ticky on the machine).</summary>
+    /// <summary>
+    /// Where the copies are kept, shared by every draft (and every Ticky on the machine), along with other temporary
+    /// files (see <see cref="UploadHelper.CreateTempFile"/>).
+    /// </summary>
     public static string FolderPath { get; } = Path.Combine(Path.GetTempPath(), "ticky-staged-uploads");
 
     /// <summary>How long a copy may be kept before the cleanup job takes it for a leftover.</summary>

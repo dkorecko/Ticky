@@ -117,6 +117,49 @@ namespace Ticky.Base
             public const int MAX_EMAIL_LENGTH = 256;
         }
 
+        /// <summary>Project exports: templates and full backups, and importing them again.</summary>
+        public static class ProjectExport
+        {
+            /// <summary>The <c>format</c> every export starts with, so other JSON files are told apart.</summary>
+            public const string FORMAT = "ticky-project";
+
+            /// <summary>The version of the format this Ticky writes, and the newest it can read.</summary>
+            public const int VERSION = 1;
+
+            /// <summary>Where a full backup's archive keeps the project, next to the attachments' files.</summary>
+            public const string MANIFEST_ENTRY = "project.json";
+
+            /// <summary>The folder in a full backup's archive that holds the attachments' files.</summary>
+            public const string ATTACHMENTS_FOLDER = "attachments/";
+
+            /// <summary>
+            /// How far a backup's attachments may unpack, as a multiple of the archive's size, so a small upload can't
+            /// fill the disk. Ticky packs them uncompressed; an archive packed again by hand stays well below this.
+            /// </summary>
+            public const int MAX_UNPACK_RATIO = 20;
+
+            /// <summary>How far any archive's attachments may unpack, whatever its size.</summary>
+            public const long MIN_UNPACKED_LIMIT = 100L * 1024 * 1024;
+
+            /// <summary>
+            /// The largest list of files an archive may have. It's held in memory too; this is enough for about 200,000
+            /// attachments.
+            /// </summary>
+            public const long MAX_FILE_LIST_SIZE = 16L * 1024 * 1024;
+
+            /// <summary>The most people a backup may mention. Importing shows its members.</summary>
+            public const int MAX_PEOPLE = 10_000;
+
+            /// <summary>The highest card number an import takes over, so the numbers after it can't overflow.</summary>
+            public const int MAX_CARD_NUMBER = 1_000_000_000;
+
+            /// <summary>
+            /// The largest project description that is read, and so that is exported: a template, or a backup's
+            /// <see cref="MANIFEST_ENTRY"/> unpacked. It's limited because it's held in memory; attachments aren't.
+            /// </summary>
+            public const long MAX_MANIFEST_SIZE = 128L * 1024 * 1024;
+        }
+
         public static class Attachments
         {
             public const string AVIF_FILE_EXTENSION = ".avif";

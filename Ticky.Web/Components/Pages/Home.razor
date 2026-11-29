@@ -11,6 +11,8 @@
 <EditMembershipsModal @ref="_editProjectMembershipsModal" OnSubmit="async () => await RunNotification(typeof(ProjectMembership), OperationType.Edited)" />
 <DeleteConfirmationDialog T="Project" @ref="_deleteProjectModal" DeleteHandler="DeleteProjectAsync" OnConfirmed="HandleUpdate" />
 <DeleteConfirmationDialog T="Board" @ref="_deleteBoardModal" DeleteHandler="DeleteBoardAsync" OnConfirmed="HandleUpdate" />
+<ExportProjectModal @ref="_exportProjectModal" />
+<ImportProjectModal @ref="_importProjectModal" OnSubmit="HandleUpdate" />
 
 <PageTitle>Home - @Constants.APP_NAME</PageTitle>
 
@@ -24,7 +26,7 @@
             <p class="subtext">
                 On this home page you can create a new board/project or open an existing one.
             </p>
-            <div class="flex flex-row space-x-2">
+            <div class="flex flex-row flex-wrap gap-2">
                 @if (_user?.LastVisitedBoardId is not null)
                 {
                     <a class="btn btn-purple flex !w-max items-center gap-1.5" href=@($"{Constants.Mappings.BOARD_PATH}/{_user.LastVisitedBoardId}")>
@@ -42,6 +44,14 @@
                     </span>
                     <span class="self-center">
                         New project
+                    </span>
+                </button>
+                <button class="btn btn-light flex !w-max items-center gap-1.5" @onclick="() => _importProjectModal?.Open()">
+                    <span class="material-symbols-rounded g-icon self-center">
+                        upload_file
+                    </span>
+                    <span class="self-center">
+                        Import project
                     </span>
                 </button>
             </div>
@@ -64,7 +74,7 @@
                             <span class="text-2xs font-medium tracking-wide text-subtext uppercase dark:text-subtextDark">Project</span>
                             <h4 class="truncate leading-tight">@project.Name</h4>
                         </div>
-                        <span class="hidden shrink-0 rounded-full bg-text/[0.06] px-2 py-0.5 text-2xs font-medium text-subtext sm:inline dark:bg-textDark/10 dark:text-subtextDark">@project.Boards.Count @(project.Boards.Count == 1 ? "board" : "boards")</span>
+                        <span class="hidden shrink-0 rounded-full bg-text/[0.06] px-2 py-0.5 text-2xs font-medium text-subtext sm:inline dark:bg-textDark/10 dark:text-subtextDark">@project.Boards.Count.WithNoun("board")</span>
                     </div>
 
                     <div class="flex shrink-0 flex-row items-center gap-2">
@@ -93,6 +103,7 @@
                         {
                             <Dropdown Actions='new() {
                                 { "Edit project", () => _editProjectModal?.Open(project.Id)},
+                                { "Export project", () => _exportProjectModal?.Open(project) },
                                 { "Delete project", () => _deleteProjectModal?.OpenDialog(project) }
                             }'>
                                 <div class="btn-transparent btn flex h-full !p-1">
@@ -167,6 +178,10 @@
     private DeleteConfirmationDialog<Board>? _deleteBoardModal;
 
     private ImportModal? _importModal;
+
+    private ExportProjectModal? _exportProjectModal;
+
+    private ImportProjectModal? _importProjectModal;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

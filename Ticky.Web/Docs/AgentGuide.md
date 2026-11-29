@@ -185,6 +185,9 @@ curl -s "$TICKY_URL/api/v1/boards/$BOARD/activity?limit=50&before=$NEXT" -H "Aut
 `/openapi/v1.json` also describes, among other things:
 
 - Projects and their members: `/api/v1/projects`
+- Exporting a project (its admins only), as a template to share or a full backup to keep before changing many things:
+  `GET /api/v1/projects/{id}/export` with `type=Template` or `type=Full`
+- Importing an export as a new project (with a read and write token): `POST /api/v1/projects/import`
 - Board settings, cloning, favorites and members: `/api/v1/boards/{id}`
 - Columns: `POST /api/v1/boards/{id}/columns` to create; `/api/v1/columns/{id}` to change, move or delete
 - Labels: `POST /api/v1/boards/{id}/labels` to create; `/api/v1/labels/{id}` to change or delete

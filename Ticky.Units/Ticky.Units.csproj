@@ -29,6 +29,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+
     <!-- The real e-mail templates, so the tests render exactly what Ticky sends. -->
     <None Include="..\Ticky.Web\wwwroot\emails\*.html" Link="wwwroot\emails\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

@@ -34,4 +34,23 @@ public static class UploadHelper
 
         return fileName;
     }
+
+    /// <summary>
+    /// A new, empty temporary file, open for reading and writing, for exports and imports too large to hold in memory.
+    /// It's deleted once the stream is closed. It's kept with the staged uploads, so if the server stops first, the
+    /// cleanup job deletes it like theirs.
+    /// </summary>
+    public static FileStream CreateTempFile()
+    {
+        Directory.CreateDirectory(StagedUploads.FolderPath);
+
+        return new FileStream(
+            Path.Combine(StagedUploads.FolderPath, Path.GetRandomFileName()),
+            FileMode.CreateNew,
+            FileAccess.ReadWrite,
+            FileShare.None,
+            bufferSize: 81920,
+            FileOptions.DeleteOnClose | FileOptions.Asynchronous
+        );
+    }
 }
