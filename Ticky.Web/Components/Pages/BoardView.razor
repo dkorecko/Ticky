@@ -1,12 +1,15 @@
 ﻿@page "/boards/{Id:int}/{CardId:int?}"
 @using System.Security.Cryptography
 @using System.IO
+@using Microsoft.AspNetCore.Hosting.Server
+@using Microsoft.AspNetCore.Hosting.Server.Features
 @inject NavigationManager _navigationManager
 @inject IDbContextFactory<DataContext> _dbContextFactory
 @inject ProtectedLocalStorage _protectedLocalStorage
 @inject IJSRuntime _js
 @inject ILogger<BoardView> _logger
 @inject IHttpContextAccessor _httpContextAccessor
+@inject IServer _server
 @inject BoardService _boardService
 @inject CardService _cardService
 @inject ColumnService _columnService
@@ -189,7 +192,7 @@
                     }
                 </div>
             </div>
-            <FilterCardsModal @ref="_filterCardsModal" Model="_filterModel" SearchUpdated="LoadCardsAsync" BoardMembers="_members" BoardLabels="_labels" />
+            <FilterCardsModal @ref="_filterCardsModal" Model="_filterModel" SearchUpdated="LoadBoardAsync" BoardMembers="_members" BoardLabels="_labels" />
         </div>
 
         <div class="flex min-h-0 w-full flex-1 flex-row">
@@ -198,7 +201,7 @@
                 <section id="board-section" data-card-size="@_user.CardSize" class="w-full flex-row gap-2 overflow-x-auto pt-2 @(_preferences.ShowStats ? "hidden md:flex" : "flex")">
                     <SortableList Class="flex flex-1 flex-row gap-2" Style="@ColumnRowMaxWidth()" Animation=@(_board.DisableSortingAnimations ? 0 : 200) Items="_board.Columns.OrderBy(x => x.Index).ToList()" Context="column" OnUpdate="OnColumnMoved" Direction="horizontal" Handle=".drag-toggle" Pull=false Put=false>
                         <SortableItemTemplate>
-                            <ColumnView @key="column.Id" Column="column" Cards="_cards" Members="_members" Board="@_board" EditColumnModal="_editColumnModal" DeleteColumnModal="_deleteColumnModal" EditCardModal="_editCardModal" DeleteCardModal="_deleteTaskModal" NewCardPickers="_newCardPickers" OnCardMoved=StateHasChanged AddingSetter=SetAdding IsAdmin="IsAdmin" AddingCardHere="(_adding == column.Id)" OnUpdate="HandleUpdate" />
+                            <ColumnView @key="column.Id" Column="column" Cards="_cards" Members="_members" Board="@_board" EditColumnModal="_editColumnModal" DeleteColumnModal="_deleteColumnModal" EditCardModal="_editCardModal" DeleteCardModal="_deleteTaskModal" NewCardPickers="_newCardPickers" OnCardMoved=StateHasChanged SaveMove="SaveMoveAsync" Gate="_cardGate" AddingSetter=SetAdding IsAdmin="IsAdmin" AddingCardHere="(_adding == column.Id)" OnUpdate="HandleUpdate" />
                         </SortableItemTemplate>
                     </SortableList>
 
@@ -267,8 +270,25 @@
     private FilterCardsModel _filterModel = new();
     private int? _initialCardId;
 
+    private SortableGate _cardGate = default!;
+
+    // Moves are saved one at a time, in the order they were made.
+    private readonly SemaphoreSlim _savingMove = new(1, 1);
+    private int _pendingMoves;
+    // Counts every start and end of saving a move. A load during which it changes may have missed a move.
+    private int _moveChanges;
+    private bool _reloadAfterMoves;
+    private int _lastLoad;
+    private int _shownLoad;
+
     private HubConnection? _hubConnection;
     private bool _isDisposed;
+
+    protected override void OnInitialized() => _cardGate = new(_js, () =>
+    {
+        if (!_isDisposed)
+            StateHasChanged();
+    });
 
     protected override void OnParametersSet()
     {
@@ -296,7 +316,9 @@
         var uri = new Uri("http://localhost:8080" + Constants.Hubs.UPDATE_HUB);
 
 #if DEBUG
-        uri = new Uri("https://localhost:7225" + Constants.Hubs.UPDATE_HUB);
+        // Whichever address this was started on, preferably one that doesn't need a trusted certificate.
+        var address = _server.Features.Get<IServerAddressesFeature>()?.Addresses.Order().FirstOrDefault();
+        uri = new Uri((address ?? "https://localhost:7225") + Constants.Hubs.UPDATE_HUB);
 #endif
 
         _hubConnection = new HubConnectionBuilder()
@@ -430,7 +452,7 @@
         _board.Columns.MoveBefore(movedColumn, _board.Columns.FirstOrDefault(x => x.Id == targetItemId));
         StateHasChanged();
 
-        var saved = await MainLayout.SaveOrRevertAsync(
+        await SaveMoveAsync(() => MainLayout.SaveOrRevertAsync(
             _logger,
             () => _columnService.MoveAsync(movedColumnId, _user.Id, targetItemId),
             "Failed to move column. Changes were reverted.",
@@ -441,9 +463,33 @@
 
                 StateHasChanged();
             }
-        );
+        ));
+    }
 
-        if (saved)
+    /// <summary>
+    /// Saves a move the board already shows, once the ones made before it are saved. The board reloads after the last of
+    /// them: in between, it would show cards and columns from before the moves that aren't saved yet.
+    /// </summary>
+    private async Task SaveMoveAsync(Func<Task<bool>> save)
+    {
+        _pendingMoves++;
+        _moveChanges++;
+        await _savingMove.WaitAsync();
+
+        try
+        {
+            // Reverting a move may take back what the ones after it show.
+            if (await save() || _pendingMoves > 1)
+                _reloadAfterMoves = true;
+        }
+        finally
+        {
+            _pendingMoves--;
+            _moveChanges++;
+            _savingMove.Release();
+        }
+
+        if (_pendingMoves == 0 && _reloadAfterMoves)
             await HandleUpdate();
     }
 
@@ -463,7 +509,7 @@
 
     private async Task HandleRemoteUpdate()
     {
-        await LoadBoardAsync();
+        await InvokeAsync(LoadBoardAsync);
     }
 
     protected override async Task HandleUpdate()
@@ -474,9 +520,51 @@
 
     private async Task LoadBoardAsync()
     {
+        while (!_isDisposed)
+        {
+            var load = ++_lastLoad;
+            var moveChanges = _moveChanges;
+            var board = await QueryBoardAsync();
+
+            if (board is null || !board.VerifyAccess(_user))
+            {
+                MainLayout.RunNotification(new("This board either does not exist or you do not have access.", NotificationType.Fail));
+                _navigationManager.NavigateTo("/");
+                return;
+            }
+
+            var cards = await QueryCardsAsync(board);
+
+            if (_isDisposed || load < _shownLoad)
+                return;
+
+            if (_pendingMoves > 0)
+            {
+                _reloadAfterMoves = true;
+                return;
+            }
+
+            if (moveChanges == _moveChanges)
+            {
+                _shownLoad = load;
+                _reloadAfterMoves = false;
+                Show(board, cards);
+                await InvokeAsync(StateHasChanged);
+                await SaveFiltersAsync();
+                return;
+            }
+
+            // A move was saved in the meantime, so this may be from before it. A later load has it, if there is one.
+            if (load != _lastLoad)
+                return;
+        }
+    }
+
+    private async Task<Board?> QueryBoardAsync()
+    {
         using var db = _dbContextFactory.CreateDbContext();
 
-        var board = await db.Boards
+        return await db.Boards
             .Include(x => x.Columns)
             .Include(x => x.Labels)
             .Include(x => x.Project)
@@ -486,45 +574,14 @@
                 .ThenInclude(x => x.User)
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id.Equals(Id));
-
-        if(board is null || !board.VerifyAccess(_user))
-        {
-            MainLayout.RunNotification(new("This board either does not exist or you do not have access.", NotificationType.Fail));
-            _navigationManager.NavigateTo("/");
-            return;
-        }
-
-        _members = [];
-
-        if (board.Memberships.Any())
-            _members.AddRange(board.Memberships.Select(x => x.User));
-
-        if (board.Project.Memberships.Any())
-            _members.AddRange(board.Project.Memberships.Select(x => x.User));
-
-        _members = _members.DistinctBy(x => x.Id).ToList();
-        _labels = board.Labels;
-        _board = board;
-
-        await LoadCardsAsync();
-
-        if (_isDisposed)
-            return;
-
-        await InvokeAsync(StateHasChanged);
     }
 
-    private async Task LoadCardsAsync()
+    private async Task<List<Card>> QueryCardsAsync(Board board)
     {
-        if (_isDisposed)
-            return;
-
-        ArgumentNullException.ThrowIfNull(_board);
-
         using var db = _dbContextFactory.CreateDbContext();
-        var columnIds = _board.Columns.Select(x => x.Id).ToList();
+        var columnIds = board.Columns.Select(x => x.Id).ToList();
 
-        var queryableCards = db.Cards
+        return await db.Cards
             .AsNoTracking()
             .Include(x => x.CreatedBy)
             .Include(x => x.Assignees)
@@ -535,15 +592,23 @@
             .Include(x => x.Column)
             .Where(x => columnIds.Contains(x.ColumnId))
             .Where(x => !x.SnoozedUntil.HasValue)
-            .Matching(_filterModel);
+            .Matching(_filterModel)
+            .ToListAsync();
+    }
 
-        _cards = await queryableCards.ToListAsync();
+    private void Show(Board board, List<Card> cards)
+    {
+        _members = board.Memberships.Select(x => x.User)
+            .Concat(board.Project.Memberships.Select(x => x.User))
+            .DistinctBy(x => x.Id)
+            .ToList();
+        _labels = board.Labels;
+        _board = board;
+        _cards = cards;
+    }
 
-        if (_isDisposed)
-            return;
-
-        await InvokeAsync(StateHasChanged);
-
+    private async Task SaveFiltersAsync()
+    {
         try
         {
             await _protectedLocalStorage.SetAsync(FILTERS_SCOPED_KEY, _filterModel);
