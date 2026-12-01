@@ -80,7 +80,8 @@ public class DragAndDropTest
 
         for (var drag = 1; drag <= 8; drag++)
         {
-            var column = board.Columns[drag % 2];
+            // Finally somewhere new, so that the board matches what's saved only once the last move is.
+            var column = board.Columns[drag == 8 ? 2 : drag % 2];
             await page.DragAsync(card, column);
             await Task.Delay(gap);
 
@@ -89,8 +90,7 @@ public class DragAndDropTest
         }
 
         await AssertNothingWentWrongAsync(page);
-        // Still, now that the moves are saved: the last one went back there.
-        await page.AssertInColumnAsync(card, board.Columns[0]);
+        await page.AssertInColumnAsync(card, board.Columns[2], "The last move was taken back.");
     }
 
     [Test]
@@ -103,7 +103,8 @@ public class DragAndDropTest
 
         for (var drag = 1; drag <= 4; drag++)
         {
-            var column = board.Columns[drag % 2];
+            // Finally somewhere new, so that the board matches what's saved only once the last move is.
+            var column = board.Columns[drag == 4 ? 2 : drag % 2];
             // Slow enough for the card to be picked up once it's rendered, with some of the way left.
             await page.DragAsync(card, column, stepDuration: 100);
             // The board asks for the render after a second (QUIET_MS in SortableList.razor.js), and gets it 300 ms later.
@@ -114,8 +115,7 @@ public class DragAndDropTest
         }
 
         await AssertNothingWentWrongAsync(page);
-        // Still, now that the moves are saved: the last one went back there.
-        await page.AssertInColumnAsync(card, board.Columns[0]);
+        await page.AssertInColumnAsync(card, board.Columns[2], "The last move was taken back.");
     }
 
     [Test]
