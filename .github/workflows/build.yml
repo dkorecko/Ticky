@@ -40,3 +40,32 @@ jobs:
 
       - name: Test
         run: dotnet test -c Release --no-build
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: --health-cmd "mysqladmin ping" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10
+
+      - name: End-to-end tests
+        env:
+          TICKY_E2E_MYSQL: Server=127.0.0.1;Uid=root
+        run: dotnet test Ticky.E2E

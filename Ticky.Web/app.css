@@ -684,6 +684,11 @@ input[type="checkbox"].toggle {
     @apply rounded-card p-3 flex w-full cursor-pointer flex-col space-y-2 border border-line bg-primary text-text select-none hover:border-secondary/40 dark:bg-primaryDark dark:text-textDark dark:hover:border-secondaryDark/40 data-[blocked=True]:border-red dark:data-[blocked=True]:border-redDark;
 }
 
+/* Sorting animates cards by setting a transform on each, which would lay out the page again for every one. */
+.sorting .task-card {
+    will-change: transform;
+}
+
 .priority, .label {
     /* 1px more padding on top: the font sits high in its line box, so equal padding looks off-centre. */
     @apply text-2xs w-max cursor-pointer rounded-md px-2 pt-[3px] pb-px font-medium;

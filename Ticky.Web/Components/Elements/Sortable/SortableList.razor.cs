@@ -34,6 +34,14 @@ namespace Ticky.Web.Components.Elements.Sortable
         [AllowNull]
         public IList<T> Items { get; set; }
 
+        /// <summary>Holds back this list's renders while the user is dragging. Needs <see cref="ItemId"/>.</summary>
+        [Parameter]
+        public SortableGate? Gate { get; set; }
+
+        /// <summary>The id an item's element has, for putting elements in the order of the items.</summary>
+        [Parameter]
+        public Func<T, object>? ItemId { get; set; }
+
         [Parameter]
         public EventCallback<(
             string movedItemId,
@@ -75,7 +83,19 @@ namespace Ticky.Web.Components.Elements.Sortable
         [Parameter]
         public RenderFragment<T>? SortableItemTemplate { get; set; }
 
+        private string? Order =>
+            ItemId is null || Items is null ? null : string.Join(',', Items.Select(ItemId));
+
+        protected override bool ShouldRender() => Gate is not { Closed: true };
+
         public void Dispose() => selfReference?.Dispose();
+
+        [JSInvokable]
+        public async Task OnStartJS()
+        {
+            if (Gate is not null)
+                await Gate.HoldAsync();
+        }
 
         [JSInvokable]
         public async Task OnRemoveJS(
@@ -87,13 +107,17 @@ namespace Ticky.Web.Components.Elements.Sortable
             double y
         )
         {
+            var reopening = Gate?.HoldAsync() ?? Task.CompletedTask;
             await OnRemove.InvokeAsync((movedItemId, targetItemId, fromId, toId, x, y));
+            await reopening;
         }
 
         [JSInvokable]
         public async Task OnUpdateJS(string movedItemId, string? targetItemId, string fromId)
         {
+            var reopening = Gate?.HoldAsync() ?? Task.CompletedTask;
             await OnUpdate.InvokeAsync((movedItemId, targetItemId, fromId));
+            await reopening;
         }
 
         [JSInvokable]
@@ -108,7 +132,7 @@ namespace Ticky.Web.Components.Elements.Sortable
                 {
                     var module = await JS.InvokeAsync<IJSObjectReference>(
                         "import",
-                        "../Components/Elements/Sortable/SortableList.razor.js"
+                        SortableGate.MODULE
                     );
 
                     await module.InvokeAsync<string>(
@@ -123,7 +147,8 @@ namespace Ticky.Web.Components.Elements.Sortable
                         selfReference,
                         ForceFallback,
                         Direction,
-                        Animation
+                        Animation,
+                        Gate is not null
                     );
                 }
                 catch (JSException ex)

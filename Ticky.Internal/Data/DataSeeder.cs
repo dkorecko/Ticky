@@ -12,6 +12,9 @@ public class DataSeeder
         var dataContext = serviceProvider.GetRequiredService<DataContext>();
         var avatarService = serviceProvider.GetRequiredService<AvatarService>();
 
+        // Before the admin is created, who is a user too.
+        var isNewDatabase = !await dataContext.Users.AnyAsync();
+
         var adminClaim = new Claim(ClaimTypes.Role, Constants.Roles.Admin);
         var adminUsers = await userManager.GetUsersForClaimAsync(adminClaim);
 
@@ -48,7 +51,7 @@ public class DataSeeder
                 );
         }
 
-        if (await dataContext.Users.AnyAsync())
+        if (!isNewDatabase)
             return;
 
 #if DEBUG

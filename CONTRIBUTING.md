@@ -84,6 +84,17 @@ Please follow these steps for submitting a pull request:
 
 3. Start the application: `dotnet watch --project Ticky.Web/Ticky.Web.csproj`
 
+### Tests
+
+`dotnet test` runs the unit tests. The end-to-end tests in `Ticky.E2E` drag cards around in a real browser and are skipped unless they're told which MySQL server to use. They need an installed Chrome, and a user that may create databases: they run Ticky against a new one and drop it afterwards, so your own isn't touched.
+
+```powershell
+$env:TICKY_E2E_MYSQL = "Server=localhost;Uid=root;Pwd={PASSWORD_HERE}"
+dotnet test Ticky.E2E
+```
+
+Run them when you change how cards are moved or how the board is rendered.
+
 ## Coding Conventions
 
 - Use the built-in code formatter
