@@ -89,6 +89,8 @@ public class DragAndDropTest
         }
 
         await AssertNothingWentWrongAsync(page);
+        // Still, now that the moves are saved: the last one went back there.
+        await page.AssertInColumnAsync(card, board.Columns[0]);
     }
 
     [Test]
@@ -112,6 +114,8 @@ public class DragAndDropTest
         }
 
         await AssertNothingWentWrongAsync(page);
+        // Still, now that the moves are saved: the last one went back there.
+        await page.AssertInColumnAsync(card, board.Columns[0]);
     }
 
     [Test]
@@ -122,6 +126,7 @@ public class DragAndDropTest
         var random = new Random(seed);
         var board = await CreateBoardAsync();
         var page = await OpenAsync(board);
+        var droppedIn = new Dictionary<int, int>();
 
         for (var drag = 1; drag <= 25; drag++)
         {
@@ -137,10 +142,14 @@ public class DragAndDropTest
             var card = cards[pick % Math.Min(cards.Length, 4)];
             await page.DragAsync(card, to, position, lower);
             await page.AssertInColumnAsync(card, to, $"Drag {drag} went wrong.");
+            droppedIn[card] = to;
             await Task.Delay(gap);
         }
 
         await AssertNothingWentWrongAsync(page);
+
+        foreach (var (card, column) in droppedIn)
+            await page.AssertInColumnAsync(card, column, "A move was taken back.");
     }
 
     [Test]
@@ -158,6 +167,7 @@ public class DragAndDropTest
 
         Assert.That(await page.SeenAsync(), Is.EqualTo(new[] { $"column_{board.Columns[1]}" }));
         await AssertNothingWentWrongAsync(page);
+        await page.AssertInColumnAsync(card, board.Columns[1]);
     }
 
     [Test]
@@ -215,6 +225,7 @@ public class DragAndDropTest
         await page.Page.GetByText("Renamed").WaitForAsync();
         Assert.That(await page.SeenAsync(), Is.EqualTo(new[] { $"column_{board.Columns[1]}" }));
         await AssertNothingWentWrongAsync(page);
+        await page.AssertInColumnAsync(card, board.Columns[1]);
     }
 
     [Test]
@@ -229,6 +240,7 @@ public class DragAndDropTest
 
         await page.WaitUntilInColumnAsync(card, board.Columns[2]);
         await AssertNothingWentWrongAsync(page);
+        await page.AssertInColumnAsync(card, board.Columns[2]);
     }
 
     [Test]

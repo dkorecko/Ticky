@@ -104,11 +104,20 @@ public sealed class TickyApp : IAsyncDisposable
     {
         // Not pooled, so that closing the connection ends the transaction.
         var connection = new MySqlConnection(new MySqlConnectionStringBuilder(_server) { Database = _database, Pooling = false }.ConnectionString);
-        await connection.OpenAsync();
-        await using var command = new MySqlCommand("BEGIN; SELECT COUNT(*) FROM `Cards` FOR UPDATE", connection);
-        await command.ExecuteScalarAsync();
 
-        return connection;
+        try
+        {
+            await connection.OpenAsync();
+            await using var command = new MySqlCommand("BEGIN; SELECT COUNT(*) FROM `Cards` FOR UPDATE", connection);
+            await command.ExecuteScalarAsync();
+
+            return connection;
+        }
+        catch
+        {
+            await connection.DisposeAsync();
+            throw;
+        }
     }
 
     private async Task WaitUntilRunningAsync()

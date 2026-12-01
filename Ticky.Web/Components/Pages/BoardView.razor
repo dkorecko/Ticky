@@ -318,6 +318,8 @@
 #if DEBUG
         // Whichever address this was started on, preferably one that doesn't need a trusted certificate.
         var address = _server.Features.Get<IServerAddressesFeature>()?.Addresses.Order().FirstOrDefault();
+        // One that listens on every interface can't be connected to itself.
+        address = address?.Replace("//[::]", "//localhost").Replace("//0.0.0.0", "//localhost");
         uri = new Uri((address ?? "https://localhost:7225") + Constants.Hubs.UPDATE_HUB);
 #endif
 

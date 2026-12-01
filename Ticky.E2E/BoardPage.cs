@@ -14,19 +14,23 @@ public sealed class BoardPage
                 .filter(x => x.id === id && !x.classList.contains('{{DRAGGED_CLONE}}'));
             const recorder = window.recorder = { pickUps: 0, lost: [], seen: [], watched: null };
             let pressed = null;
+            let held = null;
 
             addEventListener('pointerdown', event => pressed = event.target.closest?.('.task-card'), true);
-            addEventListener('pointerup', () => pressed = null, true);
+            addEventListener('pointerup', () => pressed = held = null, true);
 
             new MutationObserver(records => {
-                for (const record of records) {
+                for (const record of records)
                     for (const node of record.addedNodes)
-                        if (node.classList?.contains('{{DRAGGED_CLONE}}'))
+                        if (node.classList?.contains('{{DRAGGED_CLONE}}')) {
                             recorder.pickUps++;
+                            held = pressed;
+                        }
 
-                    for (const node of record.removedNodes)
-                        if (node === pressed && !node.isConnected && document.querySelector('.{{DRAGGED_CLONE}}'))
-                            recorder.lost.push(node.id);
+                // Whether it was removed itself, or along with the column it was in.
+                if (held && !held.isConnected) {
+                    recorder.lost.push(held.id);
+                    held = null;
                 }
             }).observe(document, { childList: true, subtree: true });
 
