@@ -190,10 +190,15 @@ If you disabled SMTP, you'll need to create user accounts manually through the A
 Ticky 2.0 changes where uploaded files live, and no longer runs as root inside its container. Before pulling 2.0, stop
 Ticky and, in your project folder (Linux shown; on Docker Desktop, skip `sudo` and `chown`):
 
-1. Move the uploaded files to their new folder:
+1. Copy the uploaded files to their new folder. This works whether or not `data/app/uploads` exists already, and
+   keeps the old folder until you've checked everything:
 
    ```bash
-   sudo mv data/app/uploaded data/app/uploads
+   sudo mkdir -p data/app/uploads
+   ```
+
+   ```bash
+   sudo cp -a data/app/uploaded/. data/app/uploads/
    ```
 
 2. Give them to the user Ticky now runs as:
@@ -206,8 +211,11 @@ Ticky and, in your project folder (Linux shown; on Docker Desktop, skip `sudo` a
    `./data/app/uploads:/app/data/uploads`.
 
 Then start Ticky as usual. If files are still at the old place, or the folder isn't writable, Ticky doesn't start and
-its logs (`docker logs ticky-app`) say what to change. Database changes are applied on their own, as with every
-release.
+its logs (`docker logs ticky-app`) say what to change. Once pictures and attachments show up as before, delete the old
+folder with `sudo rm -r data/app/uploaded`.
+
+Database changes are applied on their own, as with every release. 2.0 removes a column that 1.x needs, so to be able
+to go back to 1.x, back up the database (`data/mysql`) before starting 2.0.
 
 ### Manual Setup
 

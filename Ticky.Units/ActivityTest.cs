@@ -68,6 +68,19 @@ public class ActivityTest
         Assert.That(activity.ToHtml(), Is.EqualTo("<b>added</b> label <b>R&amp;D x</b> z</b>"));
     }
 
+    [Test]
+    public void Html_LegacyText_KeepsAngleBracketsThatArentMarkup()
+    {
+        // A browser reads "< 2 >" as text, so the old rendering showed it.
+        var activity = new GenericActivity { LegacyText = "<b>did</b> 1 < 2 > 0 <!-- note --><?x?>" };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(activity.ToHtml(), Is.EqualTo("<b>did</b> 1 &lt; 2 &gt; 0 "));
+            Assert.That(activity.ToText(), Is.EqualTo("did 1 < 2 > 0 "));
+        });
+    }
+
     #endregion
 
     #region Converting old text

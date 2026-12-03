@@ -44,7 +44,11 @@ public static class ActivityFormatter
                 .ToArray())
             .ToDictionary(x => x.Name, x => x.GetValue(activity));
 
-    private static readonly Regex HtmlTag = new("<[^>]*>");
+    /// <summary>
+    /// Markup in old activity text: what a browser reads as a tag, comment or declaration. A "&lt;" followed by anything
+    /// else, as in "1 &lt; 2 &gt; 0", is text to a browser, so it's kept.
+    /// </summary>
+    private static readonly Regex HtmlTag = new("<(?:/?[A-Za-z]|[!?])[^>]*>");
 
     /// <summary>The bold tags old activity text was written with, kept as a group so splitting on them keeps them too.</summary>
     private static readonly Regex LegacyBold = new("(</?b>)");

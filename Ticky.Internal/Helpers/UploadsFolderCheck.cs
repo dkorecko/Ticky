@@ -15,10 +15,22 @@ public static class UploadsFolderCheck
         uploadsPath = Path.GetFullPath(uploadsPath);
         legacyUploadsPath = Path.GetFullPath(legacyUploadsPath);
 
-        if (Directory.Exists(legacyUploadsPath) && Directory.EnumerateFiles(legacyUploadsPath, "*", SearchOption.AllDirectories).Any())
-            return $"Uploaded files were found in {legacyUploadsPath}, where Ticky kept them before 2.0. Ticky now keeps "
-                + $"them in {uploadsPath}. Move them there, keeping the images and files folders. With Docker, change the "
-                + "volume from /app/wwwroot/uploaded to /app/data/uploads. See \"Upgrading to 2.0\" in the README.";
+        const string howToMove =
+            "Move them there, keeping the images and files folders. With Docker, change the volume from "
+            + "/app/wwwroot/uploaded to /app/data/uploads. See \"Upgrading to 2.0\" in the README.";
+
+        try
+        {
+            if (Directory.Exists(legacyUploadsPath) && Directory.EnumerateFiles(legacyUploadsPath, "*", SearchOption.AllDirectories).Any())
+                return $"Uploaded files were found in {legacyUploadsPath}, where Ticky kept them before 2.0. Ticky now keeps "
+                    + $"them in {uploadsPath}. {howToMove}";
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or IOException)
+        {
+            // Unreadable, so it may still hold uploads: treating it as empty could start Ticky without them.
+            return $"Ticky can't read {legacyUploadsPath}, where it kept uploaded files before 2.0 ({e.Message}), so it "
+                + $"can't tell whether files are still there. Ticky now keeps them in {uploadsPath}. {howToMove}";
+        }
 
         try
         {
