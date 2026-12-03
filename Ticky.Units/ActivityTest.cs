@@ -81,6 +81,21 @@ public class ActivityTest
         });
     }
 
+    [TestCase("<b>a</b><!-- x > y <b>z</b> -->c", "<b>a</b>c", "ac")]
+    [TestCase("<b>a</b><img alt=\"p>q\" title='r>s'>c", "<b>a</b>c", "ac")]
+    [TestCase("<b>a</b> <!-- never closed <b>z</b>", "<b>a</b> ", "a ")]
+    public void LegacyText_RemovesWholeCommentsAndTags(string legacy, string html, string text)
+    {
+        // A ">" inside a comment or a quoted attribute doesn't end it, so nothing of it may show.
+        var activity = new GenericActivity { LegacyText = legacy };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(activity.ToHtml(), Is.EqualTo(html));
+            Assert.That(activity.ToText(), Is.EqualTo(text));
+        });
+    }
+
     #endregion
 
     #region Converting old text

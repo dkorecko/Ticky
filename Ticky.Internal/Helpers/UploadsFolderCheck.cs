@@ -19,11 +19,16 @@ public static class UploadsFolderCheck
             "Move them there, keeping the images and files folders. With Docker, change the volume from "
             + "/app/wwwroot/uploaded to /app/data/uploads. See \"Upgrading to 2.0\" in the README.";
 
+        // Listed straight away rather than asking Directory.Exists first, which also says no when it isn't allowed to look.
         try
         {
-            if (Directory.Exists(legacyUploadsPath) && Directory.EnumerateFiles(legacyUploadsPath, "*", SearchOption.AllDirectories).Any())
+            if (Directory.EnumerateFiles(legacyUploadsPath, "*", SearchOption.AllDirectories).Any())
                 return $"Uploaded files were found in {legacyUploadsPath}, where Ticky kept them before 2.0. Ticky now keeps "
                     + $"them in {uploadsPath}. {howToMove}";
+        }
+        catch (DirectoryNotFoundException)
+        {
+            // Not there at all: a new install, or an upgrade that moved it away.
         }
         catch (Exception e) when (e is UnauthorizedAccessException or IOException)
         {

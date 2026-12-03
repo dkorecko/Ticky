@@ -70,6 +70,26 @@ public class UploadsFolderCheckTest
         }
     }
 
+    [Test]
+    public void OldFolderInsideOneThatCantBeRead_StopsInsteadOfTakingItForMissing()
+    {
+        // On Linux, a parent the app user may not open hides the folder from Directory.Exists, files and all.
+        var parent = Path.GetDirectoryName(Legacy)!;
+        Directory.CreateDirectory(Legacy);
+        File.WriteAllText(Path.Combine(Legacy, "a.png"), "x");
+        SetListable(parent, false);
+
+        try
+        {
+            // Windows lets the folder be opened anyway, so there the files are simply found; either way Ticky stops.
+            Assert.That(UploadsFolderCheck.FindProblem(Uploads, Legacy), Does.Contain(Legacy));
+        }
+        finally
+        {
+            SetListable(parent, true);
+        }
+    }
+
     private static bool CanList(string path)
     {
         try
