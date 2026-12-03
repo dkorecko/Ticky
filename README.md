@@ -19,26 +19,29 @@ Ticky is packed with powerful features designed to make your task management sea
 
 - **Projects**: Create and manage projects to group your boards.
 - **Boards**: Create and manage your own Kanban boards. You can even make them favorites to stay atop the list.
-- **Templates**: You can clone boards, therefore allowing you to use boards as templates.
-- **Columns**: Each board can have any amount of columns, all of which are collapsible. You can specify a max card limit, automatically mark the cards within the column as finished and automatically order them.
-- **Cards**: Create, edit, and move task cards between columns with drag-and-drop functionality. At a glance see all important information about a card. Decide where new cards are placed.
+- **Templates**: You can clone boards, therefore allowing you to use boards as templates. Whole projects can be exported as templates too.
+- **Columns**: Each board can have any amount of columns, all of which are collapsible. You can specify a max card limit and automatically mark the cards within the column as finished.
+- **Cards**: Create, edit, and move task cards between columns with drag-and-drop functionality. At a glance see all important information about a card. Set the priority, assignees, labels and deadline right when creating one, and decide where new cards are placed.
+- **Card sizes**: Choose compact, default or large cards and columns, each user for their own screen.
+- **Quick actions**: Assign yourself or start and stop your timer straight from a card's menu, with a running timer shown on the card.
 - **Subtasks**: Break down tasks into smaller, manageable subtasks with completion tracking.
 - **Deadline Management**: Set and track deadlines with color-coded indicators.
 - **Time Tracking**: Track time spent on tasks with built-in timer functionality. Additionally view how much time has been spent on a specific column in the stats section.
 - **Labels and Priorities**: Organize tasks with custom labels and priority levels. Label colors are fully customizable.
-- **Attachments**: Upload and manage files associated with tasks.
+- **Attachments**: Upload and manage files associated with tasks, with previews for images. Paste files and screenshots straight into a card.
 - **Reminders**: Set email reminders for tasks.
 - **Card Linking**: Link related cards together (Jira-like).
-- **Activity Tracking**: Monitor all changes and activities on tasks.
+- **Activity Tracking**: Monitor all changes and activities on tasks. Each board has its own activity page with a filter and a burndown chart.
 - **Comments**: Leave comments on cards to discuss and provide other useful information, with files attached.
 - **User Management**: You can add users on the project level or on the board level, choosing between a Member and an Admin role. Also possible to disable user signups.
 - **Admin Panel**: For creating, editing and deleting users as an admin. Mostly for when not using SMTP.
 - **Email Notifications**: Receive notifications for deadlines, and reminders.
 - **Progress**: Track your progress within a board by seeing how many tasks have already been completed.
 - **App-wide Search**: Find cards from other boards based on their unique identificator (like TEST-1), jump directly to them.
+- **Your work**: See the cards due soon or assigned to you, and your running timer, on the home page.
 - **Recent board**: Immediately go back to your most recent board.
 - **Auto-generated avatars** (optional): To make things more colorful.
-- **Able to do run offline**: Ability to run fully offline, disabling the avatar service, having all the files bundled on the server and not using SMTP.
+- **Able to run offline**: Ability to run fully offline, disabling the avatar service, having all the files bundled on the server and not using SMTP.
 - **Dark Mode**: A sleek dark mode for less strain on your eyes.
 - **Snooze Cards**: Reduce clutter by snoozing cards that cannot be worked on just yet.
 - **Repeat Cards**: Automatically repeat cards at specified intervals, perfect for recurring tasks.
