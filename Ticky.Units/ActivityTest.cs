@@ -56,6 +56,46 @@ public class ActivityTest
         Assert.That(activity.ToHtml(), Is.EqualTo("<b>something</b> else"));
     }
 
+    [Test]
+    public void Html_LegacyText_KeepsOnlyBoldTags()
+    {
+        // Old text held names as they were typed, markup and all, and was shown as HTML.
+        var activity = new GenericActivity
+        {
+            LegacyText = "<b>added</b> label <b><img src=x onerror=alert(1)>R&amp;D <script>x</script></b> <b onclick=y>z</b>",
+        };
+
+        Assert.That(activity.ToHtml(), Is.EqualTo("<b>added</b> label <b>R&amp;D x</b> z</b>"));
+    }
+
+    [Test]
+    public void Html_LegacyText_KeepsAngleBracketsThatArentMarkup()
+    {
+        // A browser reads "< 2 >" as text, so the old rendering showed it.
+        var activity = new GenericActivity { LegacyText = "<b>did</b> 1 < 2 > 0 <!-- note --><?x?>" };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(activity.ToHtml(), Is.EqualTo("<b>did</b> 1 &lt; 2 &gt; 0 "));
+            Assert.That(activity.ToText(), Is.EqualTo("did 1 < 2 > 0 "));
+        });
+    }
+
+    [TestCase("<b>a</b><!-- x > y <b>z</b> -->c", "<b>a</b>c", "ac")]
+    [TestCase("<b>a</b><img alt=\"p>q\" title='r>s'>c", "<b>a</b>c", "ac")]
+    [TestCase("<b>a</b> <!-- never closed <b>z</b>", "<b>a</b> ", "a ")]
+    public void LegacyText_RemovesWholeCommentsAndTags(string legacy, string html, string text)
+    {
+        // A ">" inside a comment or a quoted attribute doesn't end it, so nothing of it may show.
+        var activity = new GenericActivity { LegacyText = legacy };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(activity.ToHtml(), Is.EqualTo(html));
+            Assert.That(activity.ToText(), Is.EqualTo(text));
+        });
+    }
+
     #endregion
 
     #region Converting old text

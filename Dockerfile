@@ -47,4 +47,8 @@ COPY --from=build /app/publish .
 # headers. Without this the app only ever sees plain HTTP and never marks the sign-in cookie as Secure.
 # Switch it off with ASPNETCORE_FORWARDEDHEADERS_ENABLED=false (see the README).
 ENV ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+# Run as the image's unprivileged "app" user (UID 1654), not root. Uploads are kept in /app/data/uploads, which the
+# user owns, so a named volume mounted there starts out writable. A folder mounted from the host must belong to 1654.
+RUN mkdir -p /app/data/uploads && chown -R $APP_UID:$APP_UID /app/data
+USER $APP_UID
 ENTRYPOINT ["dotnet", "Ticky.Web.dll"]

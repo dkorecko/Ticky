@@ -278,6 +278,14 @@ builder.WebHost.UseUrls("http://0.0.0.0:8080");
 
 var app = builder.Build();
 
+// Before anything else, so an upgrade that left the uploads behind, or a folder the app can't write to, stops here
+// with what to do, rather than showing missing pictures and files.
+if (UploadsFolderCheck.FindProblem(Constants.SAVE_UPLOADED_PATH, Constants.LEGACY_SAVE_UPLOADED_PATH) is { } uploadsProblem)
+{
+    app.Logger.LogCritical("{Problem}", uploadsProblem);
+    return 1;
+}
+
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<DataContext>()!;
@@ -328,17 +336,15 @@ app.UseWhen(
 
 app.UseAntiforgery();
 
-// Avatars are written to wwwroot/uploaded/images at runtime, so they aren't part of the build-time asset
-// manifest that MapStaticAssets serves. Only that folder is public: card attachments in uploaded/files are
-// served by AttachmentsController, which forces a download or only previews images.
-// This uses its own file provider because in development MapStaticAssets wraps the web root one and
-// warns about every file missing from the manifest.
+// Uploads are kept outside the web root (see Constants.SAVE_UPLOADED_PATH). Only avatars, in its images folder, are
+// served as static files, under /uploaded/images: card attachments in its files folder are served by
+// AttachmentsController, which forces a download or only previews images.
 var avatarsPath = Path.GetFullPath(Constants.SAVE_UPLOADED_IMAGES_PATH);
 Directory.CreateDirectory(avatarsPath);
 
-// Nothing else in wwwroot/uploaded may be served directly: not attachments, and not avatars of any type other
-// than the allowed images (an .html or .svg avatar would run as a page on this domain). In development
-// MapStaticAssets would otherwise serve any web root file, so block these explicitly in every environment.
+// Nothing else under /uploaded may be served: not avatars of any type other than the allowed images (an .html or .svg
+// avatar would run as a page on this domain), and nothing from a wwwroot/uploaded folder left from before 2.0, which
+// MapStaticAssets would serve in development.
 app.Use(
     (context, next) =>
     {
@@ -410,3 +416,5 @@ app.MapRazorPages();
 app.MapHub<UpdateHub>(Constants.Hubs.UPDATE_HUB);
 
 app.Run();
+
+return 0;

@@ -367,3 +367,5 @@ FodyWeavers.xsd
 
 # Idea
 .idea/
+# Uploads kept by a local run (Constants.SAVE_UPLOADED_PATH)
+**/data/uploads/

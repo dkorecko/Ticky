@@ -82,6 +82,14 @@ mkdir ticky-app
 cd ticky-app
 ```
 
+Ticky runs as an unprivileged user (UID 1654) inside its container, so on Linux, create the folder for uploaded files
+and give it to that user (Docker Desktop on Windows and macOS doesn't need this):
+
+```bash
+mkdir -p data/app/uploads
+sudo chown -R 1654:1654 data/app/uploads
+```
+
 **Step 3: Create Configuration File**
 Create a new file called `docker-compose.yaml` in your project folder and copy the following content. **Important**: Replace `your-secure-password` with a strong password of your choice (use the same password in all places where it appears):
 
@@ -96,7 +104,7 @@ services:
       - "4088:8080"
     restart: unless-stopped
     volumes:
-      - ./data/app/uploaded:/app/wwwroot/uploaded
+      - ./data/app/uploads:/app/data/uploads
     environment:
       - DB_HOST=ticky-db
       - DB_NAME=ticky # Database name, can be customized
@@ -174,6 +182,40 @@ If you disabled SMTP, you'll need to create user accounts manually through the A
 - **Port already in use**: Change `4088:8080` to `4089:8080` (or any other available port) in the docker-compose.yaml file
 - **Permission errors**: Make sure Docker Desktop is running and you have proper permissions. In Linux, sudo can be used in front of the commands.
 - **Can't access the app**: Wait a minute after starting - the database needs time to initialize on first run
+- **"Ticky can't write to /app/data/uploads"** in the logs: the uploads folder on the host doesn't belong to the user
+  Ticky runs as. Run `sudo chown -R 1654:1654 data/app/uploads` in your project folder and start Ticky again.
+
+### Upgrading to 2.0
+
+Ticky 2.0 changes where uploaded files live, and no longer runs as root inside its container. Before pulling 2.0, stop
+Ticky and, in your project folder (Linux shown; on Docker Desktop, skip `sudo` and `chown`):
+
+1. Copy the uploaded files to their new folder. This works whether or not `data/app/uploads` exists already, and
+   keeps the old folder until you've checked everything:
+
+   ```bash
+   sudo mkdir -p data/app/uploads
+   ```
+
+   ```bash
+   sudo cp -a data/app/uploaded/. data/app/uploads/
+   ```
+
+2. Give them to the user Ticky now runs as:
+
+   ```bash
+   sudo chown -R 1654:1654 data/app/uploads
+   ```
+
+3. In `docker-compose.yaml`, change the volume `./data/app/uploaded:/app/wwwroot/uploaded` to
+   `./data/app/uploads:/app/data/uploads`.
+
+Then start Ticky as usual. If files are still at the old place, or the folder isn't writable, Ticky doesn't start and
+its logs (`docker logs ticky-app`) say what to change. Once pictures and attachments show up as before, delete the old
+folder with `sudo rm -r data/app/uploaded`.
+
+Database changes are applied on their own, as with every release. 2.0 removes a column that 1.x needs, so to be able
+to go back to 1.x, back up the database (`data/mysql`) before starting 2.0.
 
 ### Manual Setup
 

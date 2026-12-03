@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Reflection;
+using System.Text;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Ticky.Base.Converters;
@@ -18,7 +19,9 @@ public static class ActivityFormatter
     /// Every value is escaped.
     /// </summary>
     public static string ToHtml(this Activity activity) =>
-        activity.LegacyText ?? Describe(activity, verb => $"<b>{verb}</b>", value => $"<b>{WebUtility.HtmlEncode(value ?? "?")}</b>");
+        activity.LegacyText is { } legacy
+            ? LegacyToHtml(legacy)
+            : Describe(activity, verb => $"<b>{verb}</b>", value => $"<b>{WebUtility.HtmlEncode(value ?? "?")}</b>");
 
     /// <summary>
     /// Plain text describing what happened, without the person's name, e.g. "added label Bug". For the API, where the
@@ -26,7 +29,7 @@ public static class ActivityFormatter
     /// </summary>
     public static string ToText(this Activity activity) =>
         activity.LegacyText is { } legacy
-            ? WebUtility.HtmlDecode(HtmlTag.Replace(legacy, string.Empty))
+            ? WebUtility.HtmlDecode(HtmlMarkup.Replace(legacy, string.Empty))
             : Describe(activity, verb => verb, value => value ?? "?");
 
     /// <summary>
@@ -42,7 +45,37 @@ public static class ActivityFormatter
                 .ToArray())
             .ToDictionary(x => x.Name, x => x.GetValue(activity));
 
-    private static readonly Regex HtmlTag = new("<[^>]*>");
+    /// <summary>
+    /// Markup in old activity text, as a browser reads it: a whole comment (up to "--&gt;", or the end if it's never
+    /// closed), a tag with its attributes (a "&gt;" inside quotes doesn't end it), or a declaration. A "&lt;" followed by
+    /// anything else, as in "1 &lt; 2 &gt; 0", is text to a browser, so it's kept.
+    /// </summary>
+    private static readonly Regex HtmlMarkup = new(
+        """<!--[\s\S]*?(?:-->|$)|</?[A-Za-z][^\s/>]*(?:[^>"']|"[^"]*"|'[^']*')*>|<[!?][^>]*>"""
+    );
+
+    /// <summary>
+    /// Old activity text as safe HTML. It was stored as HTML, with the names people typed put in as they were, so it
+    /// may hold any markup. Only its exact bold tags are kept; other markup is removed, and the text is escaped.
+    /// </summary>
+    private static string LegacyToHtml(string legacy)
+    {
+        var html = new StringBuilder();
+        var textStart = 0;
+
+        foreach (Match markup in HtmlMarkup.Matches(legacy))
+        {
+            html.Append(WebUtility.HtmlEncode(WebUtility.HtmlDecode(legacy[textStart..markup.Index])));
+
+            if (markup.Value is "<b>" or "</b>")
+                html.Append(markup.Value);
+
+            textStart = markup.Index + markup.Length;
+        }
+
+        return html.Append(WebUtility.HtmlEncode(WebUtility.HtmlDecode(legacy[textStart..]))).ToString();
+    }
+
     private static readonly ConcurrentDictionary<Type, PropertyInfo[]> DetailProperties = new();
 
     /// <summary>The wording of every kind of activity, with the action word and the values shaped by the caller.</summary>

@@ -16,7 +16,7 @@ namespace Ticky.Internal.Helpers;
 /// Activities are written as their entities, each with its <c>kind</c>, but only with <see cref="Activity.UserId"/>,
 /// <see cref="AbstractDbEntity.CreatedAt"/> and the plain values its kind recorded (names, dates, ids). That is an
 /// allow-list, so reading an untrusted file can't set anything else: not ids or navigations, which would lead into the
-/// database, and never <see cref="Activity.LegacyText"/>, which is shown as HTML as it is.
+/// database, and never <see cref="Activity.LegacyText"/>, which only old databases have.
 /// </remarks>
 public static class ProjectExportSerializer
 {
