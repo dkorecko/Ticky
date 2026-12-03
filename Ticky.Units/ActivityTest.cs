@@ -56,6 +56,18 @@ public class ActivityTest
         Assert.That(activity.ToHtml(), Is.EqualTo("<b>something</b> else"));
     }
 
+    [Test]
+    public void Html_LegacyText_KeepsOnlyBoldTags()
+    {
+        // Old text held names as they were typed, markup and all, and was shown as HTML.
+        var activity = new GenericActivity
+        {
+            LegacyText = "<b>added</b> label <b><img src=x onerror=alert(1)>R&amp;D <script>x</script></b> <b onclick=y>z</b>",
+        };
+
+        Assert.That(activity.ToHtml(), Is.EqualTo("<b>added</b> label <b>R&amp;D x</b> z</b>"));
+    }
+
     #endregion
 
     #region Converting old text

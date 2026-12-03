@@ -556,9 +556,6 @@ namespace Ticky.Internal.Migrations
                     b.Property<int>("NewCardPlacement")
                         .HasColumnType("int");
 
-                    b.Property<int>("OrderRule")
-                        .HasColumnType("int");
-
                     b.HasKey("Id");
 
                     b.HasIndex("BoardId");

@@ -18,7 +18,9 @@ public static class ActivityFormatter
     /// Every value is escaped.
     /// </summary>
     public static string ToHtml(this Activity activity) =>
-        activity.LegacyText ?? Describe(activity, verb => $"<b>{verb}</b>", value => $"<b>{WebUtility.HtmlEncode(value ?? "?")}</b>");
+        activity.LegacyText is { } legacy
+            ? LegacyToHtml(legacy)
+            : Describe(activity, verb => $"<b>{verb}</b>", value => $"<b>{WebUtility.HtmlEncode(value ?? "?")}</b>");
 
     /// <summary>
     /// Plain text describing what happened, without the person's name, e.g. "added label Bug". For the API, where the
@@ -43,6 +45,21 @@ public static class ActivityFormatter
             .ToDictionary(x => x.Name, x => x.GetValue(activity));
 
     private static readonly Regex HtmlTag = new("<[^>]*>");
+
+    /// <summary>The bold tags old activity text was written with, kept as a group so splitting on them keeps them too.</summary>
+    private static readonly Regex LegacyBold = new("(</?b>)");
+
+    /// <summary>
+    /// Old activity text as safe HTML. It was stored as HTML, with the names people typed put in as they were, so it
+    /// may hold any markup. Only its exact bold tags are kept; everything else is shown as the text it reads as.
+    /// </summary>
+    private static string LegacyToHtml(string legacy) =>
+        string.Concat(
+            LegacyBold
+                .Split(legacy)
+                .Select(part => part is "<b>" or "</b>" ? part : WebUtility.HtmlEncode(WebUtility.HtmlDecode(HtmlTag.Replace(part, string.Empty))))
+        );
+
     private static readonly ConcurrentDictionary<Type, PropertyInfo[]> DetailProperties = new();
 
     /// <summary>The wording of every kind of activity, with the action word and the values shaped by the caller.</summary>

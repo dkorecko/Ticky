@@ -245,9 +245,6 @@ public class BoardService(IDbContextFactory<DataContext> dbContextFactory)
                 Finished = column.Finished,
                 Collapsed = column.Collapsed,
                 NewCardPlacement = column.NewCardPlacement,
-#pragma warning disable CS0618 // Copied as is until the setting is removed.
-                OrderRule = column.OrderRule,
-#pragma warning restore CS0618
                 BoardId = 0,
             };
 

@@ -40,19 +40,6 @@ public class ColumnAndLabelServiceTest
     }
 
     [Test]
-    public async Task CreateColumn_MarkedMigrated_SoStartupKeepsItsPlacement()
-    {
-        var created = await _columns.CreateAsync(_db.BoardId, _db.BoardAdminId, new("Inbox") { NewCardPlacement = CardPlacement.Top });
-
-        // On every startup, DataMigrator resets the placement of columns that aren't marked migrated yet.
-        using var db = _db.CreateDbContext();
-#pragma warning disable CS0618
-        var column = await db.Columns.SingleAsync(x => x.Id == created.Value!.Id);
-        Assert.That(column.OrderRule, Is.EqualTo(OrderRule.Migrated));
-#pragma warning restore CS0618
-    }
-
-    [Test]
     public async Task UpdateColumn_ChangesOnlyWhatIsSent()
     {
         var result = await _columns.UpdateAsync(_db.ColumnId, _db.ProjectAdminId, new() { Collapsed = true, MaxCards = 3 });

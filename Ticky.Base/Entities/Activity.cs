@@ -57,7 +57,7 @@ public abstract class Activity : AbstractDbEntity
 
     /// <summary>
     /// The HTML text this activity was stored with before activities were typed. Only kept for rows that could not be
-    /// converted; it is shown as-is instead of building the text from data.
+    /// converted; it is shown instead of building the text from data, as text with only its bold kept.
     /// </summary>
     [Column("Text")]
     public string? LegacyText { get; set; }

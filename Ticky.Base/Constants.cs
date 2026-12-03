@@ -327,7 +327,14 @@ namespace Ticky.Base
             "wwwroot"
         );
         public static readonly string INFORMATION_PATH = Path.Combine(WWW_ROOT, "information.json");
-        public static readonly string SAVE_UPLOADED_PATH = $"wwwroot/uploaded";
+        /// <summary>
+        /// Where uploaded files are kept, relative to the working directory: <c>/app/data/uploads</c> in the Docker image.
+        /// Outside the web root, so nothing in it is ever served as a static file by accident.
+        /// </summary>
+        public static readonly string SAVE_UPLOADED_PATH = "data/uploads";
+
+        /// <summary>Where uploaded files were kept before Ticky 2.0, inside the web root.</summary>
+        public static readonly string LEGACY_SAVE_UPLOADED_PATH = "wwwroot/uploaded";
         public static readonly string SAVE_UPLOADED_IMAGES_PATH = $"{SAVE_UPLOADED_PATH}/images";
         public static readonly string SAVE_UPLOADED_FILES_PATH = $"{SAVE_UPLOADED_PATH}/files";
         public static readonly string ACCESS_UPLOADED_PATH = $".{Mappings.UPLOADED_PATH}";

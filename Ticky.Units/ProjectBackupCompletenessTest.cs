@@ -32,8 +32,8 @@ public class ProjectBackupCompletenessTest
         [typeof(Board)] = new(typeof(ExportBoardDTO), ["Name", "Description", "Code", "DisableSortingAnimations"], ["Id", "ProjectId", "CreatedAt"]),
         [typeof(BoardMembership)] = new(typeof(ExportMemberDTO), ["UserId", "IsAdmin", "AddedAt"], ["Id", "BoardId", "CreatedAt"]),
         [typeof(Label)] = new(typeof(ExportLabelDTO), ["Id", "Name", "TextColor", "BackgroundColor"], ["BoardId", "CreatedAt"]),
-        // Index is the place in the list. OrderRule is deprecated, and NewCardPlacement replaced it.
-        [typeof(Column)] = new(typeof(ExportColumnDTO), ["Id", "Name", "MaxCards", "Finished", "Collapsed", "NewCardPlacement"], ["BoardId", "Index", "OrderRule", "CreatedAt"]),
+        // Index is the place in the list.
+        [typeof(Column)] = new(typeof(ExportColumnDTO), ["Id", "Name", "MaxCards", "Finished", "Collapsed", "NewCardPlacement"], ["BoardId", "Index", "CreatedAt"]),
         [typeof(Card)] = new(
             typeof(ExportCardDTO),
             ["Id", "Number", "Name", "Description", "Priority", "Deadline", "DeadlineProcessed", "Flagged", "SnoozedUntil", "CreatedById", "CreatedAt"],

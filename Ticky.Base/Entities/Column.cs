@@ -13,13 +13,6 @@ public class Column : AbstractDbEntity, IOrderable, IDeletable
     public bool Finished { get; set; }
     public bool Collapsed { get; set; }
 
-    /// <remarks>
-    /// New columns start as <see cref="OrderRule.Migrated"/>: on startup, <c>DataMigrator</c> sets the card placement
-    /// of every other column from this rule, which would undo a placement chosen since.
-    /// </remarks>
-    [Obsolete("This property is deprecated and will be removed in next major release.")]
-    [Display(Name = "Automatic card ordering")]
-    public OrderRule OrderRule { get; set; } = OrderRule.Migrated;
     public virtual Board Board { get; set; } = null!;
     public virtual List<Card> Cards { get; set; } = [];
 
