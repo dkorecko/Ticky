@@ -535,10 +535,12 @@
     private bool _isOpen;
 
     /// <summary>
-    /// Changes whenever the dialog opens or closes. A load that started before then is for a card the dialog no longer
-    /// shows, so it's dropped.
+    /// Count the loads of the card and of its subtasks, and change whenever the dialog opens or closes. A load is shown
+    /// only if no other one started meanwhile and the dialog still shows that card, so a slow one can't replace newer
+    /// data or another card's.
     /// </summary>
-    private int _session;
+    private int _cardLoads;
+    private int _subtaskLoads;
 
     private int _tab = 0;
     private string _identifier = string.Empty;
@@ -550,9 +552,12 @@
 
     public async Task Open(int cardId, List<User> members, List<Column> columns)
     {
-        _session++;
         using var db = _dbContextFactory.CreateDbContext();
-        _card = await GetNoTrackingCard(db, cardId);
+        var card = await GetNoTrackingCard(db, cardId);
+        // Drops what started loading before, which would be the card shown before.
+        _cardLoads++;
+        _subtaskLoads++;
+        _card = card;
 
         // Only a card the user can open (GetNoTrackingCard) and that is on the board the caller shows, which is what
         // its columns are: a card id from the URL must not open another board's card inside this board.
@@ -610,7 +615,8 @@
     public async Task OnClose()
     {
         _isOpen = false;
-        _session++;
+        _cardLoads++;
+        _subtaskLoads++;
         await _js.InvokeVoidAsync("detachCardPasteHandler");
 
         Dispose();
@@ -846,14 +852,17 @@
         UpdateTimer();
     }
 
-    /// <summary>Loads the open card again. Returns false, changing nothing, if the dialog closed or opened another card meanwhile.</summary>
+    /// <summary>
+    /// Loads the open card again. Returns false, changing nothing, if another load started or the dialog closed or opened
+    /// another card meanwhile.
+    /// </summary>
     private async Task<bool> ReloadCardAsync()
     {
-        var session = _session;
+        var load = ++_cardLoads;
         using var db = _dbContextFactory.CreateDbContext();
         var card = await GetNoTrackingCard(db, _card!.Id);
 
-        if (session != _session)
+        if (load != _cardLoads)
             return false;
 
         _card = card;
@@ -970,6 +979,9 @@
         if (_card is null)
             return;
 
+        // The dialog may close meanwhile, e.g. when the card is deleted on another page.
+        var cardId = _card.Id;
+
         foreach (var file in files)
         {
             // A file over the limit isn't read at all.
@@ -983,7 +995,7 @@
             {
                 await using var content = file.OpenReadStream(Constants.Limits.MAX_FILE_SIZE);
                 // Checks access before anything is written to disk.
-                var result = await _attachmentService.AddAsync(_card.Id, _user.Id, new AttachmentService.Upload(content, file.Name, file.Size));
+                var result = await _attachmentService.AddAsync(cardId, _user.Id, new AttachmentService.Upload(content, file.Name, file.Size));
 
                 // The card was deleted meanwhile, or the user lost access: say so once and stop.
                 if (result.Status == OperationStatus.NotFound)
@@ -997,7 +1009,7 @@
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to upload {FileName} to card {CardId}", file.Name, _card.Id);
+                _logger.LogError(ex, "Failed to upload {FileName} to card {CardId}", file.Name, cardId);
                 MainLayout.RunNotification(new Notification($"File upload error while uploading {file.Name}.", NotificationType.Fail));
             }
         }
@@ -1042,7 +1054,7 @@
         if (_card is null)
             return;
 
-        var session = _session;
+        var load = ++_subtaskLoads;
         var cardId = _card.Id;
         int? scrollPos = null;
 
@@ -1064,8 +1076,8 @@
                 .OrderBy(x => x.Index)
                 .ToListAsync();
 
-            // Another card's, if the dialog closed or opened another card meanwhile.
-            if (session != _session)
+            // Older than another load, or another card's.
+            if (load != _subtaskLoads)
                 return;
 
             _subtasks = subtasks;
@@ -1086,7 +1098,7 @@
         {
             _logger.LogError(ex, "Failed to load subtasks for card {CardId}", cardId);
 
-            if (session != _session)
+            if (load != _subtaskLoads)
                 return;
 
             _subtasks = null;
