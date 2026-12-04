@@ -311,6 +311,7 @@ public class ProjectImportService(IDbContextFactory<DataContext> dbContextFactor
                     Index = columnIndex,
                     MaxCards = sourceColumn.MaxCards,
                     Finished = sourceColumn.Finished,
+                    NotReady = sourceColumn.NotReady,
                     Collapsed = sourceColumn.Collapsed,
                     NewCardPlacement = sourceColumn.NewCardPlacement,
                 };

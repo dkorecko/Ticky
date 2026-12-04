@@ -24,6 +24,10 @@
                     <span class="tracking-wider">@cardsCount/@Column.MaxCards</span>
                 }
             </span>
+            @if (Column.NotReady)
+            {
+                <span class="material-symbols-rounded !text-sm leading-none text-subtext dark:text-subtextDark" title="Not ready to be worked on yet: these cards stay out of Your work">lightbulb</span>
+            }
             @if (Column.Collapsed)
             {
                 <label class="ml-2 text-xs font-normal">(Collapsed)</label>

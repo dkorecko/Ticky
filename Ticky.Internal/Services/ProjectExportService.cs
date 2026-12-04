@@ -285,6 +285,7 @@ public class ProjectExportService(IDbContextFactory<DataContext> dbContextFactor
             Name = column.Name,
             MaxCards = column.MaxCards,
             Finished = column.Finished,
+            NotReady = column.NotReady,
             Collapsed = column.Collapsed,
             NewCardPlacement = column.NewCardPlacement,
         };

@@ -20,7 +20,7 @@ Ticky is packed with powerful features designed to make your task management sea
 - **Projects**: Create and manage projects to group your boards.
 - **Boards**: Create and manage your own Kanban boards. You can even make them favorites to stay atop the list.
 - **Templates**: You can clone boards, therefore allowing you to use boards as templates. Whole projects can be exported as templates too.
-- **Columns**: Each board can have any amount of columns, all of which are collapsible. You can specify a max card limit and automatically mark the cards within the column as finished.
+- **Columns**: Each board can have any amount of columns, all of which are collapsible. You can specify a max card limit, automatically mark the cards within the column as finished, or mark them as not ready to be worked on yet (like ideas), which keeps them out of Your work.
 - **Cards**: Create, edit, and move task cards between columns with drag-and-drop functionality. At a glance see all important information about a card. Set the priority, assignees, labels and deadline right when creating one, and decide where new cards are placed.
 - **Card sizes**: Choose compact, default or large cards and columns, each user for their own screen.
 - **Quick actions**: Assign yourself or start and stop your timer straight from a card's menu, with a running timer shown on the card.

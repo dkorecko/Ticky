@@ -63,11 +63,11 @@ public sealed class TestDatabase : IDisposable
     }
 
     /// <summary>Adds a column after the board's others and returns its id.</summary>
-    public async Task<int> AddColumnAsync(string name, bool finished = false, int maxCards = 0)
+    public async Task<int> AddColumnAsync(string name, bool finished = false, int maxCards = 0, bool notReady = false)
     {
         using var db = CreateDbContext();
         var index = await db.Columns.CountAsync(x => x.BoardId == BoardId);
-        var column = new Column { Name = name, BoardId = BoardId, Index = index, Finished = finished, MaxCards = maxCards };
+        var column = new Column { Name = name, BoardId = BoardId, Index = index, Finished = finished, NotReady = notReady, MaxCards = maxCards };
         db.Columns.Add(column);
         await db.SaveChangesAsync();
         return column.Id;

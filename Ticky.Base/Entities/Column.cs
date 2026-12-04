@@ -11,6 +11,10 @@ public class Column : AbstractDbEntity, IOrderable, IDeletable
 
     [Display(Name = "Count cards within this column as finished")]
     public bool Finished { get; set; }
+
+    /// <summary>Cards here aren't ready to be worked on yet, like ideas, so Your work leaves them out.</summary>
+    [Display(Name = "Cards within this column aren't ready to be worked on yet (hidden from Your work)")]
+    public bool NotReady { get; set; }
     public bool Collapsed { get; set; }
 
     public virtual Board Board { get; set; } = null!;

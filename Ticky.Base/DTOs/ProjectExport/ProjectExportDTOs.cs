@@ -108,6 +108,9 @@ public sealed record ExportColumnDTO
     /// <summary>Whether its cards count as finished.</summary>
     public bool Finished { get; init; }
 
+    /// <summary>Whether its cards aren't ready to be worked on yet, so Your work leaves them out.</summary>
+    public bool NotReady { get; init; }
+
     public bool Collapsed { get; init; }
 
     public CardPlacement NewCardPlacement { get; init; } = CardPlacement.Bottom;

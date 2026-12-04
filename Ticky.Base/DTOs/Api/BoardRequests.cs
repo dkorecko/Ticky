@@ -55,6 +55,9 @@ public class CreateColumnRequest
     /// <summary>Cards in the column count as done.</summary>
     public bool Finished { get; set; }
 
+    /// <summary>Cards in the column aren't ready to be worked on yet, like ideas, so Your work leaves them out.</summary>
+    public bool NotReady { get; set; }
+
     /// <summary>The most cards the column may hold; 0 (the default) for no limit.</summary>
     [Range(0, int.MaxValue)]
     public int MaxCards { get; set; }
@@ -69,6 +72,8 @@ public class UpdateColumnRequest
     public string? Name { get; set; }
 
     public bool? Finished { get; set; }
+
+    public bool? NotReady { get; set; }
 
     [Range(0, int.MaxValue)]
     public int? MaxCards { get; set; }

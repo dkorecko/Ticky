@@ -51,6 +51,7 @@ public record BoardDetailDTO(
 /// <param name="NewCardPlacement">Whether new cards go to the top or the bottom.</param>
 /// <param name="Collapsed">Shown narrow, without its cards, for everyone.</param>
 /// <param name="CardCount">How many cards it holds, snoozed ones included.</param>
+/// <param name="NotReady">Cards in this column aren't ready to be worked on yet, like ideas, so Your work leaves them out.</param>
 public record ColumnDTO(
     int Id,
     int BoardId,
@@ -60,7 +61,8 @@ public record ColumnDTO(
     int MaxCards,
     CardPlacement NewCardPlacement,
     bool Collapsed,
-    int CardCount
+    int CardCount,
+    bool NotReady
 );
 
 /// <param name="BackgroundColor">Like <c>#DC2626</c>.</param>

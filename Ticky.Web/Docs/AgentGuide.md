@@ -13,6 +13,8 @@ the short version: the model, the calls you need most, and the rules. The full r
 - A card has a name, a description, a priority, a deadline, assignees, labels, subtasks (a checklist), comments, time
   records, reminders, attachments and links to other cards (`blocks`, `is blocked by`, ...). It may repeat.
 - A **finished** column (`"finished": true`) holds the cards that count as done. Open work is every card outside one.
+- A **not ready** column (`"notReady": true`) holds cards that aren't ready to be worked on yet, like ideas. Your work
+  (`GET /me/work`) leaves them out. A column can't be both finished and not ready.
 - A column may have a card limit (`maxCards`, 0 for none). A full column answers 409 to new and moved cards.
 - A snoozed card (`snoozedUntil` is set) is hidden from the board until then. It still comes back from the card list
   unless you ask to exclude it.
