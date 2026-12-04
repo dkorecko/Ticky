@@ -14,7 +14,7 @@ public class ColumnsController(IDbContextFactory<DataContext> dbContextFactory, 
     /// <param name="boardId">The board's id.</param>
     /// <param name="request">The column's settings.</param>
     /// <response code="201">The new column.</response>
-    /// <response code="400">The name is blank, or the card limit is negative.</response>
+    /// <response code="400">The name is blank, the card limit is negative, or the column would be both finished and not ready.</response>
     /// <response code="403">The token is read-only, or you aren't an admin of the board.</response>
     /// <response code="404">The board doesn't exist, or you aren't a member of it or its project.</response>
     [HttpPost("/" + Constants.Api.RoutePrefix + "/boards/{boardId:int}/columns")]
@@ -25,6 +25,7 @@ public class ColumnsController(IDbContextFactory<DataContext> dbContextFactory, 
         var result = await columnService.CreateAsync(boardId, UserId, new(request.Name)
         {
             Finished = request.Finished,
+            NotReady = request.NotReady,
             MaxCards = request.MaxCards,
             NewCardPlacement = request.NewCardPlacement,
         });
@@ -45,7 +46,7 @@ public class ColumnsController(IDbContextFactory<DataContext> dbContextFactory, 
     /// <param name="id">The column's id.</param>
     /// <param name="request">The fields to change.</param>
     /// <response code="200">The column after the changes.</response>
-    /// <response code="400">The name is blank, or the card limit is negative.</response>
+    /// <response code="400">The name is blank, the card limit is negative, or the column would be both finished and not ready.</response>
     /// <response code="403">The token is read-only, or you aren't an admin of the board.</response>
     /// <response code="404">The column doesn't exist, or you can't open its board.</response>
     [HttpPatch("{id:int}")]
@@ -56,6 +57,7 @@ public class ColumnsController(IDbContextFactory<DataContext> dbContextFactory, 
         {
             Name = request.Name,
             Finished = request.Finished,
+            NotReady = request.NotReady,
             MaxCards = request.MaxCards,
             NewCardPlacement = request.NewCardPlacement,
             Collapsed = request.Collapsed,

@@ -34,22 +34,44 @@ public class ColumnAndLabelServiceTest
         Assert.That((await _columns.CreateAsync(_db.BoardId, _db.BoardMemberId, new("Nope"))).Status, Is.EqualTo(OperationStatus.Forbidden));
 
         var result = await _columns.CreateAsync(_db.BoardId, _db.BoardAdminId, new(" Done ") { Finished = true, MaxCards = 5 });
+        var ideas = await _columns.CreateAsync(_db.BoardId, _db.BoardAdminId, new("Ideas") { NotReady = true });
 
         Assert.That(result.Value!.Finished, Is.True);
-        Assert.That(await ColumnOrderAsync(), Is.EqualTo(new[] { "To do", "Done" }));
+        Assert.That(ideas.Value!.NotReady, Is.True);
+        Assert.That(await ColumnOrderAsync(), Is.EqualTo(new[] { "To do", "Done", "Ideas" }));
     }
 
     [Test]
     public async Task UpdateColumn_ChangesOnlyWhatIsSent()
     {
-        var result = await _columns.UpdateAsync(_db.ColumnId, _db.ProjectAdminId, new() { Collapsed = true, MaxCards = 3 });
+        var result = await _columns.UpdateAsync(_db.ColumnId, _db.ProjectAdminId, new() { Collapsed = true, MaxCards = 3, NotReady = true });
 
         Assert.Multiple(() =>
         {
             Assert.That(result.Value!.Name, Is.EqualTo("To do"));
             Assert.That(result.Value.Collapsed, Is.True);
             Assert.That(result.Value.MaxCards, Is.EqualTo(3));
+            Assert.That(result.Value.NotReady, Is.True);
+            Assert.That(result.Value.Finished, Is.False);
         });
+    }
+
+    [Test]
+    public async Task Column_FinishedAndNotReady_Invalid()
+    {
+        var created = await _columns.CreateAsync(_db.BoardId, _db.BoardAdminId, new("Both") { Finished = true, NotReady = true });
+        var done = await _columns.CreateAsync(_db.BoardId, _db.BoardAdminId, new("Done") { Finished = true });
+        var updated = await _columns.UpdateAsync(done.Value!.Id, _db.BoardAdminId, new() { NotReady = true });
+        var switched = await _columns.UpdateAsync(done.Value.Id, _db.BoardAdminId, new() { Finished = false, NotReady = true });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(created.Status, Is.EqualTo(OperationStatus.Invalid));
+            Assert.That(updated.Status, Is.EqualTo(OperationStatus.Invalid));
+            Assert.That(switched.Value!.NotReady, Is.True);
+            Assert.That(switched.Value.Finished, Is.False);
+        });
+        Assert.That(await ColumnOrderAsync(), Is.EqualTo(new[] { "To do", "Done" }));
     }
 
     [TestCase("", null)]

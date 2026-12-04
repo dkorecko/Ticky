@@ -19,10 +19,18 @@
 
         <div class="form-group">
             <div class="flex flex-row items-center space-x-2">
-                <InputCheckbox class="toggle" @bind-Value="_column.Finished" />
+                <InputCheckbox class="toggle" @bind-Value="_column.Finished" @bind-Value:after="() => { if (_column.Finished) _column.NotReady = false; }" />
                 <Name For="() => _column.Finished" />
             </div>
             <ValidationMessage For="() => _column.Finished" />
+        </div>
+
+        <div class="form-group">
+            <div class="flex flex-row items-center space-x-2">
+                <InputCheckbox class="toggle" @bind-Value="_column.NotReady" @bind-Value:after="() => { if (_column.NotReady) _column.Finished = false; }" />
+                <Name For="() => _column.NotReady" />
+            </div>
+            <ValidationMessage For="() => _column.NotReady" />
         </div>
 
         <div class="form-group">
@@ -82,6 +90,7 @@
         var result = await _columnService.CreateAsync(_boardId, _user.Id, new(_column.Name)
         {
             Finished = _column.Finished,
+            NotReady = _column.NotReady,
             MaxCards = _column.MaxCards,
             NewCardPlacement = _column.NewCardPlacement,
         });

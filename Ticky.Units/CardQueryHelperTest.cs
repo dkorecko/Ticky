@@ -60,15 +60,19 @@ public class CardQueryHelperTest
     }
 
     [Test]
-    public async Task WorkOf_OpenAssignedAndNotSnoozed()
+    public async Task WorkOf_OpenAssignedReadyAndNotSnoozed()
     {
         var doneId = await _db.AddColumnAsync("Done", finished: true);
+        var ideasId = await _db.AddColumnAsync("Ideas", notReady: true);
 
         using (var db = _db.CreateDbContext())
         {
-            var card = new Card { Name = "Finished", Number = 9, Index = 0, ColumnId = doneId, CreatedById = _db.BoardMemberId };
-            card.Assignees.Add(await db.Users.SingleAsync(x => x.Id == _db.BoardMemberId));
-            db.Cards.Add(card);
+            var member = await db.Users.SingleAsync(x => x.Id == _db.BoardMemberId);
+            var finished = new Card { Name = "Finished", Number = 9, Index = 0, ColumnId = doneId, CreatedById = _db.BoardMemberId };
+            var idea = new Card { Name = "Idea", Number = 10, Index = 0, ColumnId = ideasId, CreatedById = _db.BoardMemberId };
+            finished.Assignees.Add(member);
+            idea.Assignees.Add(member);
+            db.Cards.AddRange(finished, idea);
             await db.SaveChangesAsync();
         }
 

@@ -33,7 +33,7 @@ public class ProjectBackupCompletenessTest
         [typeof(BoardMembership)] = new(typeof(ExportMemberDTO), ["UserId", "IsAdmin", "AddedAt"], ["Id", "BoardId", "CreatedAt"]),
         [typeof(Label)] = new(typeof(ExportLabelDTO), ["Id", "Name", "TextColor", "BackgroundColor"], ["BoardId", "CreatedAt"]),
         // Index is the place in the list.
-        [typeof(Column)] = new(typeof(ExportColumnDTO), ["Id", "Name", "MaxCards", "Finished", "Collapsed", "NewCardPlacement"], ["BoardId", "Index", "CreatedAt"]),
+        [typeof(Column)] = new(typeof(ExportColumnDTO), ["Id", "Name", "MaxCards", "Finished", "NotReady", "Collapsed", "NewCardPlacement"], ["BoardId", "Index", "CreatedAt"]),
         [typeof(Card)] = new(
             typeof(ExportCardDTO),
             ["Id", "Number", "Name", "Description", "Priority", "Deadline", "DeadlineProcessed", "Flagged", "SnoozedUntil", "CreatedById", "CreatedAt"],
@@ -311,6 +311,7 @@ public class ProjectBackupCompletenessTest
         var board = await db.Boards.SingleAsync(x => x.Id == _db.BoardId);
         board.Description = "Plans";
         board.DisableSortingAnimations = true;
+        (await db.Columns.SingleAsync(x => x.Id == _db.ColumnId)).NotReady = true;
 
         var done = new Column { Name = "Done", BoardId = board.Id, Index = 1, Finished = true, Collapsed = true, MaxCards = 4, NewCardPlacement = CardPlacement.Bottom };
         var bug = new Label { Name = "Bug", BoardId = board.Id, TextColor = Color.White, BackgroundColor = Color.FromArgb(220, 38, 38) };

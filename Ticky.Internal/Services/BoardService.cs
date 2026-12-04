@@ -243,6 +243,7 @@ public class BoardService(IDbContextFactory<DataContext> dbContextFactory)
                 Index = column.Index,
                 MaxCards = column.MaxCards,
                 Finished = column.Finished,
+                NotReady = column.NotReady,
                 Collapsed = column.Collapsed,
                 NewCardPlacement = column.NewCardPlacement,
                 BoardId = 0,

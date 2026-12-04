@@ -76,6 +76,10 @@
                             {
                                 <span class="material-symbols-rounded !text-sm leading-none text-green-600 dark:text-green-400" title="Cards here count as done">check_circle</span>
                             }
+                            @if (col.Column.NotReady)
+                            {
+                                <span class="material-symbols-rounded !text-sm leading-none text-subtext dark:text-subtextDark" title="Not ready to be worked on yet">lightbulb</span>
+                            }
                         </span>
                         <span class='text-right tabular-nums @(col.OverLimit ? "font-semibold text-danger" : "subtext")' title='@(col.Column.MaxCards > 0 ? $"Limit is {col.Column.MaxCards} cards" : null)'>
                             @col.Count@(col.Column.MaxCards > 0 ? $"/{col.Column.MaxCards}" : "")

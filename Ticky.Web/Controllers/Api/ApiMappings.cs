@@ -104,7 +104,8 @@ public static class ApiMappings
             column.MaxCards,
             column.NewCardPlacement,
             column.Collapsed,
-            column.Cards.Count
+            column.Cards.Count,
+            column.NotReady
         );
 
     #endregion

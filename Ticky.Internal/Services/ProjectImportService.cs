@@ -311,6 +311,8 @@ public class ProjectImportService(IDbContextFactory<DataContext> dbContextFactor
                     Index = columnIndex,
                     MaxCards = sourceColumn.MaxCards,
                     Finished = sourceColumn.Finished,
+                    // The two contradict each other, so a column may only be one; finished is the one card history uses.
+                    NotReady = sourceColumn.NotReady && !sourceColumn.Finished,
                     Collapsed = sourceColumn.Collapsed,
                     NewCardPlacement = sourceColumn.NewCardPlacement,
                 };

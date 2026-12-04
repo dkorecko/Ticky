@@ -15,6 +15,9 @@ public class ColumnService(IDbContextFactory<DataContext> dbContextFactory)
         /// <summary>Cards in the column count as done, e.g. for the burndown chart and Your work.</summary>
         public bool Finished { get; init; }
 
+        /// <summary>Cards in the column aren't ready to be worked on yet, so Your work leaves them out.</summary>
+        public bool NotReady { get; init; }
+
         /// <summary>The most cards the column may hold; 0 for no limit.</summary>
         public int MaxCards { get; init; }
 
@@ -26,6 +29,7 @@ public class ColumnService(IDbContextFactory<DataContext> dbContextFactory)
     {
         public string? Name { get; init; }
         public bool? Finished { get; init; }
+        public bool? NotReady { get; init; }
         public int? MaxCards { get; init; }
         public CardPlacement? NewCardPlacement { get; init; }
 
@@ -38,7 +42,7 @@ public class ColumnService(IDbContextFactory<DataContext> dbContextFactory)
     {
         var name = settings.Name?.Trim() ?? string.Empty;
 
-        if (Validate(name, settings.MaxCards, settings.NewCardPlacement) is { } invalid)
+        if ((Validate(name, settings.MaxCards, settings.NewCardPlacement) ?? ValidateState(settings.Finished, settings.NotReady)) is { } invalid)
             return invalid;
 
         using var db = dbContextFactory.CreateDbContext();
@@ -53,6 +57,7 @@ public class ColumnService(IDbContextFactory<DataContext> dbContextFactory)
             BoardId = boardId,
             Index = columns.GetNextIndex(),
             Finished = settings.Finished,
+            NotReady = settings.NotReady,
             MaxCards = settings.MaxCards,
             NewCardPlacement = settings.NewCardPlacement,
         };
@@ -75,8 +80,12 @@ public class ColumnService(IDbContextFactory<DataContext> dbContextFactory)
         if (await db.CheckBoardAdminAsync(column?.BoardId, userId, MANAGE_COLUMNS, COLUMN_NOT_FOUND) is { } denied)
             return denied;
 
+        if (ValidateState(changes.Finished ?? column!.Finished, changes.NotReady ?? column!.NotReady) is { } contradictory)
+            return contradictory;
+
         column!.Name = name ?? column.Name;
         column.Finished = changes.Finished ?? column.Finished;
+        column.NotReady = changes.NotReady ?? column.NotReady;
         column.MaxCards = changes.MaxCards ?? column.MaxCards;
         column.NewCardPlacement = changes.NewCardPlacement ?? column.NewCardPlacement;
         column.Collapsed = changes.Collapsed ?? column.Collapsed;
@@ -131,4 +140,10 @@ public class ColumnService(IDbContextFactory<DataContext> dbContextFactory)
 
         return null;
     }
+
+    /// <summary>Checks that a column isn't both finished and not ready to be worked on, which contradict each other.</summary>
+    private static OperationResult? ValidateState(bool finished, bool notReady) =>
+        finished && notReady
+            ? OperationResult.Invalid(nameof(Column.NotReady), "A column can't be both finished and not ready to be worked on.")
+            : null;
 }

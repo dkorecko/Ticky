@@ -60,12 +60,13 @@ public static class CardQueryHelper
     }
 
     /// <summary>
-    /// Your work: open cards assigned to the user, without snoozed ones (hidden as on the board). Those with the
+    /// Your work: open cards assigned to the user, without snoozed ones (hidden as on the board) and those in a column
+    /// that isn't ready to be worked on yet. Those with the
     /// soonest deadline come first, then the highest priority.
     /// </summary>
     public static IQueryable<Card> WorkOf(this IQueryable<Card> cards, int userId) =>
         cards
-            .Where(x => x.Assignees.Any(a => a.Id == userId) && !x.Column.Finished && !x.SnoozedUntil.HasValue)
+            .Where(x => x.Assignees.Any(a => a.Id == userId) && !x.Column.Finished && !x.Column.NotReady && !x.SnoozedUntil.HasValue)
             .OrderBy(x => x.Deadline == null)
             .ThenBy(x => x.Deadline)
             .ThenByDescending(x => x.Priority);

@@ -26,7 +26,7 @@ public class MeController(IDbContextFactory<DataContext> dbContextFactory) : Api
 
     /// <summary>Get your work</summary>
     /// <remarks>
-    /// What the home page's Your work shows: open cards assigned to you (not in a finished column, not snoozed),
+    /// What the home page's Your work shows: open cards assigned to you (not in a finished or not-ready column, not snoozed),
     /// soonest deadline first, and your running timers.
     /// </remarks>
     /// <response code="200">Your cards and timers.</response>

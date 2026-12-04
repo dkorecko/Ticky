@@ -681,6 +681,30 @@ public class ProjectExportImportTest
     }
 
     [Test]
+    public async Task Import_ColumnFinishedAndNotReady_StaysFinished()
+    {
+        var json = """
+            {
+              "format": "ticky-project", "version": 1, "kind": "Template", "name": "Flags",
+              "boards": [{ "name": "B", "code": "FLG", "columns": [
+                { "name": "Both", "finished": true, "notReady": true },
+                { "name": "Ideas", "notReady": true },
+                { "name": "Done", "finished": true }
+              ]}]
+            }
+            """;
+
+        using var file = (await ReadAsync(json)).Value!;
+        var result = await _import.ImportAsync(file, _db.OutsiderId, new());
+
+        var columns = (await LoadAsync(result.Value!.ProjectId)).Boards.Single().Columns.OrderBy(x => x.Index);
+        Assert.That(
+            columns.Select(x => (x.Name, x.Finished, x.NotReady)),
+            Is.EqualTo(new[] { ("Both", true, false), ("Ideas", false, true), ("Done", true, false) })
+        );
+    }
+
+    [Test]
     public async Task Import_RepeatIntoAnotherBoard_LosesTheTarget()
     {
         var json = """
