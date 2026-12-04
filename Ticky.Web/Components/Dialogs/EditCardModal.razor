@@ -533,6 +533,13 @@
     private bool _uploadingFiles;
 
     private bool _isOpen;
+
+    /// <summary>
+    /// Changes whenever the dialog opens or closes. A load that started before then is for a card the dialog no longer
+    /// shows, so it's dropped.
+    /// </summary>
+    private int _session;
+
     private int _tab = 0;
     private string _identifier = string.Empty;
     private string _commentText = string.Empty;
@@ -543,6 +550,7 @@
 
     public async Task Open(int cardId, List<User> members, List<Column> columns)
     {
+        _session++;
         using var db = _dbContextFactory.CreateDbContext();
         _card = await GetNoTrackingCard(db, cardId);
 
@@ -602,6 +610,7 @@
     public async Task OnClose()
     {
         _isOpen = false;
+        _session++;
         await _js.InvokeVoidAsync("detachCardPasteHandler");
 
         Dispose();
@@ -819,7 +828,9 @@
         if (!_isOpen || _card is null)
             return;
 
-        await ReloadCardAsync();
+        // Closed, or another card opened, while it loaded.
+        if (!await ReloadCardAsync())
+            return;
 
         if (_card is null)
         {
@@ -835,12 +846,20 @@
         UpdateTimer();
     }
 
-    private async Task ReloadCardAsync()
+    /// <summary>Loads the open card again. Returns false, changing nothing, if the dialog closed or opened another card meanwhile.</summary>
+    private async Task<bool> ReloadCardAsync()
     {
+        var session = _session;
         using var db = _dbContextFactory.CreateDbContext();
-        _card = await GetNoTrackingCard(db, _card!.Id);
+        var card = await GetNoTrackingCard(db, _card!.Id);
+
+        if (session != _session)
+            return false;
+
+        _card = card;
         await LoadSubtasksAsync();
         StateHasChanged();
+        return true;
     }
 
     /// <summary>
@@ -1023,6 +1042,8 @@
         if (_card is null)
             return;
 
+        var session = _session;
+        var cardId = _card.Id;
         int? scrollPos = null;
 
         try
@@ -1036,13 +1057,18 @@
         try
         {
             using var db = _dbContextFactory.CreateDbContext();
-            _subtasks = await db.Subtasks
+            var subtasks = await db.Subtasks
                 .AccessibleBy(_user.Id)
-                .Where(x => x.CardId == _card.Id)
+                .Where(x => x.CardId == cardId)
                 .Include(x => x.Assignees)
                 .OrderBy(x => x.Index)
                 .ToListAsync();
 
+            // Another card's, if the dialog closed or opened another card meanwhile.
+            if (session != _session)
+                return;
+
+            _subtasks = subtasks;
             await InvokeAsync(StateHasChanged);
 
             if (scrollPos.HasValue)
@@ -1058,10 +1084,14 @@
         }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "Failed to load subtasks for card {CardId}", cardId);
+
+            if (session != _session)
+                return;
+
             _subtasks = null;
             await InvokeAsync(StateHasChanged);
             MainLayout.RunNotification(new Notification("Failed to load subtasks.", NotificationType.Fail));
-            _logger.LogError(ex, "Failed to load subtasks for card {CardId}", _card.Id);
         }
     }
 
