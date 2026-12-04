@@ -60,4 +60,8 @@ public abstract class BrowserTest
         TestBoard.CreateAsync(Context.APIRequest, BaseUrl, columns, cards);
 
     protected Task<BoardPage> OpenAsync(TestBoard board) => BoardPage.OpenAsync(Context, BaseUrl, board);
+
+    /// <summary>Opens the board through a connection that delays everything.</summary>
+    protected Task<BoardPage> OpenAsync(TestBoard board, SlowConnection connection) =>
+        BoardPage.OpenAsync(Context, $"http://127.0.0.1:{connection.Port}", board);
 }
