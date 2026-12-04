@@ -532,6 +532,16 @@
     /// </summary>
     private bool _uploadingFiles;
 
+    private bool _isOpen;
+
+    /// <summary>
+    /// Count the loads of the card and of its subtasks, and change whenever the dialog opens or closes. A load is shown
+    /// only if no other one started meanwhile and the dialog still shows that card, so a slow one can't replace newer
+    /// data or another card's.
+    /// </summary>
+    private int _cardLoads;
+    private int _subtaskLoads;
+
     private int _tab = 0;
     private string _identifier = string.Empty;
     private string _commentText = string.Empty;
@@ -543,7 +553,11 @@
     public async Task Open(int cardId, List<User> members, List<Column> columns)
     {
         using var db = _dbContextFactory.CreateDbContext();
-        _card = await GetNoTrackingCard(db, cardId);
+        var card = await GetNoTrackingCard(db, cardId);
+        // Drops what started loading before, which would be the card shown before.
+        _cardLoads++;
+        _subtaskLoads++;
+        _card = card;
 
         // Only a card the user can open (GetNoTrackingCard) and that is on the board the caller shows, which is what
         // its columns are: a card id from the URL must not open another board's card inside this board.
@@ -564,6 +578,7 @@
 
     protected override void OnOpen()
     {
+        _isOpen = true;
         _pasteObjRef = DotNetObjectReference.Create(this);
         // The upload endpoint rejects requests without the antiforgery token, which the paste handler sends as a header.
         _ = _js.InvokeVoidAsync(
@@ -599,6 +614,9 @@
 
     public async Task OnClose()
     {
+        _isOpen = false;
+        _cardLoads++;
+        _subtaskLoads++;
         await _js.InvokeVoidAsync("detachCardPasteHandler");
 
         Dispose();
@@ -802,12 +820,55 @@
         if (_card is null)
             return;
 
+        await ReloadCardAsync();
+        await OnSubmit.InvokeAsync();
+    }
+
+    /// <summary>
+    /// Shows the open card as it is now, after another page or the API changed something on its board. Unlike
+    /// <see cref="UpdateCard"/>, it doesn't tell the board, which already knows. Closes the dialog if the card is gone
+    /// or out of reach by then.
+    /// </summary>
+    public async Task RefreshAsync()
+    {
+        if (!_isOpen || _card is null)
+            return;
+
+        // Closed, or another card opened, while it loaded.
+        if (!await ReloadCardAsync())
+            return;
+
+        if (_card is null)
+        {
+            MainLayout.RunNotification(new Notification("This card was deleted or you no longer have access to it.", NotificationType.Fail));
+
+            if (Modal is not null)
+                await Modal.Close();
+
+            return;
+        }
+
+        // Another page of the same user may have started or stopped their timer.
+        UpdateTimer();
+    }
+
+    /// <summary>
+    /// Loads the open card again. Returns false, changing nothing, if another load started or the dialog closed or opened
+    /// another card meanwhile.
+    /// </summary>
+    private async Task<bool> ReloadCardAsync()
+    {
+        var load = ++_cardLoads;
         using var db = _dbContextFactory.CreateDbContext();
-        _card = await GetNoTrackingCard(db, _card.Id);
+        var card = await GetNoTrackingCard(db, _card!.Id);
+
+        if (load != _cardLoads)
+            return false;
+
+        _card = card;
         await LoadSubtasksAsync();
         StateHasChanged();
-
-        await OnSubmit.InvokeAsync();
+        return true;
     }
 
     /// <summary>
@@ -918,6 +979,9 @@
         if (_card is null)
             return;
 
+        // The dialog may close meanwhile, e.g. when the card is deleted on another page.
+        var cardId = _card.Id;
+
         foreach (var file in files)
         {
             // A file over the limit isn't read at all.
@@ -931,7 +995,7 @@
             {
                 await using var content = file.OpenReadStream(Constants.Limits.MAX_FILE_SIZE);
                 // Checks access before anything is written to disk.
-                var result = await _attachmentService.AddAsync(_card.Id, _user.Id, new AttachmentService.Upload(content, file.Name, file.Size));
+                var result = await _attachmentService.AddAsync(cardId, _user.Id, new AttachmentService.Upload(content, file.Name, file.Size));
 
                 // The card was deleted meanwhile, or the user lost access: say so once and stop.
                 if (result.Status == OperationStatus.NotFound)
@@ -945,7 +1009,7 @@
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to upload {FileName} to card {CardId}", file.Name, _card.Id);
+                _logger.LogError(ex, "Failed to upload {FileName} to card {CardId}", file.Name, cardId);
                 MainLayout.RunNotification(new Notification($"File upload error while uploading {file.Name}.", NotificationType.Fail));
             }
         }
@@ -990,6 +1054,8 @@
         if (_card is null)
             return;
 
+        var load = ++_subtaskLoads;
+        var cardId = _card.Id;
         int? scrollPos = null;
 
         try
@@ -1003,13 +1069,18 @@
         try
         {
             using var db = _dbContextFactory.CreateDbContext();
-            _subtasks = await db.Subtasks
+            var subtasks = await db.Subtasks
                 .AccessibleBy(_user.Id)
-                .Where(x => x.CardId == _card.Id)
+                .Where(x => x.CardId == cardId)
                 .Include(x => x.Assignees)
                 .OrderBy(x => x.Index)
                 .ToListAsync();
 
+            // Older than another load, or another card's.
+            if (load != _subtaskLoads)
+                return;
+
+            _subtasks = subtasks;
             await InvokeAsync(StateHasChanged);
 
             if (scrollPos.HasValue)
@@ -1025,10 +1096,14 @@
         }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "Failed to load subtasks for card {CardId}", cardId);
+
+            if (load != _subtaskLoads)
+                return;
+
             _subtasks = null;
             await InvokeAsync(StateHasChanged);
             MainLayout.RunNotification(new Notification("Failed to load subtasks.", NotificationType.Fail));
-            _logger.LogError(ex, "Failed to load subtasks for card {CardId}", _card.Id);
         }
     }
 

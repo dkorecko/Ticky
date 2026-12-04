@@ -44,6 +44,10 @@ public sealed class TestBoard
 
     public Task RenameColumnAsync(int column, string name) => SendAsync("PATCH", $"/columns/{column}", new { name });
 
+    public Task AddSubtaskAsync(int card, string text) => SendAsync("POST", $"/cards/{card}/subtasks", new { text });
+
+    public Task DeleteCardAsync(int card) => SendAsync("DELETE", $"/cards/{card}");
+
     /// <summary>The ids of the cards as they're saved, by column and from top to bottom.</summary>
     public async Task<int[][]> SavedCardsAsync()
     {
@@ -63,6 +67,10 @@ public sealed class TestBoard
         var response = await _api.FetchAsync($"{_baseUrl}/api/v1{path}", new() { Method = method, DataObject = body });
         var text = await response.TextAsync();
         Assert.That(response.Ok, Is.True, $"{method} {path}: {response.Status} {text}");
+
+        // E.g. a deletion's 204.
+        if (text.Length == 0)
+            return default;
 
         using var document = JsonDocument.Parse(text);
         return document.RootElement.Clone();

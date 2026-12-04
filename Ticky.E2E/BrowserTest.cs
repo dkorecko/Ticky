@@ -1,0 +1,63 @@
+using NUnit.Framework.Interfaces;
+using Ticky.Base;
+
+namespace Ticky.E2E;
+
+/// <summary>Runs the app once for a test class, with a browser signed in as the admin.</summary>
+public abstract class BrowserTest
+{
+    private IPlaywright _playwright = null!;
+    private IBrowser _browser = null!;
+
+    protected TickyApp App { get; private set; } = null!;
+
+    protected IBrowserContext Context { get; private set; } = null!;
+
+    protected string BaseUrl { get; private set; } = null!;
+
+    [OneTimeSetUp]
+    public async Task StartAsync()
+    {
+        App = await TickyApp.StartAsync();
+        BaseUrl = $"http://127.0.0.1:{App.Port}";
+        _playwright = await Playwright.CreateAsync();
+        // The installed Chrome, so that no browser has to be downloaded.
+        _browser = await _playwright.Chromium.LaunchAsync(new() { Channel = "chrome" });
+        Context = await _browser.NewContextAsync(new() { ViewportSize = new() { Width = 1500, Height = 900 } });
+
+        var page = await Context.NewPageAsync();
+        await page.GotoAsync($"{BaseUrl}/auth/login");
+        await page.FillAsync("[name='Input.Email']", Constants.Defaults.ADMIN_EMAIL);
+        await page.FillAsync("[name='Input.Password']", Constants.Defaults.ADMIN_PASSWORD);
+        await page.ClickAsync("button[type=submit]");
+        await page.WaitForURLAsync(url => !url.Contains("/auth/"));
+        await page.CloseAsync();
+    }
+
+    [OneTimeTearDown]
+    public async Task StopAsync()
+    {
+        if (_browser is not null)
+            await _browser.CloseAsync();
+
+        _playwright?.Dispose();
+
+        if (App is not null)
+            await App.DisposeAsync();
+    }
+
+    [TearDown]
+    public async Task CleanUpAsync()
+    {
+        foreach (var page in Context.Pages.ToList())
+            await page.CloseAsync();
+
+        if (TestContext.CurrentContext.Result.Outcome.Status == TestStatus.Failed)
+            TestContext.Out.WriteLine(App.Output);
+    }
+
+    protected Task<TestBoard> CreateBoardAsync(int columns = 3, int cards = 4) =>
+        TestBoard.CreateAsync(Context.APIRequest, BaseUrl, columns, cards);
+
+    protected Task<BoardPage> OpenAsync(TestBoard board) => BoardPage.OpenAsync(Context, BaseUrl, board);
+}

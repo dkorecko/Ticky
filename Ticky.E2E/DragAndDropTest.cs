@@ -1,67 +1,13 @@
-using NUnit.Framework.Interfaces;
-using Ticky.Base;
-
 namespace Ticky.E2E;
 
 /// <summary>
 /// Dragging cards with a real mouse in a real browser: what the user does, Sortable moving elements around and the
 /// server rendering the same elements all overlap, which nothing but a browser shows.
 /// </summary>
-public class DragAndDropTest
+public class DragAndDropTest : BrowserTest
 {
-    private TickyApp _app = null!;
-    private IPlaywright _playwright = null!;
-    private IBrowser _browser = null!;
-    private IBrowserContext _context = null!;
-    private string _baseUrl = null!;
-
-    [OneTimeSetUp]
-    public async Task StartAsync()
-    {
-        _app = await TickyApp.StartAsync();
-        _baseUrl = $"http://127.0.0.1:{_app.Port}";
-        _playwright = await Playwright.CreateAsync();
-        // The installed Chrome, so that no browser has to be downloaded.
-        _browser = await _playwright.Chromium.LaunchAsync(new() { Channel = "chrome" });
-        _context = await _browser.NewContextAsync(new() { ViewportSize = new() { Width = 1500, Height = 900 } });
-
-        var page = await _context.NewPageAsync();
-        await page.GotoAsync($"{_baseUrl}/auth/login");
-        await page.FillAsync("[name='Input.Email']", Constants.Defaults.ADMIN_EMAIL);
-        await page.FillAsync("[name='Input.Password']", Constants.Defaults.ADMIN_PASSWORD);
-        await page.ClickAsync("button[type=submit]");
-        await page.WaitForURLAsync(url => !url.Contains("/auth/"));
-        await page.CloseAsync();
-    }
-
-    [OneTimeTearDown]
-    public async Task StopAsync()
-    {
-        if (_browser is not null)
-            await _browser.CloseAsync();
-
-        _playwright?.Dispose();
-
-        if (_app is not null)
-            await _app.DisposeAsync();
-    }
-
-    [TearDown]
-    public async Task CleanUpAsync()
-    {
-        foreach (var page in _context.Pages.ToList())
-            await page.CloseAsync();
-
-        if (TestContext.CurrentContext.Result.Outcome.Status == TestStatus.Failed)
-            TestContext.Out.WriteLine(_app.Output);
-    }
-
-    private Task<TestBoard> CreateBoardAsync() => TestBoard.CreateAsync(_context.APIRequest, _baseUrl, columns: 3, cards: 4);
-
-    private Task<BoardPage> OpenAsync(TestBoard board) => BoardPage.OpenAsync(_context, _baseUrl, board);
-
     private Task<BoardPage> OpenAsync(TestBoard board, SlowConnection connection) =>
-        BoardPage.OpenAsync(_context, $"http://127.0.0.1:{connection.Port}", board);
+        BoardPage.OpenAsync(Context, $"http://127.0.0.1:{connection.Port}", board);
 
     private static async Task AssertNothingWentWrongAsync(BoardPage page)
     {
@@ -74,7 +20,7 @@ public class DragAndDropTest
     public async Task Card_DraggedAgainRightAfterADrop_IsNotLost([Values(0, 25, 150)] int delay, [Values(0, 100, 300)] int gap)
     {
         var board = await CreateBoardAsync();
-        using var connection = new SlowConnection(_app.Port, TimeSpan.FromMilliseconds(delay));
+        using var connection = new SlowConnection(App.Port, TimeSpan.FromMilliseconds(delay));
         var page = await OpenAsync(board, connection);
         var card = (await page.CardsAsync(board.Columns[0]))[0];
 
@@ -97,7 +43,7 @@ public class DragAndDropTest
     public async Task Card_DraggedAgainWhileTheBoardRendersTheDrop_IsNotLost()
     {
         var board = await CreateBoardAsync();
-        using var connection = new SlowConnection(_app.Port, TimeSpan.FromMilliseconds(150));
+        using var connection = new SlowConnection(App.Port, TimeSpan.FromMilliseconds(150));
         var page = await OpenAsync(board, connection);
         var card = (await page.CardsAsync(board.Columns[0]))[0];
 
@@ -156,7 +102,7 @@ public class DragAndDropTest
     public async Task Card_AfterADrop_DoesNotFlicker()
     {
         var board = await CreateBoardAsync();
-        using var connection = new SlowConnection(_app.Port, TimeSpan.FromMilliseconds(150));
+        using var connection = new SlowConnection(App.Port, TimeSpan.FromMilliseconds(150));
         var page = await OpenAsync(board, connection);
         var card = (await page.CardsAsync(board.Columns[0]))[0];
 
@@ -213,7 +159,7 @@ public class DragAndDropTest
         var page = await OpenAsync(board);
         var card = (await page.CardsAsync(board.Columns[0]))[0];
 
-        await using (await _app.HoldBackCardChangesAsync())
+        await using (await App.HoldBackCardChangesAsync())
         {
             await page.DragAsync(card, board.Columns[1]);
             await page.WatchAsync(card);
