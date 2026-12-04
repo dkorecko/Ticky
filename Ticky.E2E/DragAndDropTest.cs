@@ -6,9 +6,6 @@ namespace Ticky.E2E;
 /// </summary>
 public class DragAndDropTest : BrowserTest
 {
-    private Task<BoardPage> OpenAsync(TestBoard board, SlowConnection connection) =>
-        BoardPage.OpenAsync(Context, $"http://127.0.0.1:{connection.Port}", board);
-
     private static async Task AssertNothingWentWrongAsync(BoardPage page)
     {
         Assert.That(await page.LostCardsAsync(), Is.Empty, "A card disappeared while it was being dragged.");

@@ -142,6 +142,13 @@ function triggerConfetti(x, y) {
     });
 }
 
+// Enter in a field marked data-enter-submits submits it (handled in .NET), so it mustn't also type a line break: that
+// arrives as a separate input event, after the form has already been cleared, and would put the text back.
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.isComposing && event.target.closest?.('[data-enter-submits]'))
+        event.preventDefault();
+});
+
 document.addEventListener('mouseup', (event) => {
     if (openDropdown) {
         if (openDropdown.contains(event.target))
