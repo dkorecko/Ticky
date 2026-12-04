@@ -511,7 +511,14 @@
 
     private async Task HandleRemoteUpdate()
     {
-        await InvokeAsync(LoadBoardAsync);
+        await InvokeAsync(async () =>
+        {
+            await LoadBoardAsync();
+
+            // The open card may be what changed: its subtasks, comments or anything else the board doesn't show.
+            if (!_isDisposed && _editCardModal is not null)
+                await _editCardModal.RefreshAsync();
+        });
     }
 
     protected override async Task HandleUpdate()

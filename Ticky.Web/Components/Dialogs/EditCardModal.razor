@@ -532,6 +532,7 @@
     /// </summary>
     private bool _uploadingFiles;
 
+    private bool _isOpen;
     private int _tab = 0;
     private string _identifier = string.Empty;
     private string _commentText = string.Empty;
@@ -564,6 +565,7 @@
 
     protected override void OnOpen()
     {
+        _isOpen = true;
         _pasteObjRef = DotNetObjectReference.Create(this);
         // The upload endpoint rejects requests without the antiforgery token, which the paste handler sends as a header.
         _ = _js.InvokeVoidAsync(
@@ -599,6 +601,7 @@
 
     public async Task OnClose()
     {
+        _isOpen = false;
         await _js.InvokeVoidAsync("detachCardPasteHandler");
 
         Dispose();
@@ -802,12 +805,42 @@
         if (_card is null)
             return;
 
+        await ReloadCardAsync();
+        await OnSubmit.InvokeAsync();
+    }
+
+    /// <summary>
+    /// Shows the open card as it is now, after another page or the API changed something on its board. Unlike
+    /// <see cref="UpdateCard"/>, it doesn't tell the board, which already knows. Closes the dialog if the card is gone
+    /// or out of reach by then.
+    /// </summary>
+    public async Task RefreshAsync()
+    {
+        if (!_isOpen || _card is null)
+            return;
+
+        await ReloadCardAsync();
+
+        if (_card is null)
+        {
+            MainLayout.RunNotification(new Notification("This card was deleted or you no longer have access to it.", NotificationType.Fail));
+
+            if (Modal is not null)
+                await Modal.Close();
+
+            return;
+        }
+
+        // Another page of the same user may have started or stopped their timer.
+        UpdateTimer();
+    }
+
+    private async Task ReloadCardAsync()
+    {
         using var db = _dbContextFactory.CreateDbContext();
-        _card = await GetNoTrackingCard(db, _card.Id);
+        _card = await GetNoTrackingCard(db, _card!.Id);
         await LoadSubtasksAsync();
         StateHasChanged();
-
-        await OnSubmit.InvokeAsync();
     }
 
     /// <summary>
