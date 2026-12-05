@@ -1,41 +1,12 @@
+@inherits DialogBase
 @implements IDisposable
+
+@* A dialog component built on Devity's DialogBase: Open/OpenAsync show its DevityDialog (@ref="Dialog") and focus
+   FocusElement. *@
 
 @code {
     [CascadingParameter(Name = Constants.CascadingParameters.MainLayout)]
     protected MainLayout MainLayout { get; set; } = default!;
-
-    protected object? FocusElement { get; set; }
-
-    protected Modal? Modal;
-
-    public virtual async void Open() => await ShowAsync();
-
-    /// <summary>Shows the modal and focuses <see cref="FocusElement"/>. Unlike <see cref="Open"/>, it can be awaited.</summary>
-    protected async Task ShowAsync()
-    {
-        if (Modal is null)
-            return;
-
-        OnOpen();
-        await Modal.Show();
-
-        ElementReference? element = null;
-
-        if (FocusElement is InputText inputText)
-            element = inputText.Element.GetValueOrDefault();
-        else if (FocusElement is InputTextArea inputTextArea)
-            element = inputTextArea.Element.GetValueOrDefault();
-        else if (FocusElement is ElementReference elementReference)
-            element = elementReference;
-
-        if(element.HasValue)
-            await element.Value.FocusAsync();
-    }
-
-    protected virtual void OnOpen()
-    {
-
-    }
 
     /// <summary>
     /// Whether a change the dialog made through a service went through. If it didn't, tells the user why. When it was
@@ -43,7 +14,7 @@
     /// the form can fix that; an invalid value keeps it open to correct.
     /// </summary>
     protected Task<bool> SucceededAsync(IOperationResult result) =>
-        MainLayout.ReportOrCloseAsync(result, () => Modal?.Close() ?? Task.CompletedTask);
+        MainLayout.ReportOrCloseAsync(result, () => Dialog?.Close() ?? Task.CompletedTask);
 
     public virtual void Dispose()
     {

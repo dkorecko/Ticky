@@ -1,10 +1,12 @@
-﻿@inherits AbstractModal
+@inherits AbstractModal
+@inject IDbContextFactory<DataContext> _dbContextFactory
 @inject ColumnService _columnService
 
-<Modal @ref="Modal" Title="New column" OnSubmitAttempted="OnSubmitAttempted">
+@* Adds a column to a board, or edits one. *@
+<DevityDialog @ref="Dialog" Title="@(_isNew ? "New column" : "Edit column")" OnSubmitAttempted="OnSubmitAttempted" SubmitOnEnter>
     <EditForm class="form" EditContext="_editContext">
         <DataAnnotationsValidator />
-        
+
         <div class="form-group">
             <Name For="() => _column.Name" />
             <InputText class="input-field" placeholder="e.g. In progress" @bind-Value="_column.Name" @ref="FocusElement" />
@@ -44,61 +46,77 @@
             <ValidationMessage For="() => _column.NewCardPlacement" />
         </div>
     </EditForm>
-</Modal>
+</DevityDialog>
 
 @code {
     [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
     private User _user { get; set; } = default!;
 
+    /// <summary>Runs after a save, with whether the column was added or edited.</summary>
     [Parameter]
-    public EventCallback OnSubmit { get; set; }
+    public EventCallback<OperationType> OnSubmit { get; set; }
 
-    public int _boardId { get; set; }
-
-    private Column _column = new()
-    {
-        Name = string.Empty,
-        BoardId = 0,
-        Index = 0
-    };
+    private Column _column = Blank(0);
 
     private EditContext? _editContext;
 
-    public void Open(int boardId)
+    /// <summary>A column that isn't saved yet has no id.</summary>
+    private bool _isNew => _column.Id == 0;
+
+    public void OpenNew(int boardId) => Show(Blank(boardId));
+
+    public async Task OpenEdit(int columnId)
     {
-        _boardId = boardId;
+        using var db = _dbContextFactory.CreateDbContext();
+        var column = await db.Columns.AsNoTracking().FirstOrDefaultAsync(x => x.Id == columnId);
 
-        _column = new()
-            {
-                Name = string.Empty,
-                BoardId = boardId,
-                Index = 0
-            };
-        _editContext = new EditContext(_column);
+        if (column is not null)
+            Show(column);
+    }
 
-        base.Open();
+    private static Column Blank(int boardId) => new()
+    {
+        Name = string.Empty,
+        BoardId = boardId,
+        Index = 0
+    };
+
+    private void Show(Column column)
+    {
+        _column = column;
+        _editContext = new EditContext(column);
+
+        Open();
     }
 
     private async Task OnSubmitAttempted()
     {
-        if (Modal is null || _editContext is null || _column is null)
+        if (Dialog is null || _editContext is null || !_editContext.Validate())
             return;
 
-        if (!_editContext.Validate())
-            return;
+        var operation = _isNew ? OperationType.Added : OperationType.Edited;
 
-        var result = await _columnService.CreateAsync(_boardId, _user.Id, new(_column.Name)
-        {
-            Finished = _column.Finished,
-            NotReady = _column.NotReady,
-            MaxCards = _column.MaxCards,
-            NewCardPlacement = _column.NewCardPlacement,
-        });
+        var result = _isNew
+            ? await _columnService.CreateAsync(_column.BoardId, _user.Id, new(_column.Name)
+            {
+                Finished = _column.Finished,
+                NotReady = _column.NotReady,
+                MaxCards = _column.MaxCards,
+                NewCardPlacement = _column.NewCardPlacement,
+            })
+            : await _columnService.UpdateAsync(_column.Id, _user.Id, new()
+            {
+                Name = _column.Name,
+                Finished = _column.Finished,
+                NotReady = _column.NotReady,
+                MaxCards = _column.MaxCards,
+                NewCardPlacement = _column.NewCardPlacement,
+            });
 
         if (!await SucceededAsync(result))
             return;
 
-        await Modal.Close();
-        await OnSubmit.InvokeAsync();
+        await Dialog.Close();
+        await OnSubmit.InvokeAsync(operation);
     }
 }

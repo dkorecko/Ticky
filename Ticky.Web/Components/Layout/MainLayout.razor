@@ -41,6 +41,10 @@
 
     private InformationModal? _informationModal;
 
+    // Set once the user is loaded; the notice is checked after the next render, so only on an interactive page, not
+    // again for prerendering, which would show it twice (and can't run its scripts).
+    private bool _informationPending;
+
     protected override async Task OnParametersSetAsync()
     {
         if (AuthenticationStateTask != null)
@@ -63,11 +67,8 @@
                         _navigationManager.NavigateTo(credentialsSettings);
                     }
 
+                    _informationPending = true;
                     StateHasChanged();
-
-                    if(_informationModal is not null)
-                        await _informationModal.OpenIfNeeded();
-
                     return;
                 }
 
@@ -79,6 +80,15 @@
         var returnUrl = "/" + currentRelative;
         var loginWithReturn = $"{Constants.Mappings.LOGIN_PATH}?returnUrl={Uri.EscapeDataString(returnUrl)}";
         _navigationManager.NavigateTo(loginWithReturn, true);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_informationPending || _informationModal is null)
+            return;
+
+        _informationPending = false;
+        await _informationModal.OpenIfNeeded();
     }
 
     public void RunNotification(Notification notification)

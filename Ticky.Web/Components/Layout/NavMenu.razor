@@ -17,7 +17,7 @@
                 <img height="25" width="37" src="/assets/ticky-light.svg" alt="Ticky app logo" class="block dark:hidden" />
                 <img height="25" width="37" src="/assets/ticky-dark.svg" alt="Ticky app logo" class="hidden dark:block" />
             </NavLink>
-            <input @ref="_triggerElement" class="input-field w-full" type="search" placeholder="Search for tasks ..." @oninput="UpdateSearchTerm" @onclick='() => OpenSearchResults(false)' @onclick:stopPropagation=true/>
+            <input @ref="_triggerElement" class="input-field w-full" type="search" placeholder="Search for tasks ..." @oninput="UpdateSearchTerm" @onclick="OpenSearchResults" @onclick:stopPropagation=true/>
         </div>
         <div @ref="_dropdownElement" class="dropdown absolute top-4 left-0 hidden">
             <div class="dropdown-box !w-full">
@@ -66,8 +66,8 @@
                     </span>
                 </NavLink>
             }
-            <div class="relative">
-                <button @onclick=ToggleMenu class="nav-link !pl-1.5 !pr-2">
+            <div class="relative" @onkeydown="e => OnMenuKey(e, _menuButton)">
+                <button @ref="_menuButton" @onclick="() => ToggleMenu(_menuButton)" class="nav-link !pl-1.5 !pr-2">
                     <div class="flex flex-row items-center gap-2">
                         <div class="h-7 w-7 rounded-full bg-secondary bg-cover dark:bg-secondaryDark" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@_user?.ProfilePictureFileName');"></div>
                         <span class="text-sm font-normal whitespace-nowrap">@_user?.DisplayName</span>
@@ -141,44 +141,20 @@
 
     <!-- Mobile version -->
     <div class="text-nav-link flex w-full flex-row items-center justify-between space-x-4 lg:hidden">
-        <SearchModal @ref="_searchModal"/>
-
         <NavLink href="/">
             <img height="25" width="37" src="/assets/ticky-light.svg" alt="Ticky app logo" class="block dark:hidden" />
             <img height="25" width="37" src="/assets/ticky-dark.svg" alt="Ticky app logo" class="hidden dark:block" />
         </NavLink>
 
-        <input @ref="_triggerElementMobile" class="input-field w-full" type="search" placeholder="Search for tasks ..." @oninput="UpdateSearchTerm" @onclick='() => OpenSearchResults(true)' @onclick:stopPropagation=true />
-        <div @ref="_dropdownElementMobile" class="dropdown absolute top-4 left-0 hidden w-full">
-            <div class="dropdown-box !w-full">
-                @if (_isLoading)
-                {
-                    <SearchResultsSkeleton />
-                }
-                else if (_resultCards.Count == 0)
-                {
-                    <div class="px-3 py-2 text-xs">
-                        No results have been found.
-                    </div>
-                }
-                else
-                {
-                    foreach (var result in _resultCards)
-                    {
-                        <button type="button" class="flex w-full cursor-pointer flex-col justify-between px-3 py-2 text-left text-xs hover:bg-dropdown-option focus-visible:bg-dropdown-option" @onclick='() => GoToCard(result.Column.BoardId, result.Id)'>
-                            <span class="flex w-full flex-row justify-between gap-3">
-                                <span class="whitespace-nowrap">@result.Column.Board.Code-@result.Number</span>
-                                <span class="truncate whitespace-nowrap">@result.Name</span>
-                            </span>
-                            <span class="text-2xs font-light break-words">Project @result.Column.Board.Project.Name — @result.Column.Board.Name</span>
-                        </button>
-                    }
-                }
-            </div>
-        </div>
+        @* On narrow screens search opens in a dialog: its results get the room and the tap targets a dropdown under this
+           bar doesn't have. Looks like the desktop's search field, so it reads as one. *@
+        <button type="button" class="input-field flex min-w-0 flex-row items-center gap-2 text-left !text-subtext dark:!text-subtextDark" @onclick="() => _searchModal?.Open()">
+            <span class="material-symbols-rounded !text-lg" aria-hidden="true">search</span>
+            <span class="truncate">Search for tasks ...</span>
+        </button>
 
-        <div class="relative shrink-0">
-            <button @onclick=ToggleMenu class="nav-link !pl-1.5 !pr-2">
+        <div class="relative shrink-0" @onkeydown="e => OnMenuKey(e, _menuButtonMobile)">
+            <button @ref="_menuButtonMobile" @onclick="() => ToggleMenu(_menuButtonMobile)" class="nav-link !pl-1.5 !pr-2">
                 <div class="flex flex-row items-center gap-2">
                     <div class="h-7 w-7 shrink-0 rounded-full bg-secondary bg-cover dark:bg-secondaryDark" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@_user?.ProfilePictureFileName');"></div>
                     <span class="hidden text-sm font-normal whitespace-nowrap sm:block">@_user?.DisplayName</span>
@@ -270,6 +246,8 @@
         </div>
     </div>
 </nav>
+@* Outside the nav, which is a stacking context of its own (z-10): inside it, popups on the page would cover the dialog. *@
+<SearchModal @ref="_searchModal"/>
 
 @code {
     [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
@@ -283,11 +261,11 @@
 
     private ElementReference? _triggerElement;
     private ElementReference? _dropdownElement;
-    private ElementReference? _triggerElementMobile;
-    private ElementReference? _dropdownElementMobile;
     private SearchModal? _searchModal;
 
     private bool _dropdownMenu = false;
+    private ElementReference _menuButton;
+    private ElementReference _menuButtonMobile;
 
     protected override void OnInitialized()
     {
@@ -333,10 +311,9 @@
         await _js.InvokeVoidAsync("closeDropdowns");
     }
 
-    private async Task OpenSearchResults(bool mobile)
+    private async Task OpenSearchResults()
     {
-        // The desktop and mobile layouts each render their own input + results dropdown; anchor to the one that was clicked.
-        await _js.InvokeVoidAsync("openDropDownOnElementPosition", mobile ? _dropdownElementMobile : _dropdownElement, mobile ? _triggerElementMobile : _triggerElement, true);
+        await _js.InvokeVoidAsync("openDropDownOnElementPosition", _dropdownElement, _triggerElement, true);
     }
 
     private async void Filter(Object? obj = null, ElapsedEventArgs? e = null)
@@ -352,9 +329,23 @@
         _timer?.Dispose();
     }
 
-    private void ToggleMenu()
+    private async Task ToggleMenu(ElementReference button)
     {
         _dropdownMenu = !_dropdownMenu;
+
+        // Escape only reaches the menu from inside it, and some browsers (Safari) don't focus a button when it's clicked.
+        if (_dropdownMenu)
+            await button.FocusAsync();
+    }
+
+    /// <summary>Escape closes the profile menu and puts focus back on its button, which it would lose on a menu link.</summary>
+    private async Task OnMenuKey(KeyboardEventArgs e, ElementReference button)
+    {
+        if (e.Key != "Escape" || !_dropdownMenu)
+            return;
+
+        _dropdownMenu = false;
+        await button.FocusAsync();
     }
 
     private void CloseMenu()

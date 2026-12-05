@@ -1,0 +1,115 @@
+@inherits AbstractModal
+@inject IDbContextFactory<DataContext> _dbContextFactory
+@inject BoardService _boardService
+
+@* Adds a board to a project, or edits one. *@
+<DevityDialog @ref="Dialog" Title="@(_isNew ? "New board" : "Edit board")" OnSubmitAttempted="OnSubmitAttempted" SubmitOnEnter>
+    <EditForm class="form" EditContext="_editContext">
+        <DataAnnotationsValidator />
+
+        <div class="form-group">
+            <Name For="() => _board.Name" />
+            <InputText class="input-field" placeholder="Board name" @bind-Value="_board.Name" @ref="FocusElement" />
+            <ValidationMessage For="() => _board.Name" />
+        </div>
+
+        <div class="form-group">
+            <Name For="() => _board.Description" />
+            <InputText class="input-field" @bind-Value="_board.Description" placeholder="What is this board for?" />
+            <ValidationMessage For="() => _board.Description" />
+        </div>
+
+        <div class="form-group">
+            <Name For="() => _board.Code" />
+            <InputText class="input-field" @bind-Value="_board.Code" placeholder="e.g. TCK" />
+            <ValidationMessage For="() => _board.Code" />
+        </div>
+
+        @if (_isNew && ImportModal is not null)
+        {
+            <span class="subtext mx-auto w-min">or</span>
+
+            @* Not a submit button: as the form's only one, Enter in any field would press it. *@
+            <button type="button" class="btn btn-purple" @onclick="GoToImport">Import existing board</button>
+        }
+    </EditForm>
+</DevityDialog>
+
+@code {
+    [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
+    private User _user { get; set; } = default!;
+
+    /// <summary>Runs after a save, with whether the board was added or edited.</summary>
+    [Parameter]
+    public EventCallback<OperationType> OnSubmit { get; set; }
+
+    /// <summary>Offered on a new board, to import one instead.</summary>
+    [Parameter]
+    public ImportModal? ImportModal { get; set; }
+
+    private Board _board = Blank(0);
+
+    private EditContext? _editContext;
+
+    /// <summary>A board that isn't saved yet has no id.</summary>
+    private bool _isNew => _board.Id == 0;
+
+    public void OpenNew(int projectId) => Show(Blank(projectId));
+
+    public async Task OpenEdit(int boardId)
+    {
+        using var db = _dbContextFactory.CreateDbContext();
+        var board = await db.Boards.AsNoTracking().FirstOrDefaultAsync(x => x.Id == boardId);
+
+        if (board is not null)
+            Show(board);
+    }
+
+    private static Board Blank(int projectId) => new()
+    {
+        Name = string.Empty,
+        Code = string.Empty,
+        Description = string.Empty,
+        ProjectId = projectId
+    };
+
+    private void Show(Board board)
+    {
+        _board = board;
+        _editContext = new EditContext(board);
+
+        Open();
+    }
+
+    private async Task OnSubmitAttempted()
+    {
+        if (Dialog is null || _editContext is null || !_editContext.Validate())
+            return;
+
+        var operation = _isNew ? OperationType.Added : OperationType.Edited;
+
+        var result = _isNew
+            ? await _boardService.CreateAsync(_board.ProjectId, _user.Id, new(_board.Name, _board.Description, _board.Code))
+            : await _boardService.UpdateAsync(_board.Id, _user.Id, new()
+            {
+                Name = _board.Name,
+                Description = _board.Description,
+                Code = _board.Code,
+            });
+
+        if (!await SucceededAsync(result))
+            return;
+
+        await Dialog.Close();
+        await OnSubmit.InvokeAsync(operation);
+    }
+
+    private async Task GoToImport()
+    {
+        if (Dialog is null || ImportModal is null)
+            return;
+
+        await Dialog.Close();
+        ImportModal.Open(_board.ProjectId);
+    }
+}

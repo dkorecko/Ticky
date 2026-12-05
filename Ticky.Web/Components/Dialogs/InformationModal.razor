@@ -2,9 +2,9 @@
 @inject IDbContextFactory<DataContext> _dbContextFactory
 @inject InformationService _informationService
 
-<Modal @ref="Modal" Title=@_title SubmitButtonText="Acknowledge" CancelButtonText="Later" OnSubmitAttempted="OnAcknowledged" OnCancel="OnSnooze">
+<DevityDialog @ref="Dialog" Title=@_title SubmitButtonText="Acknowledge" CancelButtonText="Later" OnSubmitAttempted="OnAcknowledged" OnCancel="OnSnooze">
     @((MarkupString)_message)
-</Modal>
+</DevityDialog>
 
 @code {
     [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
@@ -16,7 +16,7 @@
 
     public async Task OpenIfNeeded()
     {
-        if (Modal is null)
+        if (Dialog is null)
             return;
 
         var unseenInformation = _informationService.Information;
@@ -33,18 +33,18 @@
         _message = targetInformation.Message;
         _infoId = targetInformation.Id;
 
-        await Modal.Show();
+        await OpenAsync();
     }
 
     public async Task OnAcknowledged()
     {
         ArgumentNullException.ThrowIfNull(_infoId);
-        ArgumentNullException.ThrowIfNull(Modal);
+        ArgumentNullException.ThrowIfNull(Dialog);
 
         using var db = _dbContextFactory.CreateDbContext();
 
         await db.Users.Where(x => x.Id == _user.Id).ExecuteUpdateAsync(x => x.SetProperty(u => u.LastViewedInformation, _infoId));
-        await Modal.Close();
+        await Dialog.Close();
     }
 
     public async Task OnSnooze()

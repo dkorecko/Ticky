@@ -1,6 +1,6 @@
 @typeparam T where T : class, IDbEntry, IDeletable
 
-<Modal @ref=_dialog OnSubmitAttempted="HandleSubmit" RedSubmit=true SubmitButtonText="Delete" Title=@($"Delete {_entityName} {_obj?.Name}")>
+<DevityDialog @ref=_dialog OnSubmitAttempted="HandleSubmit" DangerSubmit=true SubmitButtonText="Delete" Title=@($"Delete {_entityName} {_obj?.Name}")>
     @if(_obj is null)
     {
         <Spinner/>
@@ -11,7 +11,7 @@
             <b>This action is irreversible.</b>
         </p>
     }
-</Modal>
+</DevityDialog>
 
 @code {
     [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
@@ -32,7 +32,7 @@
 
     private string _entityName = typeof(T).Name.ToFriendlyName().ToLower();
     private T? _obj;
-    private Modal? _dialog;
+    private DevityDialog? _dialog;
 
     public async Task OpenDialog(T obj)
     {

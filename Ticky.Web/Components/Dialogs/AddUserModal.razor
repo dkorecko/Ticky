@@ -1,7 +1,7 @@
 @inherits AbstractModal
 @inject UserAccountService _userAccountService
 
-<Modal @ref=Modal Title="Add user" SubmitButtonText="Create" OnSubmitAttempted="AddUser">
+<DevityDialog @ref="Dialog" Title="Add user" SubmitButtonText="Create" OnSubmitAttempted="AddUser" SubmitOnEnter>
     @if (_editContext is not null)
     {
         <EditForm class="form" EditContext="_editContext">
@@ -38,7 +38,7 @@
             }
         </EditForm>
     }
-</Modal>
+</DevityDialog>
 
 @code {
     [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
@@ -89,7 +89,7 @@
             }
 
             await OnSubmit.InvokeAsync();
-            await Modal!.Close();
+            await Dialog!.Close();
         }
         finally
         {

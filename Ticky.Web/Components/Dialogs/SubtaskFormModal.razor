@@ -1,0 +1,93 @@
+@inject CardService _cardService
+
+@* Adds subtasks to a card, staying open for the next one, or edits one. *@
+<ActionModal @ref=_modalRef Title="@(_subtask is null ? "Add subtask" : "Edit subtask")">
+    @if (_subtaskModel is null)
+    {
+        <Spinner />
+    }
+    else
+    {
+        <EditForm class="form p-2" Model="_subtaskModel" OnValidSubmit="Save">
+            <DataAnnotationsValidator />
+
+            <div class="form-group">
+                <Name For="() => _subtaskModel.Text" />
+                <InputText class="form-control" @bind-Value="_subtaskModel.Text" placeholder="What needs to be done?" />
+                <ValidationMessage For="() => _subtaskModel.Text" />
+            </div>
+
+            <button type="submit" class="btn btn-yellow">@(_subtask is null ? "Add" : "Save")</button>
+        </EditForm>
+    }
+</ActionModal>
+
+@code {
+    [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
+    private User _user { get; set; } = default!;
+
+    [CascadingParameter(Name = Constants.CascadingParameters.MainLayout)]
+    private MainLayout _mainLayout { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback UpdateCard { get; set; }
+
+    private ActionModal? _modalRef;
+
+    private int _cardId;
+
+    /// <summary>The subtask being edited, or null while adding new ones.</summary>
+    private Subtask? _subtask;
+
+    private SubtaskModel? _subtaskModel;
+
+    public void OpenNew(ElementReference? triggerElement, Card card)
+    {
+        Show(card.Id, null, new());
+        _modalRef?.Open(triggerElement);
+    }
+
+    public void OpenEdit(string triggerElementId, Subtask subtask)
+    {
+        Show(subtask.CardId, subtask, new() { Text = subtask.Text });
+        _modalRef?.Open(triggerElementId);
+    }
+
+    private void Show(int cardId, Subtask? subtask, SubtaskModel model)
+    {
+        _cardId = cardId;
+        _subtask = subtask;
+        _subtaskModel = model;
+        StateHasChanged();
+    }
+
+    private async Task Save()
+    {
+        if (_subtaskModel is null || _modalRef is null)
+            return;
+
+        var adding = _subtask is null;
+
+        // The cast matters: otherwise the edit's plain result is converted to OperationResult<Subtask>, which throws
+        // for a success, since that has no subtask to carry.
+        var result = _subtask is null
+            ? (IOperationResult)await _cardService.AddSubtaskAsync(_cardId, _user.Id, _subtaskModel.Text)
+            : await _cardService.EditSubtaskAsync(_cardId, _user.Id, _subtask.Id, _subtaskModel.Text);
+
+        if (!await _mainLayout.ReportOrCloseAsync(result, () => _modalRef?.CloseAsync() ?? Task.CompletedTask))
+            return;
+
+        // After adding, the text is cleared at once and the modal stays open for the next subtask. Clearing it in the same
+        // model keeps the form and its field, and so the focus: a new model would rebuild the form after the old field had
+        // been focused, leaving focus nowhere.
+        if (adding)
+            _subtaskModel.Text = string.Empty;
+
+        await UpdateCard.InvokeAsync();
+
+        if (adding)
+            await _modalRef.TrapFocus();
+        else
+            await _modalRef.CloseAsync();
+    }
+}

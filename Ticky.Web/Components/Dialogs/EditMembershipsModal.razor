@@ -4,7 +4,7 @@
 
 @* The members of a board or of a project, for its admins to add, promote and remove. A board's dialog also lists the
    project's members, who can open the board too. *@
-<Modal @ref="Modal" Title=@($"Edit memberships for {(_boardId is null ? "project" : "board")} {_board?.Name ?? _project?.Name}") DisableButtons="true" EnableTitle="true">
+<DevityDialog @ref="Dialog" ShowFooter="false" Title=@($"Edit memberships for {(_boardId is null ? "project" : "board")} {_board?.Name ?? _project?.Name}")>
     @if (_project is null || (_boardId is not null && _board is null))
     {
         <Spinner/>
@@ -72,7 +72,7 @@
             }
         </div>
     }
-</Modal>
+</DevityDialog>
 
 @code {
     [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
@@ -106,7 +106,7 @@
             return;
 
         StateHasChanged();
-        await ShowAsync();
+        await OpenAsync();
     }
 
     /// <summary>
@@ -156,8 +156,8 @@
 
         if (result.Status == OperationStatus.Forbidden || !await LoadAsync())
         {
-            if (Modal is not null)
-                await Modal.Close();
+            if (Dialog is not null)
+                await Dialog.Close();
 
             return;
         }

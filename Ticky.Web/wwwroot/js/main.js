@@ -4,6 +4,7 @@ const SHEET_MAX_SCREEN_WIDTH = 640;
 // Space a sheet leaves above itself, so the page behind stays in sight.
 const SHEET_TOP_GAP = 48;
 
+// Resolves once the dropdown is on screen (true), or when it was closed again before that (false).
 function positionDropdown(dropdownElement, left, top, width = null) {
     const cssPositioned = dropdownElement.dataset.cssPositioned === 'true';
     const sheet = dropdownElement.dataset.sheet === 'true' && document.documentElement.clientWidth < SHEET_MAX_SCREEN_WIDTH;
@@ -27,11 +28,13 @@ function positionDropdown(dropdownElement, left, top, width = null) {
         dropdownElement.style.maxHeight = '';
     }
 
-    requestAnimationFrame(() => {
+    return new Promise(resolve => requestAnimationFrame(() => {
         requestAnimationFrame(() => {
             // Closed again before these frames ran (e.g. a quick tap outside): leave it closed.
-            if (openDropdown !== dropdownElement)
+            if (openDropdown !== dropdownElement) {
+                resolve(false);
                 return;
+            }
 
             if (sheet) {
                 placeSheet(dropdownElement);
@@ -80,8 +83,9 @@ function positionDropdown(dropdownElement, left, top, width = null) {
             dropdownElement.style.visibility = 'visible';
             void dropdownElement.offsetWidth;
             dropdownElement.classList.add('dropdown-animate-in');
+            resolve(true);
         });
-    });
+    }));
 }
 
 // Puts the sheet's bottom edge on the bottom of the visible screen, so it sits just above the on-screen keyboard.
@@ -169,6 +173,18 @@ document.addEventListener('mouseup', (event) => {
     }
 })
 
+// Escape closes the open menu or popup, whether or not anything in it has focus (most menus and pickers have nothing
+// focusable), and goes no further: a dialog under it stays open for the next Escape, which closeDropdowns gives focus
+// to. Listening in the capture phase on window runs this before Blazor's handlers, which are on the document.
+window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.isComposing || !openDropdown)
+        return
+
+    event.stopPropagation()
+    event.preventDefault()
+    closeDropdowns()
+}, true)
+
 function resetLastClosed() {
     lastClosedX = null
     lastClosedY = null
@@ -183,6 +199,7 @@ function closeDropdowns() {
     //console.log('closing dropdown')
 
     let targetDropdown = openDropdown
+    const trigger = lastOpenedFromTrigger
     stopFollowingViewportWithSheet()
     isPreviousDropdownClosingAnimComplete = false
     targetDropdown.classList.remove('dropdown-animate-in')
@@ -195,8 +212,20 @@ function closeDropdowns() {
 
     openDropdown = null
     lastOpenedFromTrigger = null
+
+    // Focus inside would drop to the page once the popup hides, e.g. when it closes after a save, and for a popup opened
+    // in a dialog it may be there already (picking an option or its X takes it out of the field). Give it back to what
+    // opened the popup or, if that can't take focus, to the dialog it is in, so the next Escape closes that.
+    const focused = document.activeElement
+    if (targetDropdown.contains(focused) || (focused === document.body && trigger?.closest('[role=dialog]'))) {
+        trigger?.focus({ preventScroll: true })
+
+        if (document.activeElement !== trigger)
+            trigger?.closest('[role=dialog]')?.focus({ preventScroll: true })
+    }
 }
 
+// Both resolve to whether the dropdown opened, once it is on screen: what goes in it (focus) can wait for that.
 function openDropDownOnElementId(dropdownElement, triggerElementId) {
     // The same id can exist twice (desktop + mobile layouts); anchor to the one that is actually visible.
     const candidates = Array.from(document.querySelectorAll('[id="' + CSS.escape(triggerElementId) + '"]'));
@@ -206,7 +235,7 @@ function openDropDownOnElementId(dropdownElement, triggerElementId) {
 
 function openDropDownOnElementPosition(dropdownElement, triggerElement, matchTriggerWidth = false) {
     if (!dropdownElement || !triggerElement)
-        return;
+        return Promise.resolve(false);
 
     //console.log('dropdownElement')
     //console.log(dropdownElement)
@@ -218,23 +247,24 @@ function openDropDownOnElementPosition(dropdownElement, triggerElement, matchTri
         closeDropdowns();
         resetLastClosed();
         //console.log('matches lastClickTarget')
-        return;
+        return Promise.resolve(false);
     }
 
     lastOpenedFromTrigger = triggerElement;
     //console.log('lastOpened ')
     //console.log(lastOpenedFromTrigger)
 
-    setTimeout(() => {
+    return new Promise(resolve => setTimeout(() => {
         const clientRect = triggerElement.getBoundingClientRect();
         if (matchTriggerWidth) {
             dropdownElement.style.width = clientRect.width + 'px';
             dropdownElement.style.minWidth = '0';
         }
-        positionDropdown(dropdownElement, clientRect.left, clientRect.top + clientRect.height);
+        const shown = positionDropdown(dropdownElement, clientRect.left, clientRect.top + clientRect.height);
         openDropdown = dropdownElement;
         isPreviousDropdownClosingAnimComplete = true;
-    }, isPreviousDropdownClosingAnimComplete ? 0 : 100)
+        shown.then(resolve);
+    }, isPreviousDropdownClosingAnimComplete ? 0 : 100))
 }
 
 function onDropdownTriggerClicked(clientX, clientY, dropdownElement) {

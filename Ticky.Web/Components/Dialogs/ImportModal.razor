@@ -3,7 +3,7 @@
 @inject ILogger<ImportModal> _logger
 @inject TrelloImportService _trelloImportService
 
-<Modal @ref="Modal" Title="Import board" OnSubmitAttempted="OnSubmitAttempted">
+<DevityDialog @ref="Dialog" Title="Import board" OnSubmitAttempted="OnSubmitAttempted" SubmitOnEnter>
     <EditForm class="form" EditContext="_editContext">
         <DataAnnotationsValidator />
 
@@ -32,8 +32,7 @@
         </div>
 
         <div class="form-group flex flex-col items-center">
-            @* Enter opens the file picker, so it mustn't reach the modal, which would submit the form. *@
-            <label for="file-upload" class="file-picker board-card-create" @onkeydown:stopPropagation="true">
+            <label for="file-upload" class="file-picker board-card-create">
                 <InputFile id="file-upload" OnChange="OnFileChanged" />
                 @if (_isLoading)
                 {
@@ -85,7 +84,7 @@
             }
         }
     </EditForm>
-</Modal>
+</DevityDialog>
 
 @code {
     [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
@@ -112,7 +111,7 @@
 
     private async Task OnSubmitAttempted()
     {
-        if (Modal is null || _editContext is null)
+        if (Dialog is null || _editContext is null)
             return;
 
         if (!_editContext.Validate())
@@ -125,7 +124,7 @@
         catch (UnauthorizedAccessException)
         {
             MainLayout.RunNotification(new("Only project admins can import boards into the project.", NotificationType.Fail));
-            await Modal.Close();
+            await Dialog.Close();
             return;
         }
         catch (Exception ex)
@@ -135,7 +134,7 @@
             return;
         }
 
-        await Modal.Close();
+        await Dialog.Close();
         await OnSubmit.InvokeAsync();
     }
 
