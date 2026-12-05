@@ -35,6 +35,12 @@
 	private ElementReference? _element;
 	private FocusTrap? _trap;
 	private bool _trapActive;
+
+	/// <summary>
+	/// Counts openings. A form that adds and edits is one modal, so a save that finishes late checks this is still the
+	/// opening it started under before it closes or clears the form.
+	/// </summary>
+	public int Opening { get; private set; }
 	private string? _elementId;
 	private ElementReference? _triggerElement;
 
@@ -45,6 +51,7 @@
 	{
 		_elementId = elementId;
 		_triggerElement = null;
+		Opening++;
 		_ = OpenAndTrapFocus();
 	}
 
@@ -52,6 +59,7 @@
 	{
 		_triggerElement = triggerElement;
 		_elementId = null;
+		Opening++;
 		_ = OpenAndTrapFocus();
 	}
 

@@ -68,6 +68,7 @@
 
     private void Show(int boardId, int? labelId, LabelModel model)
     {
+        StartOpening();
         _boardId = boardId;
         _labelId = labelId;
         _labelModel = model;
@@ -81,6 +82,7 @@
         if (Dialog is null || _editContext is null || !_editContext.Validate())
             return;
 
+        var opening = CurrentOpening;
         var operation = _labelId is null ? OperationType.Added : OperationType.Edited;
 
         var result = _labelId is { } labelId
@@ -92,10 +94,11 @@
             })
             : await _labelService.CreateAsync(_boardId, _user.Id, _labelModel.Text, _labelModel.TextColor, _labelModel.BackgroundColor);
 
-        if (!await SucceededAsync(result))
+        // The page is refreshed either way; only the form it was saved from closes (see StartOpening).
+        if (!await SucceededAsync(result, opening))
             return;
 
-        await Dialog.Close();
+        await CloseAsync(opening);
         await OnSubmit.InvokeAsync(operation);
     }
 }

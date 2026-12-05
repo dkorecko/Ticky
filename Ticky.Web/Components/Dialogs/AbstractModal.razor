@@ -16,6 +16,31 @@
     protected Task<bool> SucceededAsync(IOperationResult result) =>
         MainLayout.ReportOrCloseAsync(result, () => Dialog?.Close() ?? Task.CompletedTask);
 
+    private int _opening;
+
+    /// <summary>
+    /// Counts this opening of the form, before anything it awaits. A form that adds and edits is one dialog, so a save or
+    /// lookup that finishes late must not act on a form opened since: see <see cref="IsCurrent"/>.
+    /// </summary>
+    protected int StartOpening() => ++_opening;
+
+    /// <summary>The opening the form shows now. A save takes it when it starts.</summary>
+    protected int CurrentOpening => _opening;
+
+    /// <summary>Whether the form is still the one opened as <paramref name="opening"/>.</summary>
+    protected bool IsCurrent(int opening) => opening == _opening;
+
+    /// <summary>
+    /// <see cref="SucceededAsync(IOperationResult)"/> for a save that started under <paramref name="opening"/>: when the
+    /// form has been opened again since, it still reports a refusal, but leaves the new form open.
+    /// </summary>
+    protected Task<bool> SucceededAsync(IOperationResult result, int opening) =>
+        MainLayout.ReportOrCloseAsync(result, () => CloseAsync(opening));
+
+    /// <summary>Closes the dialog, unless it has been opened again since <paramref name="opening"/>.</summary>
+    protected Task CloseAsync(int opening) =>
+        IsCurrent(opening) ? Dialog?.Close() ?? Task.CompletedTask : Task.CompletedTask;
+
     public virtual void Dispose()
     {
 

@@ -54,14 +54,20 @@
     /// <summary>A board that isn't saved yet has no id.</summary>
     private bool _isNew => _board.Id == 0;
 
-    public void OpenNew(int projectId) => Show(Blank(projectId));
+    public void OpenNew(int projectId)
+    {
+        StartOpening();
+        Show(Blank(projectId));
+    }
 
     public async Task OpenEdit(int boardId)
     {
+        // Opened again (New, say) while this loaded: that form stays.
+        var opening = StartOpening();
         using var db = _dbContextFactory.CreateDbContext();
         var board = await db.Boards.AsNoTracking().FirstOrDefaultAsync(x => x.Id == boardId);
 
-        if (board is not null)
+        if (board is not null && IsCurrent(opening))
             Show(board);
     }
 
@@ -86,6 +92,7 @@
         if (Dialog is null || _editContext is null || !_editContext.Validate())
             return;
 
+        var opening = CurrentOpening;
         var operation = _isNew ? OperationType.Added : OperationType.Edited;
 
         var result = _isNew
@@ -97,10 +104,11 @@
                 Code = _board.Code,
             });
 
-        if (!await SucceededAsync(result))
+        // The page is refreshed either way; only the form it was saved from closes (see StartOpening).
+        if (!await SucceededAsync(result, opening))
             return;
 
-        await Dialog.Close();
+        await CloseAsync(opening);
         await OnSubmit.InvokeAsync(operation);
     }
 
