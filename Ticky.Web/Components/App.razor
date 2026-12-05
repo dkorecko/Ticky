@@ -9,6 +9,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <base href="/" />
     <ResourcePreloader />
+    @* DevityDialog's styles. Before app.css, whose rules for the dialog's classes win over them (app.css "Dialogs"). *@
+    <link rel="stylesheet" href="@Assets["_content/Devity.Blazor/lib.css"]" />
     <link rel="stylesheet" href="@Assets["css/app.css"]" />
     <link rel="icon" href="./images/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
@@ -47,7 +49,6 @@
     </script>
     <script src="@Assets["js/screenHeight.js"]"></script>
     <script src="@Assets["js/downloadFile.js"]"></script>
-    <script src="@Assets["js/focusTrap.js"]"></script>
     <script src="@Assets["js/confetti.browser.min.js"]"></script>
 </body>
 

@@ -1123,6 +1123,110 @@ input[type="checkbox"].toggle {
     scrollbar-color: var(--color-subtextDark) transparent;
 }
 
+/*
+  Dialogs: Devity.Blazor's DevityDialog in Ticky's look. Its lib.css is loaded before this file (App.razor), so these
+  rules win over its own. Colours, widths and stacking go through its --devity-dialog-* properties; html carries both
+  :root and .dark, so the dark values replace the light ones there.
+*/
+:root {
+    /* Under action modals and notifications (z-20), as Ticky's dialogs always were. The search sets its own. */
+    --devity-dialog-z-index: 10;
+    --devity-dialog-overlay-background: color-mix(in oklab, var(--color-text) 30%, transparent);
+    --devity-dialog-max-width: 42rem;
+    --devity-dialog-large-max-width: 72rem;
+    --devity-dialog-radius: var(--radius-island);
+    --devity-dialog-background: var(--color-modal);
+    --devity-dialog-color: var(--color-text);
+    --devity-dialog-divider-color: var(--color-line);
+    --devity-dialog-title-color: var(--color-text);
+    --devity-dialog-close-color: var(--color-subtext);
+    --devity-dialog-close-hover-background: color-mix(in oklab, var(--color-secondary) 20%, transparent);
+    --devity-dialog-close-hover-color: var(--color-secondary);
+    --devity-dialog-cancel-background: var(--color-background);
+    --devity-dialog-cancel-color: var(--color-text);
+    --devity-dialog-cancel-hover-background: color-mix(in oklab, var(--color-text) 10%, transparent);
+    --devity-dialog-submit-background: var(--color-tint);
+    --devity-dialog-submit-color: var(--color-text);
+    --devity-dialog-submit-hover-background: color-mix(in oklab, var(--color-tint) 85%, transparent);
+    --devity-dialog-danger-background: var(--color-red);
+    --devity-dialog-danger-color: var(--color-primary);
+    --devity-dialog-danger-hover-background: color-mix(in oklab, var(--color-red) 85%, transparent);
+    --devity-dialog-spinner-color: currentColor;
+}
+
+.dark {
+    --devity-dialog-overlay-background: rgb(0 0 0 / 0.6);
+    --devity-dialog-color: var(--color-textDark);
+    --devity-dialog-title-color: var(--color-textDark);
+    --devity-dialog-close-color: var(--color-subtextDark);
+    --devity-dialog-close-hover-background: color-mix(in oklab, var(--color-secondaryDark) 20%, transparent);
+    --devity-dialog-close-hover-color: var(--color-secondaryDark);
+    --devity-dialog-cancel-background: var(--color-bgDark);
+    --devity-dialog-cancel-color: var(--color-textDark);
+    --devity-dialog-cancel-hover-background: color-mix(in oklab, var(--color-textDark) 10%, transparent);
+    --devity-dialog-submit-background: var(--color-tintDark);
+    --devity-dialog-submit-color: var(--color-primaryDark);
+    --devity-dialog-submit-hover-background: color-mix(in oklab, var(--color-tintDark) 85%, transparent);
+    --devity-dialog-danger-background: var(--color-redDark);
+    --devity-dialog-danger-color: var(--color-primaryDark);
+    --devity-dialog-danger-hover-background: color-mix(in oklab, var(--color-redDark) 85%, transparent);
+}
+
+.devity-dialog-overlay {
+    /* The visible viewport (screenHeight.js), so a dialog stays centred above a phone's keyboard. */
+    height: calc(var(--vvh, 1dvh) * 100);
+    backdrop-filter: blur(2px);
+}
+
+/* An island: its padding and border, with the sections inside it. */
+.devity-dialog-panel {
+    padding: var(--spacing-island-y) var(--spacing-island-x);
+    border: 1px solid var(--color-line);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.1);
+}
+
+.devity-dialog-header,
+.devity-dialog-body,
+.devity-dialog-footer {
+    padding-inline: 0;
+}
+
+/* Focused for a moment when Enter submits, so a field's value is in before the save. */
+.devity-dialog-body:focus {
+    outline: none;
+}
+
+/* An h3's size, over the h5 the title is. */
+.devity-dialog-title {
+    font-size: clamp(1.2rem, 2vw + 0.7rem, 1.516rem) !important;
+}
+
+.devity-dialog-close-button {
+    border-radius: var(--radius-button);
+}
+
+/* Like .btn: the footer's buttons share its width. */
+.devity-dialog-cancel-button,
+.devity-dialog-submit-button {
+    flex: 1 1 0;
+    border-radius: var(--radius-button);
+    padding: 0.375rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+}
+
+/* The card has no header or footer, and its content scrolls itself (.modal-scroll), at its own height. */
+.card-dialog {
+    max-height: none;
+}
+
+.card-dialog .devity-dialog-body {
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+}
+
 .detail-tab {
     @apply cursor-pointer rounded-button px-3 py-1 text-xs font-medium select-none transition-all ease-in-out hover:bg-secondary/10 data-[active=True]:bg-secondary/20 data-[active=True]:text-secondary data-[active=True]:font-semibold dark:hover:bg-secondaryDark/10 dark:data-[active=True]:bg-secondaryDark/20 dark:data-[active=True]:text-secondaryDark;
 }

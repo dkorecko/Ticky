@@ -23,8 +23,7 @@
     </PageTitle>
 }
 
-<CreateColumnModal @ref="_createColumnModal" OnSubmit="async () => await RunNotification(typeof(Column), OperationType.Added)" />
-<EditColumnModal @ref="_editColumnModal" OnSubmit="async () => await RunNotification(typeof(Column), OperationType.Edited)" />
+<ColumnFormModal @ref="_columnFormModal" OnSubmit="async operation => await RunNotification(typeof(Column), operation)" />
 <DeleteConfirmationDialog T="Column" @ref="_deleteColumnModal" DeleteHandler="DeleteColumnAsync" OnConfirmed="HandleUpdate" />
 <DeleteConfirmationDialog T="Card" @ref="_deleteTaskModal" DeleteHandler="DeleteCardAsync" OnConfirmed="HandleUpdate" />
 <EditCardModal @ref="_editCardModal" OnSubmit="OnTaskEdited" />
@@ -63,8 +62,8 @@
                     </div>
                     <VerticalSeparator />
 
-                    <div class="relative flex self-center">
-                        <button @onclick=ToggleMenu class="btn-transparent btn flex self-center">
+                    <div class="relative flex self-center" @onkeydown="OnMenuKey">
+                        <button @ref="_menuButton" @onclick=ToggleMenu class="btn-transparent btn flex self-center">
                             @if (_dropdownMenu)
                             {
                                 <span class="material-symbols-rounded g-icon self-center">
@@ -201,13 +200,13 @@
                 <section id="board-section" data-card-size="@_user.CardSize" class="w-full flex-row gap-2 overflow-x-auto pt-2 @(_preferences.ShowStats ? "hidden md:flex" : "flex")">
                     <SortableList Class="flex flex-1 flex-row gap-2" Style="@ColumnRowMaxWidth()" Animation=@(_board.DisableSortingAnimations ? 0 : 200) Items="_board.Columns.OrderBy(x => x.Index).ToList()" Context="column" OnUpdate="OnColumnMoved" Direction="horizontal" Handle=".drag-toggle" Pull=false Put=false>
                         <SortableItemTemplate>
-                            <ColumnView @key="column.Id" Column="column" Cards="_cards" Members="_members" Board="@_board" EditColumnModal="_editColumnModal" DeleteColumnModal="_deleteColumnModal" EditCardModal="_editCardModal" DeleteCardModal="_deleteTaskModal" NewCardPickers="_newCardPickers" OnCardMoved=StateHasChanged SaveMove="SaveMoveAsync" Gate="_cardGate" AddingSetter=SetAdding IsAdmin="IsAdmin" AddingCardHere="(_adding == column.Id)" OnUpdate="HandleUpdate" />
+                            <ColumnView @key="column.Id" Column="column" Cards="_cards" Members="_members" Board="@_board" ColumnFormModal="_columnFormModal" DeleteColumnModal="_deleteColumnModal" EditCardModal="_editCardModal" DeleteCardModal="_deleteTaskModal" NewCardPickers="_newCardPickers" OnCardMoved=StateHasChanged SaveMove="SaveMoveAsync" Gate="_cardGate" AddingSetter=SetAdding IsAdmin="IsAdmin" AddingCardHere="(_adding == column.Id)" OnUpdate="HandleUpdate" />
                         </SortableItemTemplate>
                     </SortableList>
 
                     @if (IsAdmin())
                     {
-                        <button class="btn btn-purple h-min !w-72 min-w-72 font-semibold" @onclick="() => _createColumnModal?.Open(_board.Id)" style="order: @(_board.Columns.Any() ? _board.Columns.Max(x => x.Id) + 1 : 0);" title="Add new column">
+                        <button class="btn btn-purple h-min !w-72 min-w-72 font-semibold" @onclick="() => _columnFormModal?.OpenNew(_board.Id)" style="order: @(_board.Columns.Any() ? _board.Columns.Max(x => x.Id) + 1 : 0);" title="Add new column">
                             New column
                         </button>
                     }
@@ -243,7 +242,7 @@
     private List<Label> _labels = [];
     private Guid _pageId = Guid.NewGuid();
 
-    private CreateColumnModal? _createColumnModal;
+    private ColumnFormModal? _columnFormModal;
 
     // Matches the max width (--column-max, set per card size) and gap-2 of .board-column, so the row stops growing
     // once every column is at full width.
@@ -252,7 +251,6 @@
         var count = _board?.Columns.Count ?? 0;
         return count == 0 ? string.Empty : $"max-width: calc({count} * var(--column-max) + {count - 1} * 0.5rem);";
     }
-    private EditColumnModal? _editColumnModal;
     private EditCardModal? _editCardModal;
     // Lives here rather than in a column: a column's extra elements would count as columns for sorting.
     private NewCardPickers? _newCardPickers;
@@ -264,6 +262,7 @@
     private ElementReference Avatars { set => _avatars.Add(value); }
 
     private bool _dropdownMenu = false;
+    private ElementReference _menuButton;
 
     private int _adding;
     private BoardPreferencesModel _preferences = new();
@@ -662,13 +661,27 @@
         _adding = columnId;
     }
 
-    private void ToggleMenu()
+    private async Task ToggleMenu()
     {
         _dropdownMenu = !_dropdownMenu;
+
+        // Escape only reaches the menu from inside it, and some browsers (Safari) don't focus a button when it's clicked.
+        if (_dropdownMenu)
+            await _menuButton.FocusAsync();
     }
 
     private void CloseMenu()
     {
         _dropdownMenu = false;
+    }
+
+    /// <summary>Escape closes the board menu and puts focus back on its button, which it would lose on a menu item.</summary>
+    private async Task OnMenuKey(KeyboardEventArgs e)
+    {
+        if (e.Key != "Escape" || !_dropdownMenu)
+            return;
+
+        _dropdownMenu = false;
+        await _menuButton.FocusAsync();
     }
 }

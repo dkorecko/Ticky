@@ -11,18 +11,16 @@
 <PriorityModal @ref=_priorityModal UpdateCard="UpdateCard" />
 <LabelModal @ref=_labelModal UpdateCard="UpdateCard" />
 <AssigneesModal @ref=_assigneesModal UpdateCard="UpdateCard" />
-<AddSubtaskModal @ref=_addSubtaskModal UpdateCard="UpdateCard" />
+<SubtaskFormModal @ref=_subtaskFormModal UpdateCard="UpdateCard" />
 <AddReminderModal @ref=_addReminderModal UpdateCard="UpdateCard" />
-<AddTimeRecordModal @ref=_addTimeRecordModal UpdateCard="UpdateCard" />
-<EditTimeRecordModal @ref=_editTimeRecordModal UpdateCard="UpdateCard" />
-<EditSubtaskModal @ref=_editSubtaskModal UpdateCard="UpdateCard" />
+<TimeRecordFormModal @ref=_timeRecordFormModal UpdateCard="UpdateCard" />
 <EditDeadlineModal @ref=_editDeadlineModal UpdateCard="UpdateCard" />
 <LinkCardsModal @ref=_linkCardsModal UpdateCard="UpdateCard" />
 <SnoozeCardModal @ref=_snoozeCardModal UpdateCard="UpdateCard" />
 <AddOrEditRepeatModal @ref=_repeatCardModal UpdateCard="UpdateCard" />
 <SearchModal CardToLink=_card LinkCardsModal="_linkCardsModal" @ref=_searchModal/>
 
-<Modal @ref="Modal" Large=true Title="Edit an existing task" DisableButtons=true OnClose="OnClose">
+<DevityDialog @ref="Dialog" Large=true Title="Edit an existing task" ShowHeader=false ShowFooter=false Class="card-dialog" FocusFirstField=false InvokeOnCloseBeforeAnimation=true OnClose="OnClose">
     @if (_card is null || _columns is null)
     {
         <Spinner />
@@ -33,7 +31,7 @@
             <div class="flex flex-col gap-3">
                 <div class="flex flex-row items-start justify-between gap-3">
                     <textarea class="min-h-12 w-full resize-none px-2 py-2 text-2xl font-semibold transition-all ease-in-out [field-sizing:content]" placeholder="Task name ..." @onchange="OnTextChanged">@_card.Name</textarea>
-                    <i class="edit-icon fa fa-x mt-2 shrink-0 !text-lg" @onclick="async () => await Modal!.Close()" title="Close"></i>
+                    <button type="button" class="edit-icon mt-2 flex shrink-0 !text-lg" @onclick="async () => await Dialog!.Close()" title="Close" aria-label="Close"><i class="fa fa-x" aria-hidden="true"></i></button>
                 </div>
                 <hr />
                 <div class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-x-8">
@@ -265,7 +263,7 @@
                                     {
                                         <span class="text-xs subtext">@_subtasks.Count(x => x.Completed)/@_subtasks.Count</span>
                                     }
-                                    <button type="button" @ref="_addSubtaskTrigger" class="chip-button ml-auto" @onclick="() => _addSubtaskModal?.Open(_addSubtaskTrigger, _card)" title="Add subtask"><span class="material-symbols-rounded">add</span>Add</button>
+                                    <button type="button" @ref="_addSubtaskTrigger" class="chip-button ml-auto" @onclick="() => _subtaskFormModal?.OpenNew(_addSubtaskTrigger, _card)" title="Add subtask"><span class="material-symbols-rounded">add</span>Add</button>
                                 </div>
                                 @if (_subtasks is not null && _subtasks.Any())
                                 {
@@ -295,7 +293,7 @@
                                     <div class="flex flex-col gap-2">
                                         <SortableList Class="flex flex-col gap-0.5" Animation=@(_card.Column.Board.DisableSortingAnimations ? 0 : 200) Items="_subtasks.OrderBy(x => x.Index).ToList()" OnUpdate="OnSubtaskMoved" Handle=".drag-toggle">
                                             <SortableItemTemplate>
-                                                <SubtaskView @key="context.Id" Subtask="context" AssigneesModal="_assigneesModal" EditSubtaskModal="_editSubtaskModal" Members="_members" UpdateCard="UpdateCard" />
+                                                <SubtaskView @key="context.Id" Subtask="context" AssigneesModal="_assigneesModal" SubtaskFormModal="_subtaskFormModal" Members="_members" UpdateCard="UpdateCard" />
                                             </SortableItemTemplate>
                                         </SortableList>
                                     </div>
@@ -447,7 +445,7 @@
                                         var timeRecordCreateId = "time_record_create";
                                     }
                                     <div class="ml-auto flex flex-row items-center gap-2">
-                                        <button class="btn btn-purple !w-max px-3" id=@timeRecordCreateId @onclick="() => _addTimeRecordModal?.Open(timeRecordCreateId, _card)">Add time</button>
+                                        <button class="btn btn-purple !w-max px-3" id=@timeRecordCreateId @onclick="() => _timeRecordFormModal?.OpenNew(timeRecordCreateId, _card)">Add time</button>
                                         @if (ongoingTimer is null)
                                         {
                                             <button class='btn btn-yellow !w-max px-3' @onclick="StartTimer">Start timer</button>
@@ -471,7 +469,7 @@
                                             </div>
 
                                             <div class="flex flex-row items-center">
-                                                <i id="@timeRecordId" class="fa fa-pencil edit-icon" @onclick="() => _editTimeRecordModal?.Open(timeRecordId, timeRecord)" title="Edit time record"></i>
+                                                <i id="@timeRecordId" class="fa fa-pencil edit-icon" @onclick="() => _timeRecordFormModal?.OpenEdit(timeRecordId, timeRecord)" title="Edit time record"></i>
                                                 <i class="fa fa-trash-can edit-icon !text-red-button hover:!text-red-button-hover" @onclick="() => DeleteTimeRecord(timeRecord)" title="Delete time record"></i>
                                             </div>
                                         </div>
@@ -484,7 +482,7 @@
             </div>
         </div>
     }
-</Modal>
+</DevityDialog>
 
 @code {
     [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
@@ -509,11 +507,9 @@
     private LabelModal? _labelModal;
     private PriorityModal? _priorityModal;
     private AssigneesModal? _assigneesModal;
-    private AddSubtaskModal? _addSubtaskModal;
+    private SubtaskFormModal? _subtaskFormModal;
     private AddReminderModal? _addReminderModal;
-    private AddTimeRecordModal? _addTimeRecordModal;
-    private EditTimeRecordModal? _editTimeRecordModal;
-    private EditSubtaskModal? _editSubtaskModal;
+    private TimeRecordFormModal? _timeRecordFormModal;
     private EditDeadlineModal? _editDeadlineModal;
     private LinkCardsModal? _linkCardsModal;
     private SnoozeCardModal? _snoozeCardModal;
@@ -842,8 +838,8 @@
         {
             MainLayout.RunNotification(new Notification("This card was deleted or you no longer have access to it.", NotificationType.Fail));
 
-            if (Modal is not null)
-                await Modal.Close();
+            if (Dialog is not null)
+                await Dialog.Close();
 
             return;
         }
@@ -885,8 +881,8 @@
         var succeeded = MainLayout.Report(await change(_card.Id));
         await UpdateCard();
 
-        if (_card is null && Modal is not null)
-            await Modal.Close();
+        if (_card is null && Dialog is not null)
+            await Dialog.Close();
 
         return succeeded;
     }
@@ -900,7 +896,7 @@
             return;
         }
 
-        await Modal!.Close();
+        await Dialog!.Close();
 
         // Same board: reopen in place, since navigating to an unchanged URL would not open anything.
         if (_card is not null && _columns is not null && linkedCard.Column.BoardId == _card.Column.BoardId)

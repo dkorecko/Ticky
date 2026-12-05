@@ -27,7 +27,7 @@
 
     <div class="flex flex-row items-center gap-0.5 opacity-100 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
         <button type="button" @ref=_assigneesTrigger class="material-symbols-rounded icon-button !text-lg leading-none" @onclick='() => AssigneesModal?.Open(_assigneesTrigger, Subtask, Members)' title="Add/remove assignees">person_add</button>
-        <button type="button" id="subtask_edit_@Subtask.Id" class="material-symbols-rounded icon-button !text-lg leading-none" @onclick='() => EditSubtaskModal?.Open($"subtask_edit_{Subtask.Id}", Subtask)' title="Edit subtask">edit</button>
+        <button type="button" id="subtask_edit_@Subtask.Id" class="material-symbols-rounded icon-button !text-lg leading-none" @onclick='() => SubtaskFormModal?.OpenEdit($"subtask_edit_{Subtask.Id}", Subtask)' title="Edit subtask">edit</button>
         <button type="button" class="material-symbols-rounded icon-button !text-lg leading-none hover:!text-red-button" @onclick="DeleteSubtask" title="Delete subtask">delete</button>
     </div>
 </div>
@@ -43,7 +43,7 @@
     public required Subtask Subtask { get; set; }
 
     [Parameter]
-    public EditSubtaskModal? EditSubtaskModal { get; set; }
+    public SubtaskFormModal? SubtaskFormModal { get; set; }
 
     [Parameter]
     public List<User> Members { get; set; } = [];

@@ -142,12 +142,12 @@
     </div>
 </div>
 
-<Modal @ref="_revokeModal" Title="Revoke token" RedSubmit="true" SubmitButtonText="Revoke" OnSubmitAttempted="RevokeConfirmedAsync">
+<DevityDialog @ref="_revokeModal" Title="Revoke token" DangerSubmit="true" SubmitButtonText="Revoke" OnSubmitAttempted="RevokeConfirmedAsync">
     <p>
         Revoke <b>@_tokenToRevoke?.Name</b>? Anything that uses it loses access right away.<br />
         <b>This can't be undone.</b>
     </p>
-</Modal>
+</DevityDialog>
 
 @code {
     [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
@@ -177,7 +177,7 @@
     private ApiTokenService.CreateResult? _created;
     private bool _isCreating;
 
-    private Modal? _revokeModal;
+    private DevityDialog? _revokeModal;
     private ApiToken? _tokenToRevoke;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

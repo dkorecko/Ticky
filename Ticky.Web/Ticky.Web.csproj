@@ -18,8 +18,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Devity.Blazor" Version="2025.5.7.2024" />
-    <PackageReference Include="Devity.Extensions" Version="2026.11.29.1131" />
+    <PackageReference Include="Devity.Blazor" Version="2026.12.5.1815" />
+    <PackageReference Include="Devity.Extensions" Version="2026.12.5.1815" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.22" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.14" />

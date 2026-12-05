@@ -42,7 +42,7 @@
                 </span>
 
                 <Dropdown Actions='new() {
-                    { "Edit column", () => EditColumnModal?.Open(Column.Id) },
+                    { "Edit column", () => ColumnFormModal?.OpenEdit(Column.Id) },
                     { "Delete column", async () => await OpenDeleteColumnDialog(Column) },
                     { $"{(Column.Collapsed ? "Expand" : "Collapse")} column", async () => await ExpandOrCollapseColumn(Column.Id) },
                 }'>
@@ -76,7 +76,9 @@
                 }
                 else
                 {
-                    <div class="island-title new-card-form flex flex-col space-y-2 @(_closingForm ? "closing" : string.Empty)" data-button-label="New card">
+                    @* Escape anywhere in the form cancels it, like its X. One that closes an open picker goes no further (main.js). *@
+                    <div class="island-title new-card-form flex flex-col space-y-2 @(_closingForm ? "closing" : string.Empty)" data-button-label="New card"
+                         @onkeydown='async e => { if (e.Key == "Escape") await AddingSetter.InvokeAsync(-1); }'>
                         <div class="flex w-full flex-row items-center justify-between text-sm font-semibold">
                             <label>Create new card</label>
                             <a class="material-symbols-rounded g-icon self-center" @onclick="() => AddingSetter.InvokeAsync(-1)" @onclick:stopPropagation=true title="Cancel">
@@ -126,7 +128,7 @@
     public required EditCardModal EditCardModal { get; set; }
 
     [Parameter]
-    public required EditColumnModal EditColumnModal { get; set; }
+    public required ColumnFormModal ColumnFormModal { get; set; }
 
     [Parameter]
     public required DeleteConfirmationDialog<Column> DeleteColumnModal { get; set; }

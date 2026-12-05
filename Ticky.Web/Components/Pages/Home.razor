@@ -4,10 +4,9 @@
 @inject ProjectService _projectService
 @inherits NotifiableBase
 
-<CreateProjectModal @ref="_createProjectModal" OnSubmit="async () => await RunNotification(typeof(Project), OperationType.Added)" />
+<ProjectFormModal @ref="_projectFormModal" OnSubmit="async operation => await RunNotification(typeof(Project), operation)" />
 <ImportModal @ref="_importModal" OnSubmit="HandleUpdate" />
-<CreateBoardModal @ref="_createBoardModal" OnSubmit="async () => await RunNotification(typeof(Board), OperationType.Added)" ImportModal="_importModal" />
-<EditProjectModal @ref="_editProjectModal" OnSubmit="async () => await RunNotification(typeof(Project), OperationType.Edited)" />
+<BoardFormModal @ref="_boardFormModal" OnSubmit="async operation => await RunNotification(typeof(Board), operation)" ImportModal="_importModal" />
 <EditMembershipsModal @ref="_editProjectMembershipsModal" OnSubmit="async () => await RunNotification(typeof(ProjectMembership), OperationType.Edited)" />
 <DeleteConfirmationDialog T="Project" @ref="_deleteProjectModal" DeleteHandler="DeleteProjectAsync" OnConfirmed="HandleUpdate" />
 <DeleteConfirmationDialog T="Board" @ref="_deleteBoardModal" DeleteHandler="DeleteBoardAsync" OnConfirmed="HandleUpdate" />
@@ -38,7 +37,7 @@
                         </span>
                     </a>
                 }
-                <button class="btn btn-yellow flex !w-max items-center gap-1.5" @onclick="() => _createProjectModal?.Open()">
+                <button class="btn btn-yellow flex !w-max items-center gap-1.5" @onclick="() => _projectFormModal?.OpenNew()">
                     <span class="material-symbols-rounded g-icon self-center">
                         add_ad
                     </span>
@@ -102,7 +101,7 @@
                         @if (project.Memberships.First(x => x.UserId.Equals(_user.Id)).IsAdmin)
                         {
                             <Dropdown Actions='new() {
-                                { "Edit project", () => _editProjectModal?.Open(project.Id)},
+                                { "Edit project", () => _projectFormModal?.OpenEdit(project.Id)},
                                 { "Export project", () => _exportProjectModal?.Open(project) },
                                 { "Delete project", () => _deleteProjectModal?.OpenDialog(project) }
                             }'>
@@ -122,7 +121,7 @@
                     }
                     @if(project.Memberships.First(x => x.UserId.Equals(_user.Id)).IsAdmin) 
                     {
-                        <button class="btn rounded-island flex min-h-0 sm:min-h-48 h-full flex-col items-center justify-end border border-dashed border-line bg-transparent !p-4 text-subtext hover:border-secondary hover:bg-secondary/5 hover:text-secondary dark:text-subtextDark dark:hover:border-secondaryDark dark:hover:bg-secondaryDark/10 dark:hover:text-secondaryDark" @onclick="() => _createBoardModal?.Open(project.Id)" title="Create new board">
+                        <button class="btn rounded-island flex min-h-0 sm:min-h-48 h-full flex-col items-center justify-end border border-dashed border-line bg-transparent !p-4 text-subtext hover:border-secondary hover:bg-secondary/5 hover:text-secondary dark:text-subtextDark dark:hover:border-secondaryDark dark:hover:bg-secondaryDark/10 dark:hover:text-secondaryDark" @onclick="() => _boardFormModal?.OpenNew(project.Id)" title="Create new board">
                             <h6>Add new board</h6>
                         </button>
                     }
@@ -165,11 +164,9 @@
 
     private IEnumerable<Board>? _remainingBoards;
 
-    private CreateProjectModal? _createProjectModal;
+    private ProjectFormModal? _projectFormModal;
 
-    private CreateBoardModal? _createBoardModal;
-
-    private EditProjectModal? _editProjectModal;
+    private BoardFormModal? _boardFormModal;
 
     private EditMembershipsModal? _editProjectMembershipsModal;
 

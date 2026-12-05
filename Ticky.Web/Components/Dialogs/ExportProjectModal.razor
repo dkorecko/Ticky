@@ -2,7 +2,7 @@
 @inject IDbContextFactory<DataContext> _dbContextFactory
 @inject IJSRuntime _js
 
-<Modal @ref="Modal" Title="Export project" SubmitButtonText="Export" OnSubmitAttempted="OnSubmitAttempted">
+<DevityDialog @ref="Dialog" Title="Export project" SubmitButtonText="Export" OnSubmitAttempted="OnSubmitAttempted" SubmitOnEnter>
     <div class="flex flex-col gap-4">
         <p class="subtext">Download <span class="font-semibold">@_projectName</span> to import it again, here or on another Ticky.</p>
 
@@ -20,7 +20,7 @@
             }
         </div>
     </div>
-</Modal>
+</DevityDialog>
 
 @code {
     [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
@@ -50,7 +50,7 @@
 
     private async Task OnSubmitAttempted()
     {
-        if (Modal is null)
+        if (Dialog is null)
             return;
 
         // The dialog may be closed and opened for another project meanwhile.
@@ -74,7 +74,7 @@
         MainLayout.RunNotification(new("Exporting the project. The download starts once it's ready."));
 
         if (projectId == _projectId)
-            await Modal.Close();
+            await Dialog.Close();
     }
 
     /// <summary>The server refused the export, e.g. because the project is too large.</summary>

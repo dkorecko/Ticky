@@ -2,16 +2,20 @@
 
 @* Modals placed by CSS (PositionClass) stay put; the rest open as a sheet along the bottom of the screen on phones (see main.js). *@
 <div @ref="_element" data-css-positioned="@(_cssPositioned ? "true" : "false")" data-sheet="@(_cssPositioned ? "false" : "true")" class="dropdown dropdown-animate island-mini absolute z-20 hidden max-w-sm @PositionClass overflow-y-auto">
-	<section class="flex w-full flex-row items-center justify-between px-2 py-4">
-		<h5 class="font-semibold">@Title</h5>
-		<a class="material-symbols-rounded g-icon self-center" @onclick="Close" title="Cancel">
-			close
-		</a>
-	</section>
-	<HorizontalSeparator/>
-	<div class="p-2">
-		@ChildContent
-	</div>
+	@* Tab stays inside while open. On opening, the first field takes focus, else the popup itself, so Tab goes on from
+	   there and the Enter that opened it can't also press one of its buttons. *@
+	<FocusTrap @ref="_trap" Active="_trapActive" Class="outline-none">
+		<section class="flex w-full flex-row items-center justify-between px-2 py-4">
+			<h5 class="font-semibold">@Title</h5>
+			<a class="material-symbols-rounded g-icon self-center" @onclick="Close" title="Cancel">
+				close
+			</a>
+		</section>
+		<HorizontalSeparator/>
+		<div class="p-2">
+			@ChildContent
+		</div>
+	</FocusTrap>
 </div>
 @* Dims the page behind the sheet. Tapping it counts as a tap outside, which closes the modal. *@
 <div class="sheet-backdrop" aria-hidden="true"></div>
@@ -29,43 +33,109 @@
 	private bool _cssPositioned => !string.IsNullOrEmpty(PositionClass);
 
 	private ElementReference? _element;
+	private FocusTrap? _trap;
+	private bool _trapActive;
+
+	/// <summary>
+	/// Counts openings. A form that adds and edits is one modal, so a save that finishes late checks this is still the
+	/// opening it started under before it closes or clears the form.
+	/// </summary>
+	public int Opening { get; private set; }
 	private string? _elementId;
 	private ElementReference? _triggerElement;
 
-	public async void Open(string elementId)
+	// Each Open forgets the other kind of trigger, so a modal opened both ways is placed by the latest one only.
+	// Open is called from click handlers that don't wait for it. A failure still reaches the error UI, rather than being
+	// dropped or taking the circuit down as an async void would.
+	public void Open(string elementId)
 	{
 		_elementId = elementId;
-		await OnResized();
-		await TrapFocus();
+		_triggerElement = null;
+		Opening++;
+		_ = OpenAndTrapFocus();
 	}
 
-	public async void Open(ElementReference? triggerElement)
+	public void Open(ElementReference? triggerElement)
 	{
 		_triggerElement = triggerElement;
-		await OnResized();
-		await TrapFocus();
+		_elementId = null;
+		Opening++;
+		_ = OpenAndTrapFocus();
 	}
 
+	private async Task OpenAndTrapFocus()
+	{
+		try
+		{
+			if (await Show())
+				await TrapFocus();
+		}
+		catch (JSDisconnectedException)
+		{
+		}
+		catch (Exception exception)
+		{
+			await DispatchExceptionAsync(exception);
+		}
+	}
+
+	/// <summary>
+	/// Traps Tab in the modal and focuses its first field, else the modal itself; again if it is already trapped, e.g. to
+	/// put focus back in the field once a save has cleared it.
+	/// </summary>
 	public async Task TrapFocus()
 	{
-		if(!_element.HasValue)
-			return;
+		// Still on from the last time when that closed by a click outside or Escape, which main.js handles alone.
+		if (_trapActive)
+		{
+			if (_trap is not null)
+				await _trap.FocusAsync();
 
-		await Task.Delay(100);
-		await _js.InvokeVoidAsync("trapFocusInElement", _element.Value);
+			return;
+		}
+
+		// The trap turns on, and focuses, once this has rendered.
+		_trapActive = true;
+		StateHasChanged();
 	}
 
-	public async Task OnResized()
+	/// <summary>Places the modal by its trigger again, e.g. after its content changed size.</summary>
+	public async Task OnResized() => await Show();
+
+	// Shows the modal by its trigger. True once it is on screen; false when it didn't open, e.g. the click closed it.
+	private async Task<bool> Show()
 	{
-		if(_triggerElement is not null)
-			await _js.InvokeVoidAsync("openDropDownOnElementPosition", _element, _triggerElement);
+		if (_triggerElement is not null)
+			return await _js.InvokeAsync<bool>("openDropDownOnElementPosition", _element, _triggerElement);
 
 		if (_elementId is not null)
-			await _js.InvokeVoidAsync("openDropDownOnElementId", _element, _elementId);
+			return await _js.InvokeAsync<bool>("openDropDownOnElementId", _element, _elementId);
+
+		return false;
 	}
 
-	public async void Close() => await CloseAsync();
+	public void Close() => _ = CloseReportingErrors();
+
+	private async Task CloseReportingErrors()
+	{
+		try
+		{
+			await CloseAsync();
+		}
+		catch (JSDisconnectedException)
+		{
+		}
+		catch (Exception exception)
+		{
+			await DispatchExceptionAsync(exception);
+		}
+	}
 
 	/// <summary>Like <see cref="Close"/>, but can be awaited.</summary>
-	public async Task CloseAsync() => await _js.InvokeVoidAsync("closeDropdowns");
+	public async Task CloseAsync()
+	{
+		await _js.InvokeVoidAsync("closeDropdowns");
+		_trapActive = false;
+		StateHasChanged();
+	}
 }

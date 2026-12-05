@@ -3,7 +3,7 @@
 @inject BoardService _boardService
 @inherits AbstractModal
 
-<Modal @ref="Modal" Title="Clone board" OnSubmitAttempted="OnSubmitAttempted">
+<DevityDialog @ref="Dialog" Title="Clone board" OnSubmitAttempted="OnSubmitAttempted" SubmitOnEnter>
 	<EditForm class="form" EditContext="_editContext">
 		<DataAnnotationsValidator />
 
@@ -29,7 +29,7 @@
 			<ValidationMessage For="() => _model.Code" />
 		</div>
 	</EditForm>
-</Modal>
+</DevityDialog>
 
 @code {
 	[CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
@@ -69,7 +69,7 @@
 
 	private async Task OnSubmitAttempted()
 	{
-		if (Modal is null || _editContext is null)
+		if (Dialog is null || _editContext is null)
 			return;
 
 		if (!_editContext.Validate())
@@ -80,7 +80,7 @@
 
 	private async Task OnValidSubmit()
 	{
-		if (_sourceBoard is null || Modal is null)
+		if (_sourceBoard is null || Dialog is null)
 			return;
 
 		var result = await _logger.TrySaveAsync(
@@ -93,6 +93,6 @@
 
 		MainLayout.RunNotification(new("Board cloned successfully.", NotificationType.Success));
 		await OnCloned.InvokeAsync();
-		await Modal.Close();
+		await Dialog.Close();
 	}
 }

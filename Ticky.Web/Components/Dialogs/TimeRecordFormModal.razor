@@ -1,0 +1,87 @@
+@inject CardService _cardService
+
+@* Adds time spent on a card, or edits a finished time record. *@
+<ActionModal @ref=_modalRef Title="@(_timeRecord is null ? "Add time record" : "Edit time record")">
+    @if (_timeRecordModel is null)
+    {
+        <Spinner />
+    }
+    else
+    {
+        <EditForm class="form p-2" Model="_timeRecordModel" OnValidSubmit="Save">
+            <DataAnnotationsValidator />
+
+            <div class="form-group">
+                <Name For="() => _timeRecordModel.Time" />
+                <InputText class="form-control" @bind-Value="_timeRecordModel.Time" placeholder="1h 30m 0s" />
+                <ValidationMessage For="() => _timeRecordModel.Time" />
+            </div>
+
+            <button type="submit" class="btn btn-yellow">@(_timeRecord is null ? "Add" : "Save")</button>
+        </EditForm>
+    }
+</ActionModal>
+
+@code {
+    [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
+    private User _user { get; set; } = default!;
+
+    [CascadingParameter(Name = Constants.CascadingParameters.MainLayout)]
+    private MainLayout _mainLayout { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback UpdateCard { get; set; }
+
+    private ActionModal? _modalRef;
+
+    private int _cardId;
+
+    /// <summary>The time record being edited, or null for a new one.</summary>
+    private TimeRecord? _timeRecord;
+
+    private TimeRecordModel? _timeRecordModel;
+
+    public void OpenNew(string triggerElementId, Card card) =>
+        Show(triggerElementId, card.Id, null, new());
+
+    /// <summary>Opens a finished time record, which is the only kind that can be edited.</summary>
+    public void OpenEdit(string triggerElementId, TimeRecord timeRecord) =>
+        Show(triggerElementId, timeRecord.CardId, timeRecord, new()
+        {
+            Time = (timeRecord.EndedAt!.Value - timeRecord.StartedAt).ConvertToString()
+        });
+
+    private void Show(string triggerElementId, int cardId, TimeRecord? timeRecord, TimeRecordModel model)
+    {
+        _cardId = cardId;
+        _timeRecord = timeRecord;
+        _timeRecordModel = model;
+        StateHasChanged();
+        _modalRef?.Open(triggerElementId);
+    }
+
+    private async Task Save()
+    {
+        if (_timeRecordModel is null || _modalRef is null)
+            return;
+
+        // The modal may be closed and opened for another record while this saves: that form is left alone.
+        var opening = _modalRef.Opening;
+
+        var time = _timeRecordModel.Time.ConvertToTimeSpan();
+
+        var result = _timeRecord is null
+            ? await _cardService.AddTimeRecordAsync(_cardId, _user.Id, time)
+            : await _cardService.EditTimeRecordAsync(_cardId, _user.Id, _timeRecord.Id, time);
+
+        var current = _modalRef.Opening == opening;
+
+        if (!await _mainLayout.ReportOrCloseAsync(result, () => current ? _modalRef.CloseAsync() : Task.CompletedTask))
+            return;
+
+        await UpdateCard.InvokeAsync();
+
+        if (_modalRef.Opening == opening)
+            await _modalRef.CloseAsync();
+    }
+}

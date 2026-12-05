@@ -1,7 +1,7 @@
 ﻿@inject NavigationManager _navigationManager
 @inject BoardService _boardService
 
-<EditBoardModal @ref="_editBoardModal" OnSubmit="OnEdit" />
+<BoardFormModal @ref="_boardFormModal" OnSubmit="() => OnEdit.InvokeAsync()" />
 <CloneBoardModal @ref="_cloneBoardModal" OnCloned="OnEdit" />
 
 <div class="board-card w-full" @onclick='GoToBoard'>
@@ -20,7 +20,7 @@
             @if (IsAdmin)
             {
                 <Dropdown Actions='new() {
-                        { "Edit board", () => _editBoardModal?.Open(Board.Id) },
+                        { "Edit board", () => _boardFormModal?.OpenEdit(Board.Id) },
                         { "Clone board", () => _cloneBoardModal?.Open(Board) },
                         { "Delete board", async () => await DeleteConfirmationDialog.OpenDialog(Board) }
                     }'>
@@ -100,7 +100,7 @@
     [Parameter]
     public bool IsAdmin { get; set; }
 
-    private EditBoardModal? _editBoardModal;
+    private BoardFormModal? _boardFormModal;
     private CloneBoardModal? _cloneBoardModal;
 
     private void GoToBoard() {

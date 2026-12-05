@@ -2,7 +2,7 @@
 @inject IDbContextFactory<DataContext> _dbContextFactory
 @inject UserAccountService _userAccountService
 
-<Modal @ref=Modal Title="Edit user" SubmitButtonText="Save" OnSubmitAttempted="EditUser">
+<DevityDialog @ref="Dialog" Title="Edit user" SubmitButtonText="Save" OnSubmitAttempted="EditUser" SubmitOnEnter>
     @if (_editContext is not null)
     {
         <EditForm class="form" EditContext="_editContext">
@@ -70,7 +70,7 @@
             }
         </EditForm>
     }
-</Modal>
+</DevityDialog>
 
 @code {
     [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
@@ -108,7 +108,7 @@
         _editContext = new EditContext(_model);
         _serverErrors = _editContext.CreateServerErrorStore();
 
-        await ShowAsync();
+        await OpenAsync();
     }
 
     private async Task EditUser()
@@ -151,7 +151,7 @@
                 await OnSubmit.InvokeAsync();
             }
 
-            await Modal!.Close();
+            await Dialog!.Close();
         }
         finally
         {

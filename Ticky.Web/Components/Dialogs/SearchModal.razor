@@ -5,7 +5,7 @@
 @inject IJSRuntime _js
 @inject SearchService _searchService
 
-<Modal Class="text-text dark:text-textDark" @ref="Modal" Title="@(CardToLink is null ? "Search" : "Link card")" DisableButtons=true EnableTitle=true ForceOverlay=true OnShown="OnShown">
+<DevityDialog @ref="Dialog" Title="@(CardToLink is null ? "Search" : "Link card")" ShowFooter=false style="--devity-dialog-z-index: 50" OnShown="OnShown">
     <div class="flex flex-col gap-4">
         @if (CardToLink is not null)
         {
@@ -48,7 +48,7 @@
             }
         </div>
     </div>
-</Modal>
+</DevityDialog>
 
 @code {
     [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
@@ -106,14 +106,14 @@
             return;
         }
 
-        await Modal!.Close();
+        await Dialog!.Close();
         await _js.InvokeVoidAsync("closeDropdowns");
         LinkCardsModal.Open("linked_cards", CardToLink, card);
     }
 
     private async Task GoToCard(int boardId, int cardId)
     {
-        await Modal!.Close();
+        await Dialog!.Close();
         _navigationManager.NavigateTo($"/boards/{boardId}/{cardId}");
         await _js.InvokeVoidAsync("closeDropdowns");
     }
