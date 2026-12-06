@@ -19,13 +19,13 @@
         </div>
 
         <div class="flex max-h-80 flex-col gap-2 overflow-y-auto">
-            @if (_isLoading)
+            @if (_search.IsLoading)
             {
                 <Spinner/>
             }
-            else if (_resultCards.Count > 0)
+            else if (_search.Results.Count > 0)
             {
-                foreach (var card in _resultCards)
+                foreach (var card in _search.Results)
                 {
                     <button type="button" class="flex w-full flex-col gap-1 rounded-button bg-background p-3 text-left hover:bg-secondary/20 dark:bg-bgDark dark:hover:bg-secondaryDark/20" @onclick='async () => await OnSelectedCard(card)'>
                         <div class="flex flex-row items-center gap-2">
@@ -41,9 +41,10 @@
             }
             else
             {
+                var searched = !string.IsNullOrWhiteSpace(_search.SearchedTerm);
                 <div class="flex flex-col items-center gap-1 py-6 text-center">
-                    <span class="material-symbols-rounded g-icon text-subtext dark:text-subtextDark">@(_searched ? "search_off" : "manage_search")</span>
-                    <p class="subtext">@(_searched ? "No cards found. Try a different search." : "Start typing to find a card.")</p>
+                    <span class="material-symbols-rounded g-icon text-subtext dark:text-subtextDark">@(searched ? "search_off" : "manage_search")</span>
+                    <p class="subtext">@(searched ? "No cards found. Try a different search." : "Start typing to find a card.")</p>
                 </div>
             }
         </div>
@@ -60,29 +61,11 @@
     [Parameter]
     public Card? CardToLink { get; set; }
 
-    private Timer? _timer;
-    private string? _searchTerm;
-    private bool _isLoading;
-
-    /// <summary>Counts changes to the search term, so a lookup that finishes after a newer one has started is ignored.</summary>
-    private int _lookup;
-    private bool _searched;
+    private DebouncedSearch<Card> _search = default!;
     private ElementReference? _input;
 
-    private List<Card> _resultCards = [];
-
-    protected override void OnAfterRender(bool firstRender)
-    {
-        if (!firstRender)
-            return;
-
-        StateHasChanged();
-
-        _timer = new Timer(Constants.Limits.DEBOUNCE_TIME_IN_MS);
-        _timer.Stop();
-        _timer.Elapsed += Filter;
-        _timer.AutoReset = false;
-    }
+    protected override void OnInitialized()
+        => _search = new(term => _searchService.SearchAsync(term, _user.Id), InvokeAsync, DispatchExceptionAsync, StateHasChanged);
 
     private async Task OnShown()
     {
@@ -91,17 +74,7 @@
     }
 
     private void UpdateSearchTerm(ChangeEventArgs e)
-    {
-        _searchTerm = e.Value as string;
-
-        _timer?.Stop();
-        _timer?.Start();
-
-        // A lookup still running is for an older term now.
-        _lookup++;
-        _isLoading = true;
-        StateHasChanged();
-    }
+        => _search.Update(e.Value as string);
 
     private async Task OnSelectedCard(Card card)
     {
@@ -123,33 +96,6 @@
         await _js.InvokeVoidAsync("closeDropdowns");
     }
 
-    // The timer calls this off the renderer's thread. The lookup runs on it, so a failure reaches the error UI rather
-    // than escaping unhandled.
-    private void Filter(object? sender, ElapsedEventArgs e) => _ = InvokeAsync(FilterAsync);
-
-    private async Task FilterAsync()
-    {
-        var lookup = _lookup;
-        var term = _searchTerm;
-
-        try
-        {
-            var cards = await _searchService.SearchAsync(term, _user.Id);
-
-            if (lookup != _lookup)
-                return;
-
-            _resultCards = cards;
-            _searched = !string.IsNullOrWhiteSpace(term);
-            _isLoading = false;
-            StateHasChanged();
-        }
-        catch (Exception exception)
-        {
-            await DispatchExceptionAsync(exception);
-        }
-    }
-
     void IDisposable.Dispose()
-        => _timer?.Dispose();
+        => _search.Dispose();
 }
