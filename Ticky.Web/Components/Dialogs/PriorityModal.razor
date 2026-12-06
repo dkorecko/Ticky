@@ -4,14 +4,14 @@
     <div class="flex w-36 flex-col gap-1">
         @foreach (var priority in Enum.GetValues<CardPriority>())
         {
-            <div class="priority-selector-item" @onclick="() => _pick(priority)">
+            <button type="button" class="priority-selector-item" aria-pressed="@(_current == priority ? "true" : "false")" @onclick="() => _pick(priority)">
                 <PriorityLabel Priority="priority"/>
 
                 @if (_current == priority)
                 {
                     <i class="fa fa-check text-icon" title="Selected"></i>
                 }
-            </div>
+            </button>
         }
     </div>
 </ActionModal>

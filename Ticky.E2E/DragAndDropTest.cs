@@ -114,6 +114,21 @@ public class DragAndDropTest : BrowserTest
     }
 
     [Test]
+    public async Task Card_PressedOnItsTitle_IsDragged()
+    {
+        // The title is a button, so the card can be opened from the keyboard. Pressing it must still pick the card up.
+        var board = await CreateBoardAsync();
+        var page = await OpenAsync(board);
+        var card = (await page.CardsAsync(board.Columns[0]))[0];
+
+        await page.DragAsync(card, board.Columns[1], grip: "h5 button");
+
+        Assert.That(await page.PickUpsAsync(), Is.EqualTo(1), "The drag didn't start.");
+        await page.AssertInColumnAsync(card, board.Columns[1]);
+        await AssertNothingWentWrongAsync(page);
+    }
+
+    [Test]
     public async Task Card_DroppedOnAFullColumn_GoesBack()
     {
         var board = await CreateBoardAsync();

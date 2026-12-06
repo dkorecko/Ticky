@@ -105,11 +105,11 @@
                                 { "Export project", () => { _exportProjectModal?.Open(project); return Task.CompletedTask; } },
                                 { "Delete project", () => _deleteProjectModal?.OpenDialog(project) }
                             }'>
-                                <div class="btn-transparent btn flex h-full !p-1">
+                                <span class="btn-transparent btn flex h-full !p-1">
                                     <span class="material-symbols-rounded g-icon self-center leading-none" title="Project options">
                                         more_horiz
                                     </span>
-                                </div>
+                                </span>
                             </Dropdown>
                         }
                     </div>

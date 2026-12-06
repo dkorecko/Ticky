@@ -7,9 +7,9 @@
 	<FocusTrap @ref="_trap" Active="_trapActive" Class="outline-none">
 		<section class="flex w-full flex-row items-center justify-between px-2 py-4">
 			<h5 class="font-semibold">@Title</h5>
-			<a class="material-symbols-rounded g-icon self-center" @onclick="Close" title="Cancel">
+			<button type="button" class="material-symbols-rounded g-icon self-center" @onclick="Close" title="Cancel" aria-label="Cancel">
 				close
-			</a>
+			</button>
 		</section>
 		<HorizontalSeparator/>
 		<div class="p-2">
