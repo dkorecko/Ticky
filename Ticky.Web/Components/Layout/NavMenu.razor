@@ -21,11 +21,11 @@
         </div>
         <div @ref="_dropdownElement" class="dropdown absolute top-4 left-0 hidden">
             <div class="dropdown-box !w-full">
-                @if (_isLoading)
+                @if (_search.IsLoading)
                 {
                     <SearchResultsSkeleton />
                 }
-                else if (_resultCards.Count == 0)
+                else if (_search.Results.Count == 0)
                 {
                     <div class="px-3 py-2 text-xs">
                         No results have been found.
@@ -33,7 +33,7 @@
                 }
                 else
                 {
-                    foreach (var result in _resultCards)
+                    foreach (var result in _search.Results)
                     {
                         <button type="button" class="flex w-full cursor-pointer flex-col justify-between px-3 py-2 text-left text-xs hover:bg-dropdown-option focus-visible:bg-dropdown-option" @onclick='() => GoToCard(result.Column.BoardId, result.Id)'>
                             <span class="flex w-full flex-row justify-between gap-3">
@@ -253,14 +253,7 @@
     [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
     private User _user { get; set; } = default!;
 
-    private Timer? _timer;
-    private string? _searchTerm;
-    private bool _isLoading;
-
-    /// <summary>Counts changes to the search term, so a lookup that finishes after a newer one has started is ignored.</summary>
-    private int _lookup;
-
-    private List<Card> _resultCards = [];
+    private DebouncedSearch<Card> _search = default!;
 
     private ElementReference? _triggerElement;
     private ElementReference? _dropdownElement;
@@ -272,6 +265,7 @@
 
     protected override void OnInitialized()
     {
+        _search = new(term => _searchService.SearchAsync(term, _user.Id), InvokeAsync, DispatchExceptionAsync, StateHasChanged);
         _navigationManager.LocationChanged += OnLocationChanged;
     }
 
@@ -290,25 +284,10 @@
             return;
 
         StateHasChanged();
-
-        _timer = new Timer(Constants.Limits.DEBOUNCE_TIME_IN_MS);
-        _timer.Stop();
-        _timer.Elapsed += Filter;
-        _timer.AutoReset = false;
     }
 
     private void UpdateSearchTerm(ChangeEventArgs e)
-    {
-        _searchTerm = e.Value as string;
-
-        _timer?.Stop();
-        _timer?.Start();
-
-        // A lookup still running is for an older term now.
-        _lookup++;
-        _isLoading = true;
-        StateHasChanged();
-    }
+        => _search.Update(e.Value as string);
 
     private async Task GoToCard(int boardId, int cardId)
     {
@@ -321,36 +300,10 @@
         await _js.InvokeVoidAsync("openDropDownOnElementPosition", _dropdownElement, _triggerElement, true);
     }
 
-    // The timer calls this off the renderer's thread. The lookup runs on it, so a failure reaches the error UI rather
-    // than escaping unhandled.
-    private void Filter(object? sender, ElapsedEventArgs e) => _ = InvokeAsync(FilterAsync);
-
-    private async Task FilterAsync()
-    {
-        var lookup = _lookup;
-        var term = _searchTerm;
-
-        try
-        {
-            var cards = await _searchService.SearchAsync(term, _user.Id);
-
-            if (lookup != _lookup)
-                return;
-
-            _resultCards = cards;
-            _isLoading = false;
-            StateHasChanged();
-        }
-        catch (Exception exception)
-        {
-            await DispatchExceptionAsync(exception);
-        }
-    }
-
     void IDisposable.Dispose()
     {
         _navigationManager.LocationChanged -= OnLocationChanged;
-        _timer?.Dispose();
+        _search.Dispose();
     }
 
     private async Task ToggleMenu(ElementReference button)
