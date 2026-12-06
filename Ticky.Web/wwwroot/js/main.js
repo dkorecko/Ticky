@@ -130,6 +130,8 @@ let lastClosedX = null
 let lastClosedY = null
 let lastClickTarget = null
 let lastOpenedFromTrigger = null
+// A field that closeDropdowns gave focus back to: that focus must not open its results again.
+let refocusedField = null
 let isPreviousDropdownClosingAnimComplete = true
 
 function triggerConfetti(x, y) {
@@ -162,8 +164,14 @@ document.addEventListener('mouseup', (event) => {
         lastClosedX = event.clientX
         lastClosedY = event.clientY
 
-        if (lastOpenedFromTrigger === event.target) {
-            lastClickTarget = event.target
+        // A click on what opened it closes it for good, rather than closing and reopening it. The click usually lands on
+        // something inside the trigger, such as the priority pill in its button.
+        if (lastOpenedFromTrigger?.contains(event.target)) {
+            // A field such as the search box keeps its results open while you click about in it.
+            if (lastOpenedFromTrigger.hasAttribute('data-keeps-dropdown-open'))
+                return
+
+            lastClickTarget = lastOpenedFromTrigger
             //console.log('settign lastClickTarget')
         }
 
@@ -184,6 +192,63 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault()
     closeDropdowns()
 }, true)
+
+// In an open menu (role=menu), the arrow keys, Home and End move between its items, as screen readers announce a menu
+// to work. Tab still moves through them too.
+document.addEventListener('keydown', (event) => {
+    if (!openDropdown || event.isComposing || !openDropdown.contains(document.activeElement))
+        return
+
+    const menu = openDropdown.querySelector('[role=menu]')
+    if (!menu)
+        return
+
+    const items = Array.from(menu.querySelectorAll('[role=menuitem]:not([disabled])'))
+    const index = items.indexOf(document.activeElement)
+    let next
+    switch (event.key) {
+        case 'ArrowDown': next = items[(index + 1) % items.length]; break
+        case 'ArrowUp': next = items[(index - 1 + items.length) % items.length]; break
+        case 'Home': next = items[0]; break
+        case 'End': next = items[items.length - 1]; break
+        default: return
+    }
+
+    event.preventDefault()
+    next?.focus()
+})
+
+// ArrowDown or ArrowUp on a menu's trigger opens the menu at its first or last item, or moves into it if it is open.
+// Dropdown.razor puts the menu right after its trigger.
+document.addEventListener('keydown', (event) => {
+    if ((event.key !== 'ArrowDown' && event.key !== 'ArrowUp') || event.isComposing || event.altKey || event.ctrlKey || event.metaKey)
+        return
+
+    const trigger = event.target.closest?.('.dropdown-trigger')
+    const dropdownElement = trigger?.nextElementSibling
+    if (!dropdownElement?.querySelector('[role=menu]'))
+        return
+
+    event.preventDefault()
+    const toLast = event.key === 'ArrowUp'
+
+    if (openDropdown === dropdownElement)
+        focusMenuItem(dropdownElement, toLast)
+    else
+        onDropdownTriggerKeyed(dropdownElement, trigger, toLast)
+})
+
+// Focus leaving an open menu for anything but its trigger (Tab past its last item, say) closes it, as a click elsewhere
+// does. Popups and search results stay as they are: their fields can sit apart from them.
+document.addEventListener('focusin', (event) => {
+    if (!openDropdown || !openDropdown.querySelector('[role=menu]'))
+        return
+
+    if (openDropdown.contains(event.target) || lastOpenedFromTrigger?.contains(event.target))
+        return
+
+    closeDropdowns()
+})
 
 function resetLastClosed() {
     lastClosedX = null
@@ -218,6 +283,8 @@ function closeDropdowns() {
     // opened the popup or, if that can't take focus, to the dialog it is in, so the next Escape closes that.
     const focused = document.activeElement
     if (targetDropdown.contains(focused) || (focused === document.body && trigger?.closest('[role=dialog]'))) {
+        if (trigger?.hasAttribute('data-keeps-dropdown-open'))
+            refocusedField = trigger
         trigger?.focus({ preventScroll: true })
 
         if (document.activeElement !== trigger)
@@ -267,7 +334,7 @@ function openDropDownOnElementPosition(dropdownElement, triggerElement, matchTri
     }, isPreviousDropdownClosingAnimComplete ? 0 : 100))
 }
 
-function onDropdownTriggerClicked(clientX, clientY, dropdownElement) {
+function onDropdownTriggerClicked(clientX, clientY, dropdownElement, triggerElement = null) {
     if (!dropdownElement)
         return
 
@@ -280,7 +347,102 @@ function onDropdownTriggerClicked(clientX, clientY, dropdownElement) {
 
     positionDropdown(dropdownElement, clientX + OPEN_OFFSET, clientY + OPEN_OFFSET);
     openDropdown = dropdownElement;
+    lastOpenedFromTrigger = triggerElement;
 }
+
+// Results under a field, such as the search box: shown when it gets focus, is clicked or typed in, and never toggled
+// closed by those (Escape or a click elsewhere closes them). The field needs data-keeps-dropdown-open. Focus that
+// comes back to the field when its results close (Escape on a result, or picking one) leaves them closed.
+function openDropDownUnderField(dropdownElement, fieldElement, onFocus = false) {
+    if (onFocus && refocusedField === fieldElement) {
+        refocusedField = null
+        return Promise.resolve(false)
+    }
+    refocusedField = null
+
+    if (!dropdownElement || !fieldElement || openDropdown === dropdownElement || lastOpenedFromTrigger === fieldElement)
+        return Promise.resolve(true)
+
+    closeDropdowns()
+    return openDropDownOnElementPosition(dropdownElement, fieldElement, true)
+}
+
+// Enter or Space on a menu's trigger: there's no pointer to open at, so the menu opens under the trigger, and focus goes
+// to its first item (its last for ArrowUp) so Tab and Escape work from there. Pressed again while the menu is open, it
+// closes the menu.
+async function onDropdownTriggerKeyed(dropdownElement, triggerElement, toLast = false) {
+    if (!dropdownElement || !triggerElement)
+        return
+
+    if (openDropdown === dropdownElement) {
+        closeDropdowns()
+        return
+    }
+
+    closeDropdowns()
+
+    // Focus is only taken into the menu if it is still on the trigger: opening can wait for a closing menu to finish,
+    // and the user may have moved on meanwhile.
+    if (await openDropDownOnElementPosition(dropdownElement, triggerElement) && document.activeElement === triggerElement)
+        focusMenuItem(dropdownElement, toLast)
+}
+
+function focusMenuItem(dropdownElement, toLast) {
+    const items = dropdownElement.querySelectorAll('[role=menuitem]:not([disabled])')
+    items[toLast ? items.length - 1 : 0]?.focus({ preventScroll: true })
+}
+
+// A control removed while it has focus, such as a deadline's remove button once the deadline is gone, drops focus to
+// the page, out of the dialog it was in, where Escape and Tab no longer reach the dialog. Focus moves instead to the
+// first control left in the nearest part of the dialog still there, e.g. the deadline's edit button in the same row.
+const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+
+// The focused control in a dialog, with its ancestors up to the dialog, nearest first: once it is removed, the part of
+// the page above it can't be found from it any more.
+let focusedInDialog = null
+
+document.addEventListener('focusin', (event) => {
+    const dialog = event.target.closest?.('[role=dialog]')
+    if (!dialog) {
+        focusedInDialog = null
+        return
+    }
+
+    const ancestors = []
+    for (let element = event.target.parentElement; element && element !== dialog; element = element.parentElement)
+        ancestors.push(element)
+    ancestors.push(dialog)
+    focusedInDialog = { element: event.target, ancestors }
+})
+
+new MutationObserver(() => {
+    if (!focusedInDialog || focusedInDialog.element.isConnected || document.activeElement !== document.body)
+        return
+
+    const { ancestors } = focusedInDialog
+    focusedInDialog = null
+
+    // A dialog that closed (DevityDialog marks it data-active=False) leaves nothing to keep focus in; it gives focus back
+    // itself.
+    const dialog = ancestors[ancestors.length - 1]
+    if (!dialog.isConnected || dialog.dataset.active === 'False' || !dialog.getClientRects().length)
+        return
+
+    // The nearest part still there that holds a control: one left empty, such as the list of linked cards after the last
+    // is removed, passes on to the part around it, with the Link button.
+    for (const place of ancestors) {
+        if (!place.isConnected)
+            continue
+
+        const control = Array.from(place.querySelectorAll(FOCUSABLE)).find(element => element.getClientRects().length > 0)
+        if (control) {
+            control.focus({ preventScroll: true })
+            return
+        }
+    }
+
+    dialog.focus({ preventScroll: true })
+}).observe(document.documentElement, { childList: true, subtree: true })
 
 async function copyText(text) {
     

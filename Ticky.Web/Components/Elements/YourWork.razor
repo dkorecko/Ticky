@@ -6,8 +6,8 @@
     <div class="flex flex-row flex-wrap items-center justify-between gap-2">
         <h5 class="font-semibold">Your work</h5>
         <div class="flex flex-row gap-1 rounded-button border border-line p-0.5 text-sm">
-            <label data-active=@((!_showAll).ToString()) class="detail-tab" @onclick="() => _showAll = false">Due soon@(_dueCount > 0 ? $" ({_dueCount})" : string.Empty)</label>
-            <label data-active=@(_showAll.ToString()) class="detail-tab" @onclick="() => _showAll = true">Assigned@(_cards?.Count > 0 ? $" ({_cards.Count})" : string.Empty)</label>
+            <button type="button" data-active=@((!_showAll).ToString()) class="detail-tab" aria-pressed="@(!_showAll ? "true" : "false")" @onclick="() => _showAll = false">Due soon@(_dueCount > 0 ? $" ({_dueCount})" : string.Empty)</button>
+            <button type="button" data-active=@(_showAll.ToString()) class="detail-tab" aria-pressed="@(_showAll ? "true" : "false")" @onclick="() => _showAll = true">Assigned@(_cards?.Count > 0 ? $" ({_cards.Count})" : string.Empty)</button>
         </div>
     </div>
 

@@ -21,15 +21,10 @@
 
                 @if (BoardMembers.Count > 2)
                 {
-                    if (Model.ExpandAssignedUsersSection)
-                    {
-                        <i class="fa fa-chevron-down edit-icon" @onclick="SwitchUserAssignedCollapse" title="Collapse"></i>
-                    }
-
-                    else
-                    {
-                        <i class="fa fa-chevron-up edit-icon" @onclick="SwitchUserAssignedCollapse" title="Expand"></i>
-                    }
+                    @* One button for both states, so it keeps focus when pressed. Its name is the section's, and
+                       aria-expanded says whether it is open, so a screen reader doesn't say that twice. *@
+                    <button type="button" class='fa @(Model.ExpandAssignedUsersSection ? "fa-chevron-down" : "fa-chevron-up") edit-icon' @onclick="SwitchUserAssignedCollapse"
+                            title='@(Model.ExpandAssignedUsersSection ? "Collapse" : "Expand") assigned users' aria-label="Assigned users" aria-expanded='@(Model.ExpandAssignedUsersSection ? "true" : "false")'></button>
                 }
             </div>
             <div class="grid grid-cols-2 gap-1.5 xs:grid-cols-3">
@@ -64,15 +59,9 @@
 
                 @if (BoardLabels.Count > 3)
                 {
-                    if (Model.ExpandLabelsSection)
-                    {
-                        <i class="fa fa-chevron-down edit-icon" @onclick="SwitchLabelsCollapse" title="Collapse"></i>
-                    }
-
-                    else
-                    {
-                        <i class="fa fa-chevron-up edit-icon" @onclick="SwitchLabelsCollapse" title="Expand"></i>
-                    }
+                    @* As above. *@
+                    <button type="button" class='fa @(Model.ExpandLabelsSection ? "fa-chevron-down" : "fa-chevron-up") edit-icon' @onclick="SwitchLabelsCollapse"
+                            title='@(Model.ExpandLabelsSection ? "Collapse" : "Expand") labels' aria-label="Labels" aria-expanded='@(Model.ExpandLabelsSection ? "true" : "false")'></button>
                 }
             </div>
             <div class="flex flex-col gap-2">
@@ -84,9 +73,9 @@
                         <div class="flex min-w-0 flex-row items-center justify-between gap-3">
                             <LabelView Label="label" Class="min-w-0 truncate !text-sm !font-semibold" />
                             <div class="label-seg" role="group" aria-label="Filter by @label.Name">
-                                <button type="button" class="label-seg-opt @(state == LabelFilter.None ? "is-active" : "")" aria-pressed="@(state == LabelFilter.None)" @onclick="() => SetLabelFilter(label.Id, LabelFilter.None)" title="Don't filter by this label">Off</button>
-                                <button type="button" class="label-seg-opt label-seg-opt--include @(state == LabelFilter.Include ? "is-active" : "")" aria-pressed="@(state == LabelFilter.Include)" @onclick="() => SetLabelFilter(label.Id, LabelFilter.Include)" title="Show only cards with this label">Include</button>
-                                <button type="button" class="label-seg-opt label-seg-opt--exclude @(state == LabelFilter.Exclude ? "is-active" : "")" aria-pressed="@(state == LabelFilter.Exclude)" @onclick="() => SetLabelFilter(label.Id, LabelFilter.Exclude)" title="Hide cards with this label">Exclude</button>
+                                <button type="button" class="label-seg-opt @(state == LabelFilter.None ? "is-active" : "")" aria-pressed="@(state == LabelFilter.None ? "true" : "false")" @onclick="() => SetLabelFilter(label.Id, LabelFilter.None)" title="Don't filter by this label">Off</button>
+                                <button type="button" class="label-seg-opt label-seg-opt--include @(state == LabelFilter.Include ? "is-active" : "")" aria-pressed="@(state == LabelFilter.Include ? "true" : "false")" @onclick="() => SetLabelFilter(label.Id, LabelFilter.Include)" title="Show only cards with this label">Include</button>
+                                <button type="button" class="label-seg-opt label-seg-opt--exclude @(state == LabelFilter.Exclude ? "is-active" : "")" aria-pressed="@(state == LabelFilter.Exclude ? "true" : "false")" @onclick="() => SetLabelFilter(label.Id, LabelFilter.Exclude)" title="Hide cards with this label">Exclude</button>
                             </div>
                         </div>
                     }

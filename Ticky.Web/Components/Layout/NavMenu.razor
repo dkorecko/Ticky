@@ -17,7 +17,8 @@
                 <img height="25" width="37" src="/assets/ticky-light.svg" alt="Ticky app logo" class="block dark:hidden" />
                 <img height="25" width="37" src="/assets/ticky-dark.svg" alt="Ticky app logo" class="hidden dark:block" />
             </NavLink>
-            <input @ref="_triggerElement" class="input-field w-full" type="search" placeholder="Search for tasks ..." @oninput="UpdateSearchTerm" @onclick="OpenSearchResults" @onclick:stopPropagation=true/>
+            <input @ref="_triggerElement" class="input-field w-full" type="search" placeholder="Search for tasks ..." data-keeps-dropdown-open
+                   @oninput="UpdateSearchTerm" @onfocus="() => OpenSearchResults(true)" @onclick="() => OpenSearchResults()" @onclick:stopPropagation=true/>
         </div>
         <div @ref="_dropdownElement" class="dropdown absolute top-4 left-0 hidden">
             <div class="dropdown-box !w-full">
@@ -286,8 +287,13 @@
         StateHasChanged();
     }
 
-    private void UpdateSearchTerm(ChangeEventArgs e)
-        => _search.Update(e.Value as string);
+    private async Task UpdateSearchTerm(ChangeEventArgs e)
+    {
+        _search.Update(e.Value as string);
+
+        // Escape closes the results, and typing on brings them back.
+        await OpenSearchResults();
+    }
 
     private async Task GoToCard(int boardId, int cardId)
     {
@@ -295,9 +301,10 @@
         await _js.InvokeVoidAsync("closeDropdowns");
     }
 
-    private async Task OpenSearchResults()
+    // On focus as well as on click, so the results show for keyboard users too.
+    private async Task OpenSearchResults(bool onFocus = false)
     {
-        await _js.InvokeVoidAsync("openDropDownOnElementPosition", _dropdownElement, _triggerElement, true);
+        await _js.InvokeVoidAsync("openDropDownUnderField", _dropdownElement, _triggerElement, onFocus);
     }
 
     void IDisposable.Dispose()

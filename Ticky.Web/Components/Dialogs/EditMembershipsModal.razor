@@ -28,16 +28,16 @@
                     string avatarId = $"member_avatar_{i}";
                     bool isSelf = membership.UserId.Equals(_user.Id);
                     <div class="flex flex-row items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-text/[0.04] dark:hover:bg-textDark/[0.05]">
-                        <div id="@avatarId" @onclick="() => MainLayout.UserInfoModal?.Open(avatarId, membership.UserId)" class="avatar shrink-0 cursor-pointer" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@membership.User.ProfilePictureFileName');"></div>
+                        <button type="button" id="@avatarId" @onclick="() => MainLayout.UserInfoModal?.Open(avatarId, membership.UserId)" class="avatar shrink-0 cursor-pointer" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@membership.User.ProfilePictureFileName');" title="@membership.User.DisplayName" aria-label="@membership.User.DisplayName"></button>
                         <span class="min-w-0 flex-1 truncate font-medium">@membership.User.DisplayName @(isSelf ? "(you)" : string.Empty)</span>
                         <Dropdown Disabled="@isSelf" Actions='new() {
                             { "Admin", async () => await ChangeAdmin(membership.UserId, true)},
                             { "Member", async () => await ChangeAdmin(membership.UserId, false)}
                         }'>
-                            <div class='role-select @(isSelf ? "role-select-disabled" : string.Empty)'>
+                            <span class='role-select @(isSelf ? "role-select-disabled" : string.Empty)'>
                                 @(membership.IsAdmin ? "Admin" : "Member")
                                 <span class="material-symbols-rounded !text-lg" title="Change role">keyboard_arrow_down</span>
-                            </div>
+                            </span>
                         </Dropdown>
                         <button type="button" disabled="@isSelf" @onclick="() => RemoveUser(membership.UserId)" class='material-symbols-rounded icon-button !text-lg hover:!text-red-button @(isSelf ? "disabled-icon" : string.Empty)' title="Remove member">delete</button>
                     </div>
@@ -57,7 +57,7 @@
                     {
                         string avatarId = $"project_member_avatar_{i}";
                         <div class="flex flex-row items-center gap-3 rounded-lg px-2 py-2 text-sm">
-                            <div id="@avatarId" @onclick="() => MainLayout.UserInfoModal?.Open(avatarId, membership.UserId)" class="avatar shrink-0 cursor-pointer" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@membership.User.ProfilePictureFileName');"></div>
+                            <button type="button" id="@avatarId" @onclick="() => MainLayout.UserInfoModal?.Open(avatarId, membership.UserId)" class="avatar shrink-0 cursor-pointer" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@membership.User.ProfilePictureFileName');" title="@membership.User.DisplayName" aria-label="@membership.User.DisplayName"></button>
                             <span class="min-w-0 flex-1 truncate font-medium">@membership.User.DisplayName @(membership.UserId.Equals(_user.Id) ? "(you)" : string.Empty)</span>
                             <div class="role-select role-select-disabled">
                                 @(membership.IsAdmin ? "Admin" : "Member")
@@ -174,18 +174,23 @@
     /// manage the members, or the board or project is gone. The page is told about a change that went through even when
     /// the dialog closes, or was opened again for something else meanwhile.
     /// </summary>
-    private async Task AfterChangeAsync(IOperationResult result)
+    /// <returns>Whether the dialog is still open.</returns>
+    private async Task<bool> AfterChangeAsync(IOperationResult result)
     {
         var opening = CurrentOpening;
         MainLayout.Report(result);
 
-        if (result.Status != OperationStatus.Forbidden && await LoadAsync(opening))
+        var stillOpen = result.Status != OperationStatus.Forbidden && await LoadAsync(opening);
+
+        if (stillOpen)
             StateHasChanged();
         else
             await CloseAsync(opening);
 
         if (result.Succeeded)
             await OnSubmit.InvokeAsync();
+
+        return stillOpen;
     }
 
     private void OnInviteTextChanged(ChangeEventArgs e)
@@ -206,8 +211,15 @@
             ? await _membershipService.SetBoardAdminAsync(boardId, _user.Id, memberId, value)
             : await _membershipService.SetProjectAdminAsync(_projectId, _user.Id, memberId, value));
 
-    private async Task RemoveUser(int memberId) =>
-        await AfterChangeAsync(_boardId is { } boardId
+    private async Task RemoveUser(int memberId)
+    {
+        var result = _boardId is { } boardId
             ? await _membershipService.RemoveBoardMemberAsync(boardId, _user.Id, memberId)
-            : await _membershipService.RemoveProjectMemberAsync(_projectId, _user.Id, memberId));
+            : await _membershipService.RemoveProjectMemberAsync(_projectId, _user.Id, memberId);
+
+        // The removed member's row took the pressed button with it, and focus left on the page would leave Escape with
+        // nothing to close. The e-mail field is where the dialog starts, so focus goes there.
+        if (await AfterChangeAsync(result) && result.Succeeded && FocusElement is ElementReference field)
+            await field.FocusAsync();
+    }
 }

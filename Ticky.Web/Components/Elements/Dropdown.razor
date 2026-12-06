@@ -1,15 +1,15 @@
 ﻿@inject IJSRuntime _js
 
-<div @ref="_element" @onclick="OpenMenu" @onclick:stopPropagation="true">
+<button type="button" @ref="_element" class="dropdown-trigger block text-left" disabled="@Disabled" aria-haspopup="menu" @onclick="OpenMenu" @onclick:stopPropagation="true">
 	@ChildContent
-</div>
+</button>
 
 <div @ref="_dropdownElement" class="dropdown dropdown-animate fixed top-0 left-0 z-10 hidden">
-	<div class="dropdown-box">
+	<div class="dropdown-box" role="menu">
 		@foreach(var action in Actions) 
 		{
-			<div class='cursor-pointer @(action.Key.Contains("Delete") || action.Key.Contains("Log out") ? "text-red-button" : string.Empty) rounded-lg px-8 py-1 transition-all hover:bg-secondary/30 dark:hover:bg-secondaryDark/30'
-				 @onclick="() => RunAction(action.Value)" @onclick:stopPropagation="true">@action.Key</div>
+			<button type="button" role="menuitem" class='block w-full cursor-pointer text-left @(action.Key.Contains("Delete") || action.Key.Contains("Log out") ? "text-red-button" : string.Empty) rounded-lg px-8 py-1 transition-all hover:bg-secondary/30 dark:hover:bg-secondaryDark/30'
+				 @onclick="() => RunAction(action.Value)" @onclick:stopPropagation="true">@action.Key</button>
 		}
 	</div>
 </div>
@@ -35,7 +35,12 @@
 		if (Disabled)
 			return;
 
-		await _js.InvokeVoidAsync("onDropdownTriggerClicked", e.ClientX, e.ClientY, _dropdownElement);
+		// A click from Enter or Space has no pointer (Detail 0), so the menu opens under the trigger with its first item
+		// focused, and the same key on the trigger closes it again.
+		if (e.Detail == 0)
+			await _js.InvokeVoidAsync("onDropdownTriggerKeyed", _dropdownElement, _element);
+		else
+			await _js.InvokeVoidAsync("onDropdownTriggerClicked", e.ClientX, e.ClientY, _dropdownElement, _element);
 	}
 
 	// The menu closes while the action is still going (it may open a dialog), and the action is awaited after that, so a

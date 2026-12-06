@@ -24,18 +24,20 @@
                         { "Clone board", () => _cloneBoardModal?.Open(Board) },
                         { "Delete board", async () => await DeleteConfirmationDialog.OpenDialog(Board) }
                     }'>
-                    <div class="btn-transparent btn flex h-min !p-1">
+                    <span class="btn-transparent btn flex h-min !p-1">
                     <span class="material-symbols-rounded g-icon self-center leading-none" title="Board options">
                             more_horiz
                         </span>
-                    </div>
+                    </span>
                 </Dropdown>
             }
         </div>
     </div>
 
     <div class="flex flex-col gap-1">
-        <h4>@Board.Name</h4>
+        @* The card opens on a click anywhere on it. The name is a link to the board so the card can be reached with Tab,
+           and opened in a new tab too; it doesn't also run the card's handler. *@
+        <h4><a href="@($"{Constants.Mappings.BOARD_PATH}/{Board.Id}")" class="wrap-anywhere" @onclick:stopPropagation="true">@Board.Name</a></h4>
         <label class="subtext">@Board.Description</label>
     </div>
 

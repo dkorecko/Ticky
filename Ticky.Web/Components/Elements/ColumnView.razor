@@ -46,11 +46,11 @@
                     { "Delete column", async () => await OpenDeleteColumnDialog(Column) },
                     { $"{(Column.Collapsed ? "Expand" : "Collapse")} column", async () => await ExpandOrCollapseColumn(Column.Id) },
                 }'>
-                <div class="smooth-animation rounded-button flex h-full cursor-pointer text-subtext hover:bg-text/10 dark:text-subtextDark dark:hover:bg-textDark/10">
+                <span class="smooth-animation rounded-button flex h-full cursor-pointer text-subtext hover:bg-text/10 dark:text-subtextDark dark:hover:bg-textDark/10">
                     <span class="material-symbols-rounded g-icon self-center" title="Column options">
                             more_horiz
                         </span>
-                    </div>
+                    </span>
                 </Dropdown>
             </div>
         }
@@ -70,9 +70,10 @@
                  class="select-none h-min w-full">
                 @if (!AddingCardHere && !_closingForm)
                 {
-                    <div class="btn btn-purple font-semibold" title="New card">
+                    @* The click reaches the handler around it, which opens the form. *@
+                    <button type="button" class="btn btn-purple font-semibold" title="New card">
                         <span>New card</span>
-                    </div>
+                    </button>
                 }
                 else
                 {
@@ -81,9 +82,9 @@
                          @onkeydown='async e => { if (e.Key == "Escape") await AddingSetter.InvokeAsync(-1); }'>
                         <div class="flex w-full flex-row items-center justify-between text-sm font-semibold">
                             <label>Create new card</label>
-                            <a class="material-symbols-rounded g-icon self-center" @onclick="() => AddingSetter.InvokeAsync(-1)" @onclick:stopPropagation=true title="Cancel">
+                            <button type="button" class="material-symbols-rounded g-icon self-center" @onclick="() => AddingSetter.InvokeAsync(-1)" @onclick:stopPropagation=true title="Cancel" aria-label="Cancel">
                                 close
-                            </a>
+                            </button>
                         </div>
 
                         <textarea class="input-field h-16 resize-none" data-enter-submits
