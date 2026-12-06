@@ -126,12 +126,12 @@ function stopFollowingViewportWithSheet() {
 }
 
 let openDropdown = null
-let lastClosedX = null
-let lastClosedY = null
-let lastClickTarget = null
-let lastOpenedFromTrigger = null
-// A field that closeDropdowns gave focus back to: that focus must not open its results again.
-let refocusedField = null
+// What opened the open dropdown: a click on it closes the dropdown, and focus moving to it keeps a menu open.
+let openTrigger = null
+// A trigger whose next request to open is ignored, as it is the echo of what just closed its dropdown: the press on the
+// trigger that closed it arrives at .NET as a click, and focus given back to a search field as a focus event, and both
+// ask for it to open again. It lasts until the next press or key starts something new.
+let reopenBlockedFor = null
 let isPreviousDropdownClosingAnimComplete = true
 
 function triggerConfetti(x, y) {
@@ -155,36 +155,33 @@ document.addEventListener('keydown', (event) => {
         event.preventDefault();
 });
 
+window.addEventListener('pointerdown', () => reopenBlockedFor = null, true)
+
+// A click outside the open dropdown closes it. One on another trigger then opens that one, while one on its own trigger
+// closes it for good, rather than closing and reopening it. The click usually lands on something inside the trigger,
+// such as the priority pill in its button.
 document.addEventListener('mouseup', (event) => {
-    if (openDropdown) {
-        if (openDropdown.contains(event.target))
+    if (!openDropdown || openDropdown.contains(event.target))
+        return
+
+    if (openTrigger?.contains(event.target)) {
+        // A field such as the search box keeps its results open while you click about in it.
+        if (openTrigger.hasAttribute('data-keeps-dropdown-open'))
             return
 
-        //console.log('event mouseUp elsewhere')
-        lastClosedX = event.clientX
-        lastClosedY = event.clientY
-
-        // A click on what opened it closes it for good, rather than closing and reopening it. The click usually lands on
-        // something inside the trigger, such as the priority pill in its button.
-        if (lastOpenedFromTrigger?.contains(event.target)) {
-            // A field such as the search box keeps its results open while you click about in it.
-            if (lastOpenedFromTrigger.hasAttribute('data-keeps-dropdown-open'))
-                return
-
-            lastClickTarget = lastOpenedFromTrigger
-            //console.log('settign lastClickTarget')
-        }
-
-        closeDropdowns()
-
-        setTimeout(resetLastClosed, 500)
+        reopenBlockedFor = openTrigger
     }
+
+    closeDropdowns()
 })
 
 // Escape closes the open menu or popup, whether or not anything in it has focus (most menus and pickers have nothing
 // focusable), and goes no further: a dialog under it stays open for the next Escape, which closeDropdowns gives focus
 // to. Listening in the capture phase on window runs this before Blazor's handlers, which are on the document.
 window.addEventListener('keydown', (event) => {
+    // A key starts something new, as a press does (see reopenBlockedFor).
+    reopenBlockedFor = null
+
     if (event.key !== 'Escape' || event.isComposing || !openDropdown)
         return
 
@@ -244,27 +241,27 @@ document.addEventListener('focusin', (event) => {
     if (!openDropdown || !openDropdown.querySelector('[role=menu]'))
         return
 
-    if (openDropdown.contains(event.target) || lastOpenedFromTrigger?.contains(event.target))
+    if (openDropdown.contains(event.target) || openTrigger?.contains(event.target))
         return
 
     closeDropdowns()
 })
 
-function resetLastClosed() {
-    lastClosedX = null
-    lastClosedY = null
-    lastClickTarget = null
-    //console.log('reset lastClosed')
+/** Whether a request to open from this trigger is the echo of what just closed its dropdown; it is used up by asking. */
+function isReopenBlocked(trigger) {
+    if (!trigger || reopenBlockedFor !== trigger)
+        return false
+
+    reopenBlockedFor = null
+    return true
 }
 
 function closeDropdowns() {
     if (!openDropdown)
         return
 
-    //console.log('closing dropdown')
-
     let targetDropdown = openDropdown
-    const trigger = lastOpenedFromTrigger
+    const trigger = openTrigger
     stopFollowingViewportWithSheet()
     isPreviousDropdownClosingAnimComplete = false
     targetDropdown.classList.remove('dropdown-animate-in')
@@ -272,11 +269,10 @@ function closeDropdowns() {
     setTimeout(() => {
         targetDropdown.classList.add('hidden');
         isPreviousDropdownClosingAnimComplete = true
-        //console.log('hidden')
     }, 100);
 
     openDropdown = null
-    lastOpenedFromTrigger = null
+    openTrigger = null
 
     // Focus inside would drop to the page once the popup hides, e.g. when it closes after a save, and for a popup opened
     // in a dialog it may be there already (picking an option or its X takes it out of the field). Give it back to what
@@ -284,7 +280,7 @@ function closeDropdowns() {
     const focused = document.activeElement
     if (targetDropdown.contains(focused) || (focused === document.body && trigger?.closest('[role=dialog]'))) {
         if (trigger?.hasAttribute('data-keeps-dropdown-open'))
-            refocusedField = trigger
+            reopenBlockedFor = trigger
         trigger?.focus({ preventScroll: true })
 
         if (document.activeElement !== trigger)
@@ -301,25 +297,10 @@ function openDropDownOnElementId(dropdownElement, triggerElementId) {
 }
 
 function openDropDownOnElementPosition(dropdownElement, triggerElement, matchTriggerWidth = false) {
-    if (!dropdownElement || !triggerElement)
+    if (!dropdownElement || !triggerElement || isReopenBlocked(triggerElement))
         return Promise.resolve(false);
 
-    //console.log('dropdownElement')
-    //console.log(dropdownElement)
-
-    //console.log('triggerElement')
-    //console.log(triggerElement)
-
-    if (triggerElement === lastClickTarget) {
-        closeDropdowns();
-        resetLastClosed();
-        //console.log('matches lastClickTarget')
-        return Promise.resolve(false);
-    }
-
-    lastOpenedFromTrigger = triggerElement;
-    //console.log('lastOpened ')
-    //console.log(lastOpenedFromTrigger)
+    openTrigger = triggerElement;
 
     return new Promise(resolve => setTimeout(() => {
         const clientRect = triggerElement.getBoundingClientRect();
@@ -334,33 +315,24 @@ function openDropDownOnElementPosition(dropdownElement, triggerElement, matchTri
     }, isPreviousDropdownClosingAnimComplete ? 0 : 100))
 }
 
-function onDropdownTriggerClicked(clientX, clientY, dropdownElement, triggerElement = null) {
-    if (!dropdownElement)
+// A menu opened by a click opens at the pointer.
+function onDropdownTriggerClicked(clientX, clientY, dropdownElement, triggerElement) {
+    if (!dropdownElement || isReopenBlocked(triggerElement))
         return
-
-    if (lastClosedX == clientX && lastClosedY == clientY) {
-        closeDropdowns()
-        resetLastClosed()
-        //console.log('dropdwonTriggerclicked reset')
-        return
-    }
 
     positionDropdown(dropdownElement, clientX + OPEN_OFFSET, clientY + OPEN_OFFSET);
     openDropdown = dropdownElement;
-    lastOpenedFromTrigger = triggerElement;
+    openTrigger = triggerElement;
 }
 
 // Results under a field, such as the search box: shown when it gets focus, is clicked or typed in, and never toggled
 // closed by those (Escape or a click elsewhere closes them). The field needs data-keeps-dropdown-open. Focus that
 // comes back to the field when its results close (Escape on a result, or picking one) leaves them closed.
-function openDropDownUnderField(dropdownElement, fieldElement, onFocus = false) {
-    if (onFocus && refocusedField === fieldElement) {
-        refocusedField = null
+function openDropDownUnderField(dropdownElement, fieldElement) {
+    if (isReopenBlocked(fieldElement))
         return Promise.resolve(false)
-    }
-    refocusedField = null
 
-    if (!dropdownElement || !fieldElement || openDropdown === dropdownElement || lastOpenedFromTrigger === fieldElement)
+    if (!dropdownElement || !fieldElement || openDropdown === dropdownElement || openTrigger === fieldElement)
         return Promise.resolve(true)
 
     closeDropdowns()

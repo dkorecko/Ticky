@@ -18,7 +18,7 @@
                 <img height="25" width="37" src="/assets/ticky-dark.svg" alt="Ticky app logo" class="hidden dark:block" />
             </NavLink>
             <input @ref="_triggerElement" class="input-field w-full" type="search" placeholder="Search for tasks ..." data-keeps-dropdown-open
-                   @oninput="UpdateSearchTerm" @onfocus="() => OpenSearchResults(true)" @onclick="() => OpenSearchResults()" @onclick:stopPropagation=true/>
+                   @oninput="UpdateSearchTerm" @onfocus="OpenSearchResults" @onclick="OpenSearchResults" @onclick:stopPropagation=true/>
         </div>
         <div @ref="_dropdownElement" class="dropdown absolute top-4 left-0 hidden">
             <div class="dropdown-box !w-full">
@@ -302,9 +302,9 @@
     }
 
     // On focus as well as on click, so the results show for keyboard users too.
-    private async Task OpenSearchResults(bool onFocus = false)
+    private async Task OpenSearchResults()
     {
-        await _js.InvokeVoidAsync("openDropDownUnderField", _dropdownElement, _triggerElement, onFocus);
+        await _js.InvokeVoidAsync("openDropDownUnderField", _dropdownElement, _triggerElement);
     }
 
     void IDisposable.Dispose()
