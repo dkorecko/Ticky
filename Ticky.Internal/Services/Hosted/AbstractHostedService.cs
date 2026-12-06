@@ -11,6 +11,9 @@ public abstract class AbstractHostedService<T> : IHostedService
     private TimeSpan _untilStart;
     private TimeSpan _frequency;
 
+    /// <summary>1 while a run is going. Only one run of the job happens at a time.</summary>
+    private int _running;
+
     protected AbstractHostedService(
         IServiceScopeFactory serviceScopeFactory,
         TimeSpan untilStart,
@@ -53,8 +56,16 @@ public abstract class AbstractHostedService<T> : IHostedService
         return Task.CompletedTask;
     }
 
+    // The timer doesn't wait for a run to finish, so one that takes longer than the interval would otherwise overlap the
+    // next, e.g. sending the same reminder twice. A tick that comes while a run is still going is skipped.
     private async void DoWork(object? state)
     {
+        if (Interlocked.Exchange(ref _running, 1) == 1)
+        {
+            Logger.LogWarning("{Name} job is still running from before, so this run is skipped.", GetType().Name);
+            return;
+        }
+
         try
         {
             var startedAt = DateTime.Now;
@@ -71,6 +82,10 @@ public abstract class AbstractHostedService<T> : IHostedService
         catch (Exception ex)
         {
             Logger.LogError(ex, ex.Message);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _running, 0);
         }
     }
 

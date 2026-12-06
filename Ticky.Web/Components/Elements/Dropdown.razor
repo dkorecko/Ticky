@@ -19,8 +19,9 @@
 	[Parameter]
 	public required RenderFragment ChildContent { get; set; }
 
+	/// <summary>The menu's entries: each label with what choosing it does. A null task counts as done.</summary>
 	[Parameter]
-	public required Dictionary<string, Action> Actions { get; set; }
+	public required Dictionary<string, Func<Task?>> Actions { get; set; }
 
 	[Parameter]
 	public bool Disabled { get; set; }
@@ -29,7 +30,7 @@
 
 	private ElementReference? _dropdownElement;
 
-	private async void OpenMenu(MouseEventArgs e)
+	private async Task OpenMenu(MouseEventArgs e)
 	{
 		if (Disabled)
 			return;
@@ -37,9 +38,14 @@
 		await _js.InvokeVoidAsync("onDropdownTriggerClicked", e.ClientX, e.ClientY, _dropdownElement);
 	}
 
-	private async void RunAction(Action action)
+	// The menu closes while the action is still going (it may open a dialog), and the action is awaited after that, so a
+	// failure reaches the error UI rather than being lost.
+	private async Task RunAction(Func<Task?> action)
 	{
-		action.Invoke();
+		var running = action();
 		await _js.InvokeVoidAsync("closeDropdowns");
+
+		if (running is not null)
+			await running;
 	}
 }

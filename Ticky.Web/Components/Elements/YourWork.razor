@@ -158,7 +158,7 @@
                 return;
 
             _ticker = new System.Timers.Timer(1000);
-            _ticker.Elapsed += async (_, _) => await InvokeAsync(StateHasChanged);
+            _ticker.Elapsed += (_, _) => _ = InvokeAsync(StateHasChanged);
             _ticker.Start();
         }
         else

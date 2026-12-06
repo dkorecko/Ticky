@@ -575,7 +575,7 @@
         _navigationManager.NavigateTo($"{Constants.Mappings.LOGOUT_PATH}?passwordChanged=true", forceLoad: true);
     }
 
-    private async void OnSettingChanged(ChangeEventArgs e, Expression<Func<User, bool>> setter)
+    private async Task OnSettingChanged(ChangeEventArgs e, Expression<Func<User, bool>> setter)
     {
         ArgumentNullException.ThrowIfNull(_user);
 

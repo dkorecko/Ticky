@@ -691,11 +691,12 @@
         _timer.Start();
     }
 
-    private async void OnTimerTick(object? sender, ElapsedEventArgs e)
+    // The timer calls this off the renderer's thread, so the count goes up on the renderer's.
+    private void OnTimerTick(object? sender, ElapsedEventArgs e) => _ = InvokeAsync(() =>
     {
         _ongoingTimer = _ongoingTimer.Add(TimeSpan.FromSeconds(1));
-        await InvokeAsync(StateHasChanged);
-    }
+        StateHasChanged();
+    });
 
     private async Task PostComment()
     {
