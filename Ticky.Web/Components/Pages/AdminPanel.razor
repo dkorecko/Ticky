@@ -14,7 +14,7 @@
     <h2>App settings</h2>
 
     <section class="settings-menu">
-        <div data-active='@(_tab == 1 ? "true" : "false")' class="settings-menu-item" @onclick="() => GoToTab(1)">Users</div>
+        <button type="button" data-active='@(_tab == 1 ? "true" : "false")' aria-pressed='@(_tab == 1 ? "true" : "false")' class="settings-menu-item" @onclick="() => GoToTab(1)">Users</button>
     </section>
 
         <section class="flex w-full flex-col divide-y divide-line">

@@ -17,15 +17,17 @@
                                 { "Delete task", () => DeleteCardModal?.OpenDialog(Card) }
                             }'>
             @* Pinned to the top-right corner, so the hover box is as far from the card's top edge as from its right one. *@
-            <div class="btn-transparent btn -mt-1 -mr-1 -mb-3 flex !w-max !p-1">
+            <span class="btn-transparent btn -mt-1 -mr-1 -mb-3 flex !w-max !p-1">
                 <span class="material-symbols-rounded g-icon self-center leading-none" title="Card options">
                     more_horiz
                 </span>
-            </div>
+            </span>
         </Dropdown>
     </div>
+    @* The card opens on a click anywhere on it. The title is a button so the card can be reached with Tab and opened
+       with Enter or Space too; its click goes up to the card's handler. *@
     <h5 class="cursor-pointer wrap-anywhere">
-        @Card.Name
+        <button type="button" class="cursor-pointer text-left wrap-anywhere">@Card.Name</button>
     </h5>
     
     @if (Card.Assignees.Any())
