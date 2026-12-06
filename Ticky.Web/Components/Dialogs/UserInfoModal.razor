@@ -55,6 +55,9 @@
 
     private User? _targetUser;
 
+    /// <summary>Counts openings, so a lookup that finishes after another user was clicked is dropped.</summary>
+    private int _opening;
+
     private RenderFragment MembershipRow(string icon, string name, string type, bool isAdmin) =>@<div class="flex w-full items-center gap-2.5 rounded-button bg-secondary/5 px-2 py-1.5 dark:bg-secondaryDark/10">
         <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary/15 text-secondary dark:bg-secondaryDark/20 dark:text-secondaryDark">
             <i class="fa @icon text-xs"></i>
@@ -72,25 +75,39 @@
         </span>
     </div>;
 
-    public async void Open(string elementId, int? targetUserId)
+    // Called from click handlers that don't wait for it. A failure still reaches the error UI, rather than being dropped
+    // or taking the circuit down as an async void would.
+    public void Open(string elementId, int? targetUserId) => _ = OpenAsync(elementId, targetUserId);
+
+    private async Task OpenAsync(string elementId, int? targetUserId)
     {
+        var opening = ++_opening;
+
         if(!targetUserId.HasValue)
             return;
 
-        using var db = _dbContextFactory.CreateDbContext();
+        try
+        {
+            using var db = _dbContextFactory.CreateDbContext();
 
-        _targetUser = await db.Users
-            .AsNoTracking()
-            .Include(x => x.ProjectMemberships)
-                .ThenInclude(x => x.Project)
-            .Include(x => x.BoardMemberships)
-                .ThenInclude(x => x.Board)
-            .FirstOrDefaultAsync(x => x.Id.Equals(targetUserId.Value));
+            var targetUser = await db.Users
+                .AsNoTracking()
+                .Include(x => x.ProjectMemberships)
+                    .ThenInclude(x => x.Project)
+                .Include(x => x.BoardMemberships)
+                    .ThenInclude(x => x.Board)
+                .FirstOrDefaultAsync(x => x.Id.Equals(targetUserId.Value));
 
-        if(_targetUser is null)
-            return;
+            if(opening != _opening || targetUser is null)
+                return;
 
-        StateHasChanged();
-        _modalRef?.Open(elementId);
+            _targetUser = targetUser;
+            StateHasChanged();
+            _modalRef?.Open(elementId);
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
     }
 }
