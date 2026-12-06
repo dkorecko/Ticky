@@ -424,13 +424,24 @@ new MutationObserver(() => {
 
     // A dialog that closed (DevityDialog marks it data-active=False) leaves nothing to keep focus in; it gives focus back
     // itself.
-    const place = ancestors.find(element => element.isConnected)
-    const dialog = place?.closest('[role=dialog]')
-    if (!dialog || dialog.dataset.active === 'False' || !dialog.getClientRects().length)
+    const dialog = ancestors[ancestors.length - 1]
+    if (!dialog.isConnected || dialog.dataset.active === 'False' || !dialog.getClientRects().length)
         return
 
-    const control = Array.from(place.querySelectorAll(FOCUSABLE)).find(element => element.getClientRects().length > 0)
-    ;(control ?? dialog).focus({ preventScroll: true })
+    // The nearest part still there that holds a control: one left empty, such as the list of linked cards after the last
+    // is removed, passes on to the part around it, with the Link button.
+    for (const place of ancestors) {
+        if (!place.isConnected)
+            continue
+
+        const control = Array.from(place.querySelectorAll(FOCUSABLE)).find(element => element.getClientRects().length > 0)
+        if (control) {
+            control.focus({ preventScroll: true })
+            return
+        }
+    }
+
+    dialog.focus({ preventScroll: true })
 }).observe(document.documentElement, { childList: true, subtree: true })
 
 async function copyText(text) {
