@@ -315,10 +315,14 @@ function openDropDownOnElementPosition(dropdownElement, triggerElement, matchTri
     }, isPreviousDropdownClosingAnimComplete ? 0 : 100))
 }
 
-// A menu opened by a click opens at the pointer.
+// A menu opened by a click opens at the pointer. Usually the click has already closed any other open menu, but two quick
+// clicks can both reach .NET before the first menu opens, which then has to make way for the second.
 function onDropdownTriggerClicked(clientX, clientY, dropdownElement, triggerElement) {
     if (!dropdownElement || isReopenBlocked(triggerElement))
         return
+
+    if (openDropdown !== dropdownElement)
+        closeDropdowns()
 
     positionDropdown(dropdownElement, clientX + OPEN_OFFSET, clientY + OPEN_OFFSET);
     openDropdown = dropdownElement;
