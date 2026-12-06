@@ -83,7 +83,8 @@
                         <div class="flex flex-row">
                             @foreach(var member in project.Memberships.OrderBy(x => x.AddedAt))
                             {
-                                string id = $"avatar_{i}";
+                                // Each project lists its members, so the id names the project too.
+                                string id = $"project_{project.Id}_avatar_{i}";
                                 <div id="@id" class="avatar @(i > 0 ? "stack-avatars" : "") self-center" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@member.User.ProfilePictureFileName');"
                                 @onclick="() => MainLayout.UserInfoModal?.Open(id, member.UserId)"></div>
                                 i++;
@@ -122,7 +123,7 @@
                     @if(project.Memberships.First(x => x.UserId.Equals(_user.Id)).IsAdmin) 
                     {
                         <button class="btn rounded-island flex min-h-0 sm:min-h-48 h-full flex-col items-center justify-end border border-dashed border-line bg-transparent !p-4 text-subtext hover:border-secondary hover:bg-secondary/5 hover:text-secondary dark:text-subtextDark dark:hover:border-secondaryDark dark:hover:bg-secondaryDark/10 dark:hover:text-secondaryDark" @onclick="() => _boardFormModal?.OpenNew(project.Id)" title="Create new board">
-                            <h6>Add new board</h6>
+                            <span class="title h6">Add new board</span>
                         </button>
                     }
                 </div>
