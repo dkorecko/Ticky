@@ -21,9 +21,10 @@
 
                 @if (BoardMembers.Count > 2)
                 {
-                    @* One button for both states, so it keeps focus when pressed. *@
+                    @* One button for both states, so it keeps focus when pressed. Its name is the section's, and
+                       aria-expanded says whether it is open, so a screen reader doesn't say that twice. *@
                     <button type="button" class='fa @(Model.ExpandAssignedUsersSection ? "fa-chevron-down" : "fa-chevron-up") edit-icon' @onclick="SwitchUserAssignedCollapse"
-                            title='@(Model.ExpandAssignedUsersSection ? "Collapse" : "Expand")' aria-expanded='@(Model.ExpandAssignedUsersSection ? "true" : "false")'></button>
+                            title='@(Model.ExpandAssignedUsersSection ? "Collapse" : "Expand") assigned users' aria-label="Assigned users" aria-expanded='@(Model.ExpandAssignedUsersSection ? "true" : "false")'></button>
                 }
             </div>
             <div class="grid grid-cols-2 gap-1.5 xs:grid-cols-3">
@@ -58,9 +59,9 @@
 
                 @if (BoardLabels.Count > 3)
                 {
-                    @* One button for both states, so it keeps focus when pressed. *@
+                    @* As above. *@
                     <button type="button" class='fa @(Model.ExpandLabelsSection ? "fa-chevron-down" : "fa-chevron-up") edit-icon' @onclick="SwitchLabelsCollapse"
-                            title='@(Model.ExpandLabelsSection ? "Collapse" : "Expand")' aria-expanded='@(Model.ExpandLabelsSection ? "true" : "false")'></button>
+                            title='@(Model.ExpandLabelsSection ? "Collapse" : "Expand") labels' aria-label="Labels" aria-expanded='@(Model.ExpandLabelsSection ? "true" : "false")'></button>
                 }
             </div>
             <div class="flex flex-col gap-2">
