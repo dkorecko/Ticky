@@ -102,7 +102,7 @@
                         {
                             <Dropdown Actions='new() {
                                 { "Edit project", () => _projectFormModal?.OpenEdit(project.Id)},
-                                { "Export project", () => _exportProjectModal?.Open(project) },
+                                { "Export project", () => { _exportProjectModal?.Open(project); return Task.CompletedTask; } },
                                 { "Delete project", () => _deleteProjectModal?.OpenDialog(project) }
                             }'>
                                 <div class="btn-transparent btn flex h-full !p-1">

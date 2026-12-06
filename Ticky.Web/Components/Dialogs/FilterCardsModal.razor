@@ -151,11 +151,22 @@
 
     protected override void OnInitialized()
     {
-        _debounceTimer.Elapsed += async (_, __) =>
-        {
-            await InvokeAsync(async () => await SearchUpdated.InvokeAsync());
-        };
+        _debounceTimer.Elapsed += (_, _) => _ = InvokeAsync(ApplySearchAsync);
         _debounceTimer.AutoReset = false;
+    }
+
+    // The timer calls this off the renderer's thread. A failed reload reaches the error UI, where one escaping an async
+    // void timer handler would take the whole server down.
+    private async Task ApplySearchAsync()
+    {
+        try
+        {
+            await SearchUpdated.InvokeAsync();
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
     }
 
     private async Task SwitchUserAssignedCollapse()

@@ -63,6 +63,9 @@
     private Timer? _timer;
     private string? _searchTerm;
     private bool _isLoading;
+
+    /// <summary>Counts changes to the search term, so a lookup that finishes after a newer one has started is ignored.</summary>
+    private int _lookup;
     private bool _searched;
     private ElementReference? _input;
 
@@ -94,6 +97,8 @@
         _timer?.Stop();
         _timer?.Start();
 
+        // A lookup still running is for an older term now.
+        _lookup++;
         _isLoading = true;
         StateHasChanged();
     }
@@ -118,12 +123,31 @@
         await _js.InvokeVoidAsync("closeDropdowns");
     }
 
-    private async void Filter(Object? obj = null, ElapsedEventArgs? e = null)
+    // The timer calls this off the renderer's thread. The lookup runs on it, so a failure reaches the error UI rather
+    // than escaping unhandled.
+    private void Filter(object? sender, ElapsedEventArgs e) => _ = InvokeAsync(FilterAsync);
+
+    private async Task FilterAsync()
     {
-        _resultCards = await _searchService.SearchAsync(_searchTerm, _user.Id);
-        _searched = !string.IsNullOrWhiteSpace(_searchTerm);
-        _isLoading = false;
-        await InvokeAsync(StateHasChanged);
+        var lookup = _lookup;
+        var term = _searchTerm;
+
+        try
+        {
+            var cards = await _searchService.SearchAsync(term, _user.Id);
+
+            if (lookup != _lookup)
+                return;
+
+            _resultCards = cards;
+            _searched = !string.IsNullOrWhiteSpace(term);
+            _isLoading = false;
+            StateHasChanged();
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
     }
 
     void IDisposable.Dispose()

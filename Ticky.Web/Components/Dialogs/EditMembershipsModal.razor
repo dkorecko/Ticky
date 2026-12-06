@@ -94,15 +94,30 @@
     private static IEnumerable<IMembership> Sorted(IEnumerable<IMembership> memberships) =>
         memberships.OrderByDescending(x => x.IsAdmin).ThenBy(x => x.AddedAt);
 
-    public async void OpenForBoard(int boardId) => await OpenAsync(boardId, 0);
+    // Called from click handlers that don't wait for it. A failure still reaches the error UI, rather than being dropped
+    // or taking the circuit down as an async void would.
+    public void OpenForBoard(int boardId) => _ = OpenReportingErrorsAsync(boardId, 0);
 
-    public async void OpenForProject(int projectId) => await OpenAsync(null, projectId);
+    public void OpenForProject(int projectId) => _ = OpenReportingErrorsAsync(null, projectId);
+
+    private async Task OpenReportingErrorsAsync(int? boardId, int projectId)
+    {
+        try
+        {
+            await OpenAsync(boardId, projectId);
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
+    }
 
     private async Task OpenAsync(int? boardId, int projectId)
     {
+        var opening = StartOpening();
         (_boardId, _projectId, _board, _project) = (boardId, projectId, null, null);
 
-        if (!await LoadAsync())
+        if (!await LoadAsync(opening))
             return;
 
         StateHasChanged();
@@ -110,59 +125,64 @@
     }
 
     /// <summary>
-    /// Loads the members as they are now. False if the board or project is gone, or the user can no longer open it.
+    /// Loads the members as they are now. False if the board or project is gone, the user can no longer open it, or the
+    /// dialog was opened again, for another board or project, while this loaded: then it leaves the newer one alone.
     /// </summary>
-    private async Task<bool> LoadAsync()
+    private async Task<bool> LoadAsync(int opening)
     {
+        var (boardId, projectId) = (_boardId, _projectId);
+        Board? board = null;
+
         using var db = _dbContextFactory.CreateDbContext();
 
-        if (_boardId is { } boardId)
+        if (boardId is not null)
         {
-            _board = await db.Boards
+            board = await db.Boards
                 .AccessibleBy(_user.Id)
                 .AsNoTracking()
                 .Include(x => x.Memberships)
                     .ThenInclude(x => x.User)
                 .FirstOrDefaultAsync(x => x.Id == boardId);
 
-            if (_board is null)
+            if (board is null)
                 return false;
 
-            _projectId = _board.ProjectId;
+            projectId = board.ProjectId;
         }
 
         var projects = db.Projects.AsNoTracking();
 
         // A board's dialog shows the project's members to everyone on the board; a project's is for its members.
-        if (_boardId is null)
+        if (boardId is null)
             projects = projects.Where(x => x.Memberships.Any(m => m.UserId == _user.Id));
 
-        _project = await projects
+        var project = await projects
             .Include(x => x.Memberships)
                 .ThenInclude(x => x.User)
-            .FirstOrDefaultAsync(x => x.Id == _projectId);
+            .FirstOrDefaultAsync(x => x.Id == projectId);
 
-        return _project is not null;
+        if (!IsCurrent(opening))
+            return false;
+
+        (_board, _project, _projectId) = (board, project, projectId);
+        return project is not null;
     }
 
     /// <summary>
     /// Shows the outcome of a change, and the members as they are now, also after a refused change: another admin may
     /// have changed them meanwhile, e.g. removed the member that was clicked. The dialog closes if the user may no longer
-    /// manage the members, or the board or project is gone.
+    /// manage the members, or the board or project is gone. The page is told about a change that went through even when
+    /// the dialog closes, or was opened again for something else meanwhile.
     /// </summary>
     private async Task AfterChangeAsync(IOperationResult result)
     {
+        var opening = CurrentOpening;
         MainLayout.Report(result);
 
-        if (result.Status == OperationStatus.Forbidden || !await LoadAsync())
-        {
-            if (Dialog is not null)
-                await Dialog.Close();
-
-            return;
-        }
-
-        StateHasChanged();
+        if (result.Status != OperationStatus.Forbidden && await LoadAsync(opening))
+            StateHasChanged();
+        else
+            await CloseAsync(opening);
 
         if (result.Succeeded)
             await OnSubmit.InvokeAsync();
