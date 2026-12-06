@@ -135,7 +135,7 @@
                                         var assigneeId = $"avatar_1_{i}";
 
                                         <button type="button" id="@assigneeId" class="person-chip" @onclick="() => MainLayout.UserInfoModal?.Open(assigneeId, assignee.Id)">
-                                            <div style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@assignee.ProfilePictureFileName');"></div>
+                                            <span class="person-chip-avatar" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@assignee.ProfilePictureFileName');"></span>
                                             <span>@assignee.DisplayName</span>
                                         </button>
 
@@ -159,7 +159,7 @@
                                         var createdById = "created_by";
                                     }
                                     <button type="button" id=@createdById class="person-chip" @onclick="() => MainLayout.UserInfoModal?.Open(createdById, _card.CreatedById)">
-                                        <div style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@_card.CreatedBy.ProfilePictureFileName');"></div>
+                                        <span class="person-chip-avatar" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@_card.CreatedBy.ProfilePictureFileName');"></span>
                                         <span>@_card.CreatedBy.DisplayName</span>
                                     </button>
                                 </div>
@@ -358,16 +358,18 @@
                                     <div @key="comment.Id" class="flex flex-col gap-1">
                                         <div class="flex flex-row items-center gap-2">
                                             @{
-                                                var commentId = $"comment_id_{j}";
+                                                var avatarId = $"comment_avatar_{j}";
+                                                var authorId = $"comment_author_{j}";
                                             }
+                                            @* The name button opens the same profile, for the keyboard. *@
                                             @if(comment.CreatedBy is not null) 
                                             {
-                                                <div id=@commentId class="avatar" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@comment.CreatedBy.ProfilePictureFileName');"
-                                                     @onclick="() => MainLayout.UserInfoModal?.Open(commentId, comment.CreatedById)"></div>
+                                                <div id=@avatarId class="avatar" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@comment.CreatedBy.ProfilePictureFileName');"
+                                                     @onclick="() => MainLayout.UserInfoModal?.Open(avatarId, comment.CreatedById)"></div>
                                             } else {
-                                                <div id=@commentId class="avatar" style="background-image: url('./images/question_mark_avatar.png');"></div>
+                                                <div class="avatar" style="background-image: url('./images/question_mark_avatar.png');"></div>
                                             }
-                                            <button type="button" id=@commentId class="cursor-pointer text-sm font-medium" @onclick="() => MainLayout.UserInfoModal?.Open(commentId, comment.CreatedById)">@(comment.CreatedBy?.DisplayName ?? "Deleted User")</button>
+                                            <button type="button" id=@authorId class="cursor-pointer text-sm font-medium" @onclick="() => MainLayout.UserInfoModal?.Open(authorId, comment.CreatedById)">@(comment.CreatedBy?.DisplayName ?? "Deleted User")</button>
                                             <label class="text-xs subtext">@TimeHelper.ToElapsedString(comment.CreatedAt)</label>
                                         </div>
                                         @if (comment.Text.Length > 0)

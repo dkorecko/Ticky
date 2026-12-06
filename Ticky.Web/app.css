@@ -150,7 +150,8 @@ h5 {
     font-size: clamp(1rem, 1.5vw + 0.4rem, 1.149rem) !important;
 }
 
-h6 {
+/* .h6 for text styled as one where a heading may not go, e.g. inside a button. */
+h6, .h6 {
     font-size: clamp(0.9rem, 1vw + 0.3rem, 1rem) !important;
 }
 
@@ -689,9 +690,10 @@ input[type="checkbox"].toggle {
     will-change: transform;
 }
 
+/* Spans, as some sit inside buttons, which may only hold phrasing content. */
 .priority, .label {
     /* 1px more padding on top: the font sits high in its line box, so equal padding looks off-centre. */
-    @apply text-2xs w-max cursor-pointer rounded-md px-2 pt-[3px] pb-px font-medium;
+    @apply block text-2xs w-max cursor-pointer rounded-md px-2 pt-[3px] pb-px font-medium;
 }
 
 /* User labels: tinted background + readable text derived from the label's colour (--lc: "r g b"). */
@@ -1007,12 +1009,13 @@ input[type="checkbox"].toggle {
     @apply inline-flex cursor-pointer flex-row items-center gap-1.5 rounded-button bg-background p-0.5 pr-2 text-xs font-semibold whitespace-nowrap text-text dark:bg-bgDark dark:text-textDark;
 }
 
-.person-chip > div {
-    @apply h-4 w-4 shrink-0 rounded-full bg-cover bg-center;
+/* A span, as a button may only hold phrasing content. */
+.person-chip-avatar {
+    @apply block h-4 w-4 shrink-0 rounded-full bg-cover bg-center;
 }
 
 /* Same 1px nudge as .chip-button text, so names line up with neighbouring pills. */
-.person-chip > span {
+.person-chip > span:not(.person-chip-avatar) {
     @apply relative top-px;
 }
 
