@@ -35,11 +35,11 @@
     </div>
 
     <section class="settings-menu">
-        <div data-active='@(_tab == 1 ? "true" : "false")' class="settings-menu-item" @onclick="async () => await GoToTab(1)">General</div>
-        <div data-active='@(_tab == 2 ? "true" : "false")' class="settings-menu-item" @onclick="async () => await GoToTab(2)">Labels</div>
-        <div data-active='@(_tab == 3 ? "true" : "false")' class="settings-menu-item" @onclick="async () => await GoToTab(3)">Snoozed cards</div>
-        <div data-active='@(_tab == 4 ? "true" : "false")' class="settings-menu-item" @onclick="async () => await GoToTab(4)">Repeating cards [BETA]</div>
-        <div data-active='@(_tab == 5 ? "true" : "false")' class="settings-menu-item" @onclick="async () => await GoToTab(5)">Export</div>
+        <button type="button" data-active='@(_tab == 1 ? "true" : "false")' aria-pressed='@(_tab == 1 ? "true" : "false")' class="settings-menu-item" @onclick="async () => await GoToTab(1)">General</button>
+        <button type="button" data-active='@(_tab == 2 ? "true" : "false")' aria-pressed='@(_tab == 2 ? "true" : "false")' class="settings-menu-item" @onclick="async () => await GoToTab(2)">Labels</button>
+        <button type="button" data-active='@(_tab == 3 ? "true" : "false")' aria-pressed='@(_tab == 3 ? "true" : "false")' class="settings-menu-item" @onclick="async () => await GoToTab(3)">Snoozed cards</button>
+        <button type="button" data-active='@(_tab == 4 ? "true" : "false")' aria-pressed='@(_tab == 4 ? "true" : "false")' class="settings-menu-item" @onclick="async () => await GoToTab(4)">Repeating cards [BETA]</button>
+        <button type="button" data-active='@(_tab == 5 ? "true" : "false")' aria-pressed='@(_tab == 5 ? "true" : "false")' class="settings-menu-item" @onclick="async () => await GoToTab(5)">Export</button>
     </section>
 
         @if(_board is null)
@@ -81,8 +81,8 @@
                                 <div class="flex flex-row items-center">
                                     <LabelView Label="label" />
                                     <label class="ml-3 text-xs subtext">Used on @label.OnCards.Count cards</label>
-                                    <span class="material-symbols-rounded icon-button ml-2 !text-lg" @onclick="() => _labelFormModal?.OpenEdit(label)" title="Edit label">edit</span>
-                                    <span class="material-symbols-rounded icon-button !text-lg hover:!text-red-button" @onclick="() => _deleteLabelModal!.OpenDialog(label)" title="Delete label">delete</span>
+                                    <button type="button" class="material-symbols-rounded icon-button ml-2 !text-lg" @onclick="() => _labelFormModal?.OpenEdit(label)" title="Edit label" aria-label="Edit label">edit</button>
+                                    <button type="button" class="material-symbols-rounded icon-button !text-lg hover:!text-red-button" @onclick="() => _deleteLabelModal!.OpenDialog(label)" title="Delete label" aria-label="Delete label">delete</button>
                                 </div>
                             }
                         </div>

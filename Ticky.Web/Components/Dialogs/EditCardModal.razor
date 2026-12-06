@@ -47,7 +47,7 @@
                                         {
                                             <div class="card-label">
                                                 <label class="whitespace-nowrap">@reminder.At.ToReadableStringWithTime()</label>
-                                                <i class="fa fa-trash-can cursor-pointer text-red-button transition-all ease-in-out hover:text-red-button-hover" @onclick="() => DeleteReminder(reminder)" title="Delete reminder"></i>
+                                                <button type="button" class="fa fa-trash-can cursor-pointer text-red-button transition-all ease-in-out hover:text-red-button-hover" @onclick="() => DeleteReminder(reminder)" title="Delete reminder" aria-label="Delete reminder"></button>
                                             </div>
                                         }
                                         <button type="button" @ref="_addReminderTrigger" class="chip-button" @onclick="() => _addReminderModal?.Open(_addReminderTrigger, _card)" title="Add reminder"><span class="material-symbols-rounded">add</span>Add reminder</button>
@@ -70,7 +70,7 @@
                                     <button type="button" @ref="_editDeadlineTrigger" class="chip-button" @onclick="() => _editDeadlineModal?.Open(_editDeadlineTrigger, _card)" title="Edit deadline"><span class="material-symbols-rounded">edit</span>Edit</button>
                                     @if (_card.Deadline is not null)
                                     {
-                                        <i class="fa fa-trash-can edit-icon !text-red-button hover:!text-red-button-hover" @onclick="DeleteDeadline" title="Remove deadline"></i>
+                                        <button type="button" class="fa fa-trash-can edit-icon !text-red-button hover:!text-red-button-hover" @onclick="DeleteDeadline" title="Remove deadline" aria-label="Remove deadline"></button>
                                     }
                                 </div>
                             </div>
@@ -80,7 +80,7 @@
                                     @if (_card.SnoozedUntil.HasValue)
                                     {
                                         <span class="font-semibold whitespace-nowrap">@_card.SnoozedUntil.Value.ToReadableStringWithTime()</span>
-                                        <i class="fa fa-trash-can edit-icon !text-red-button hover:!text-red-button-hover" @onclick="UnsnoozeCard" title="Remove snooze"></i>
+                                        <button type="button" class="fa fa-trash-can edit-icon !text-red-button hover:!text-red-button-hover" @onclick="UnsnoozeCard" title="Remove snooze" aria-label="Remove snooze"></button>
                                     }
                                     <button type="button" @ref="_snoozeTrigger" class="chip-button" @onclick="() => _snoozeCardModal?.Open(_snoozeTrigger, _card)" title="Snooze card"><span class="material-symbols-rounded">bedtime</span>Snooze card</button>
                                 </div>
@@ -95,7 +95,7 @@
                                     <button type="button" @ref="_repeatTrigger" class="chip-button" @onclick="() => _repeatCardModal?.Open(_repeatTrigger, _card, _columns)" title="Edit repeat settings"><span class="material-symbols-rounded">edit</span>Edit</button>
                                     @if (_card.RepeatInfo is not null)
                                     {
-                                        <i class="fa fa-trash-can edit-icon !text-red-button hover:!text-red-button-hover" @onclick="RemoveRepeat" title="Remove repeat"></i>
+                                        <button type="button" class="fa fa-trash-can edit-icon !text-red-button hover:!text-red-button-hover" @onclick="RemoveRepeat" title="Remove repeat" aria-label="Remove repeat"></button>
                                     }
                                 </div>
                             </div>
@@ -113,15 +113,15 @@
                                 <div class="prop-label"><span class="material-symbols-rounded">tag</span>ID</div>
                                 <div class="prop-value font-semibold">
                                     @(_card.Column.Board.Code)-@_card.Number
-                                    <i class="fa fa-link edit-icon" title="Copy to clipboard the deep link to this specific card" @onclick="CopyDeepLink"></i>
+                                    <button type="button" class="fa fa-link edit-icon" title="Copy to clipboard the deep link to this specific card" aria-label="Copy link to this card" @onclick="CopyDeepLink"></button>
                                 </div>
                             </div>
                             <div class="prop-row">
                                 <div class="prop-label"><span class="material-symbols-rounded">flag</span>Priority</div>
                                 <div class="prop-value">
-                                    <div @ref="_priorityDiv" @onclick="() => _priorityModal?.Open(_priorityDiv, _card)">
+                                    <button type="button" @ref="_priorityButton" title="Change priority" @onclick="() => _priorityModal?.Open(_priorityButton, _card)">
                                         <PriorityLabel Priority="_card.Priority" />
-                                    </div>
+                                    </button>
                                 </div>
                             </div>
                             <div class="prop-row">
@@ -134,10 +134,10 @@
                                     {
                                         var assigneeId = $"avatar_1_{i}";
 
-                                        <div id="@assigneeId" class="person-chip" @onclick="() => MainLayout.UserInfoModal?.Open(assigneeId, assignee.Id)">
+                                        <button type="button" id="@assigneeId" class="person-chip" @onclick="() => MainLayout.UserInfoModal?.Open(assigneeId, assignee.Id)">
                                             <div style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@assignee.ProfilePictureFileName');"></div>
                                             <span>@assignee.DisplayName</span>
-                                        </div>
+                                        </button>
 
                                         i++;
                                     }
@@ -158,10 +158,10 @@
                                     @{
                                         var createdById = "created_by";
                                     }
-                                    <div id=@createdById class="person-chip" @onclick="() => MainLayout.UserInfoModal?.Open(createdById, _card.CreatedById)">
+                                    <button type="button" id=@createdById class="person-chip" @onclick="() => MainLayout.UserInfoModal?.Open(createdById, _card.CreatedById)">
                                         <div style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@_card.CreatedBy.ProfilePictureFileName');"></div>
                                         <span>@_card.CreatedBy.DisplayName</span>
-                                    </div>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -196,22 +196,22 @@
                     <hr class="lg:hidden" />
                     <div class="flex min-w-0 flex-col gap-3 lg:order-1">
                         <div class="flex flex-row gap-1 rounded-button border border-line p-0.5 text-sm ">
-                            <label data-active=@((_tab == 0).ToString()) class="detail-tab" @onclick="() => _tab = 0">
-                                <label class="hidden cursor-pointer sm:block">Description</label>
-                                <i class="fa fa-circle-info sm:!hidden" title="Description"></i>
-                            </label>
-                            <label data-active=@((_tab == 1).ToString()) class="detail-tab" @onclick="() => _tab = 1">
-                                <label class="hidden cursor-pointer sm:block">Comments</label>
-                                <i class="fa fa-comments sm:!hidden" title="Comments"></i>
-                            </label>
-                            <label data-active=@((_tab == 2).ToString()) class="detail-tab" @onclick="() => _tab = 2">
-                                <label class="hidden cursor-pointer sm:block">Activity</label>
-                                <i class="fa fa-rotate-right sm:!hidden" title="Activity"></i>
-                            </label>
-                            <label data-active=@((_tab == 3).ToString()) class="detail-tab whitespace-nowrap" @onclick="() => _tab = 3">
-                                <label class="hidden cursor-pointer sm:block">Time tracking</label>
-                                <i class="fa fa-clock sm:!hidden" title="Time tracking"></i>
-                            </label>
+                            <button type="button" data-active=@((_tab == 0).ToString()) class="detail-tab" aria-pressed="@(_tab == 0 ? "true" : "false")" aria-label="Description" @onclick="() => _tab = 0">
+                                <span class="hidden sm:block">Description</span>
+                                <i class="fa fa-circle-info sm:!hidden" title="Description" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" data-active=@((_tab == 1).ToString()) class="detail-tab" aria-pressed="@(_tab == 1 ? "true" : "false")" aria-label="Comments" @onclick="() => _tab = 1">
+                                <span class="hidden sm:block">Comments</span>
+                                <i class="fa fa-comments sm:!hidden" title="Comments" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" data-active=@((_tab == 2).ToString()) class="detail-tab" aria-pressed="@(_tab == 2 ? "true" : "false")" aria-label="Activity" @onclick="() => _tab = 2">
+                                <span class="hidden sm:block">Activity</span>
+                                <i class="fa fa-rotate-right sm:!hidden" title="Activity" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" data-active=@((_tab == 3).ToString()) class="detail-tab whitespace-nowrap" aria-pressed="@(_tab == 3 ? "true" : "false")" aria-label="Time tracking" @onclick="() => _tab = 3">
+                                <span class="hidden sm:block">Time tracking</span>
+                                <i class="fa fa-clock sm:!hidden" title="Time tracking" aria-hidden="true"></i>
+                            </button>
                         </div>
                         @if (_tab == 0)
                         {
@@ -367,7 +367,7 @@
                                             } else {
                                                 <div id=@commentId class="avatar" style="background-image: url('./images/question_mark_avatar.png');"></div>
                                             }
-                                            <label id=@commentId class="cursor-pointer text-sm font-medium" @onclick="() => MainLayout.UserInfoModal?.Open(commentId, comment.CreatedById)">@(comment.CreatedBy?.DisplayName ?? "Deleted User")</label>
+                                            <button type="button" id=@commentId class="cursor-pointer text-sm font-medium" @onclick="() => MainLayout.UserInfoModal?.Open(commentId, comment.CreatedById)">@(comment.CreatedBy?.DisplayName ?? "Deleted User")</button>
                                             <label class="text-xs subtext">@TimeHelper.ToElapsedString(comment.CreatedAt)</label>
                                         </div>
                                         @if (comment.Text.Length > 0)
@@ -408,10 +408,9 @@
                                     <div class="flex flex-row items-center justify-between py-2 text-xs">
                                         <div class='bg-add-outline ml-[-5px] h-2 max-w-2 min-w-2 rounded-full @(onlyFirstDates.Any(x => DateTime.Compare(activity.CreatedAt, x) == 0) ? string.Empty : "opacity-0")'></div>
                                         <label class="text-add-outline ml-3 whitespace-nowrap capitalize">@activity.CreatedAt.ToShortString()</label>
-                                        <label class="ml-6"><label class="person-link" id="@activityId"
-                                            @onclick="() => MainLayout.UserInfoModal?.Open(activityId, activity.UserId)">
-                                            @@@activity.User.DisplayName</label> @((MarkupString) activity.ToHtml()).
-                                        </label>
+                                        <span class="ml-6"><button type="button" class="person-link" id="@activityId"
+                                            @onclick="() => MainLayout.UserInfoModal?.Open(activityId, activity.UserId)">@@@activity.User.DisplayName</button> @((MarkupString) activity.ToHtml()).
+                                        </span>
                                         <label class="text-add-outline ml-auto whitespace-nowrap">@activity.CreatedAt.ToElapsedString()</label>
                                     </div>
 
@@ -425,10 +424,9 @@
                                 <div class="flex flex-row items-center justify-between py-2 text-xs">
                                     <div class="bg-add-outline ml-[-5px] h-2 w-2 rounded-full"></div>
                                     <label class="text-add-outline ml-3 whitespace-nowrap capitalize">@_card.CreatedAt.ToShortString()</label>
-                                    <label class="ml-6"><label class="person-link" id="@finalActivityId"
-                                        @onclick="() => MainLayout.UserInfoModal?.Open(finalActivityId, _card.CreatedById)">
-                                        @@@_card.CreatedBy.DisplayName</label> <b>created</b> this card.
-                                    </label>
+                                    <span class="ml-6"><button type="button" class="person-link" id="@finalActivityId"
+                                        @onclick="() => MainLayout.UserInfoModal?.Open(finalActivityId, _card.CreatedById)">@@@_card.CreatedBy.DisplayName</button> <b>created</b> this card.
+                                    </span>
                                     <label class="text-add-outline ml-auto whitespace-nowrap">@_card.CreatedAt.ToElapsedString()</label>
                                 </div>
                             </div>
@@ -460,8 +458,8 @@
                                     string timeRecordId = $"time_record_{timeRecord.Id}";
 
                                     <div class="flex flex-row items-center justify-start gap-3">
-                                        <div id="@userTimeRecordId" class="avatar" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@timeRecord.User.ProfilePictureFileName');"
-                                            @onclick="() => MainLayout.UserInfoModal?.Open(userTimeRecordId, timeRecord.UserId)"></div>
+                                        <button type="button" id="@userTimeRecordId" class="avatar shrink-0" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@timeRecord.User.ProfilePictureFileName');"
+                                            @onclick="() => MainLayout.UserInfoModal?.Open(userTimeRecordId, timeRecord.UserId)" title="@timeRecord.User.DisplayName" aria-label="@timeRecord.User.DisplayName"></button>
                                         <div class="flex w-full flex-row items-center justify-between">
                                             <div class="flex flex-col items-start justify-center">
                                                 <label>@timeRecord.User.DisplayName</label>
@@ -469,8 +467,8 @@
                                             </div>
 
                                             <div class="flex flex-row items-center">
-                                                <i id="@timeRecordId" class="fa fa-pencil edit-icon" @onclick="() => _timeRecordFormModal?.OpenEdit(timeRecordId, timeRecord)" title="Edit time record"></i>
-                                                <i class="fa fa-trash-can edit-icon !text-red-button hover:!text-red-button-hover" @onclick="() => DeleteTimeRecord(timeRecord)" title="Delete time record"></i>
+                                                <button type="button" id="@timeRecordId" class="fa fa-pencil edit-icon" @onclick="() => _timeRecordFormModal?.OpenEdit(timeRecordId, timeRecord)" title="Edit time record" aria-label="Edit time record"></button>
+                                                <button type="button" class="fa fa-trash-can edit-icon !text-red-button hover:!text-red-button-hover" @onclick="() => DeleteTimeRecord(timeRecord)" title="Delete time record" aria-label="Delete time record"></button>
                                             </div>
                                         </div>
                                     </div>
@@ -497,7 +495,7 @@
     private List<Column>? _columns;
 
     private ElementReference? _labelDiv;
-    private ElementReference? _priorityDiv;
+    private ElementReference? _priorityButton;
     private ElementReference? _assigneesTrigger;
     private ElementReference? _addSubtaskTrigger;
     private ElementReference? _addReminderTrigger;

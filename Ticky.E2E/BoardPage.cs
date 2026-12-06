@@ -150,7 +150,8 @@ public sealed class BoardPage
     /// <param name="position">Which of the column's cards to hold it over, or the last one if there are fewer.</param>
     /// <param name="lower">Whether to hold it over the lower part of that card.</param>
     /// <param name="stepDuration">How long each of the 10 steps takes there, in milliseconds. By default, like someone in a hurry.</param>
-    public async Task PickUpAsync(int card, int column, int position = 0, bool lower = true, int stepDuration = 12)
+    /// <param name="grip">A selector for the part of the card to press, such as its title. By default, a spot near its left edge.</param>
+    public async Task PickUpAsync(int card, int column, int position = 0, bool lower = true, int stepDuration = 12, string? grip = null)
     {
         // A card that was just dropped glides there. Too far away, it has left the spot by the time it's pressed.
         await Page.WaitForFunctionAsync(
@@ -169,6 +170,11 @@ public sealed class BoardPage
         var over = await BoxAsync(others.Length == 0 ? List(column) : Card(others[Math.Min(position, others.Length - 1)]));
 
         var (startX, startY) = (from.X + 60, from.Y + from.Height / 2);
+        if (grip is not null)
+        {
+            var part = await BoxAsync($"{Card(card)} {grip}");
+            (startX, startY) = (part.X + 10, part.Y + part.Height / 2);
+        }
         var (endX, endY) = (over.X + 60, over.Y + over.Height * (lower ? 0.7f : 0.3f));
 
         await Page.Mouse.MoveAsync(startX, startY).WaitAsync(Timeout);
@@ -187,9 +193,9 @@ public sealed class BoardPage
 
     /// <inheritdoc cref="PickUpAsync"/>
     /// <summary>Drags a card to the column.</summary>
-    public async Task DragAsync(int card, int column, int position = 0, bool lower = true, int stepDuration = 12)
+    public async Task DragAsync(int card, int column, int position = 0, bool lower = true, int stepDuration = 12, string? grip = null)
     {
-        await PickUpAsync(card, column, position, lower, stepDuration);
+        await PickUpAsync(card, column, position, lower, stepDuration, grip);
         await DropAsync();
     }
 

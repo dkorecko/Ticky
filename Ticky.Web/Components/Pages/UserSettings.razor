@@ -15,10 +15,10 @@
     </h2>
 
     <section class="settings-menu">
-        <div data-active='@(_tab == 1 ? "true" : "false")' class="settings-menu-item @(_tab == 1 ? "selected" : "")" @onclick="() => GoToTab(1)">General</div>
-        <div data-active='@(_tab == 2 ? "true" : "false")' class="settings-menu-item @(_tab == 2 ? "selected" : "")" @onclick="() => GoToTab(2)">Avatar</div>
-        <div data-active='@(_tab == 3 ? "true" : "false")' class="settings-menu-item @(_tab == 3 ? "selected" : "")" @onclick="() => GoToTab(3)">Credentials</div>
-        <div data-active='@(_tab == 4 ? "true" : "false")' class="settings-menu-item @(_tab == 4 ? "selected" : "")" @onclick="() => GoToTab(4)">API tokens</div>
+        <button type="button" data-active='@(_tab == 1 ? "true" : "false")' aria-pressed='@(_tab == 1 ? "true" : "false")' class="settings-menu-item @(_tab == 1 ? "selected" : "")" @onclick="() => GoToTab(1)">General</button>
+        <button type="button" data-active='@(_tab == 2 ? "true" : "false")' aria-pressed='@(_tab == 2 ? "true" : "false")' class="settings-menu-item @(_tab == 2 ? "selected" : "")" @onclick="() => GoToTab(2)">Avatar</button>
+        <button type="button" data-active='@(_tab == 3 ? "true" : "false")' aria-pressed='@(_tab == 3 ? "true" : "false")' class="settings-menu-item @(_tab == 3 ? "selected" : "")" @onclick="() => GoToTab(3)">Credentials</button>
+        <button type="button" data-active='@(_tab == 4 ? "true" : "false")' aria-pressed='@(_tab == 4 ? "true" : "false")' class="settings-menu-item @(_tab == 4 ? "selected" : "")" @onclick="() => GoToTab(4)">API tokens</button>
     </section>
 
     @if (_user is null)

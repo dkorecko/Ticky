@@ -1269,6 +1269,16 @@ input[type="checkbox"].check:checked {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23111117' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5'/%3E%3C/svg%3E");
 }
 
+/* A menu's trigger (Dropdown) is a bare button around the look it is given, which can sit outside its box through
+   negative margins, so the keyboard focus outline goes on that look instead. */
+.dropdown-trigger:focus-visible {
+    @apply outline-none;
+}
+
+.dropdown-trigger:focus-visible > * {
+    @apply outline-2 outline-offset-1 outline-secondary dark:outline-secondaryDark;
+}
+
 /* Role picker trigger (membership dialogs) */
 .role-select {
     @apply inline-flex w-32 cursor-pointer flex-row items-center justify-between gap-2 rounded-lg border border-line bg-background px-3 py-1.5 text-sm text-text select-none hover:border-secondary dark:bg-bgDark dark:text-textDark dark:hover:border-secondaryDark;
