@@ -6,7 +6,10 @@
     <meta name="description" content="Ticky, the kanban board app designed to make your life simpler and your tasks feel lighter. With its intuitive visual layout, you can effortlessly move your projects from to-do to done, making productivity feel like a breeze. Get ready to tick off your goals with a smile!">
     <link rel="preload" href="/fonts/Inter-Variable.ttf" as="font" type="font/ttf" crossorigin>
     <link rel="preload" href="/google-icons/kJF1BvYX7BgnkSrUwT8OhrdQw4oELdPIeeII9v6oDMzByHX9rA6RzaxHMPdY43zj-jCxv3fzvRNU22ZXGJpEpjC_1v-p_4MrImHCIJIZrDAvHOej.woff2" as="font" type="font/woff2" crossorigin>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    @* resizes-content: on Android a phone's keyboard shrinks the page instead of covering it. Otherwise the browser can
+       scroll the page up under the keyboard to show the field being typed in, while the app shell (screenHeight.js) has
+       already shrunk to the space above it, leaving the field off screen and a blank space below the board. *@
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
     <base href="/" />
     <ResourcePreloader />
     @* DevityDialog's styles. Before app.css, whose rules for the dialog's classes win over them (app.css "Dialogs"). *@
