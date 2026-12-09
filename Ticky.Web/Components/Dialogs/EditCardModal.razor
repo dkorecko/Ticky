@@ -27,7 +27,9 @@
     }
     else
     {
-        <div class="modal-scroll h-[90vh] overflow-x-hidden overflow-y-auto" @ref="_scrollContainerRef">
+        @* At most the visible height less the dialog's padding (screenHeight.js), so with a phone's keyboard open the
+           dialog still fits above it and the title being typed in stays on screen. *@
+        <div class="modal-scroll h-[min(90vh,calc(var(--vvh,1dvh)*100-5rem))] overflow-x-hidden overflow-y-auto" @ref="_scrollContainerRef">
             <div class="flex flex-col gap-3">
                 <div class="flex flex-row items-start justify-between gap-3">
                     <textarea class="min-h-12 w-full resize-none px-2 py-2 text-2xl font-semibold transition-all ease-in-out [field-sizing:content]" placeholder="Task name ..." @onchange="OnTextChanged">@_card.Name</textarea>
