@@ -8,7 +8,9 @@
     var columnCards = Cards.Where(x => x.ColumnId.Equals(Column.Id)).ToList();
     var cardsCount = columnCards.Count;
 }
-<div @key="Column.Id" id="@Column.Id" class="board-column max-h-full gap-1">
+@* While a card is being added, the column scrolls as a whole: when the space runs out (a phone's keyboard open), its
+   card list shrinks to its least and the rest of the form would otherwise run past the column's bottom edge. *@
+<div @key="Column.Id" id="@Column.Id" class="board-column max-h-full gap-1 @(AddingCardHere ? "overflow-y-auto" : string.Empty)">
     <div class="flex w-full flex-row items-center justify-between px-2 py-1 text-text dark:text-textDark">
         <div class="flex flex-row items-center gap-2">
             <h6 class="font-semibold">
