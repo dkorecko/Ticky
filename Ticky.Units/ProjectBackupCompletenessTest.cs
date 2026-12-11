@@ -29,14 +29,14 @@ public class ProjectBackupCompletenessTest
         // An imported project is a new one, so when it and its boards, columns and so on were created is when it's imported.
         [typeof(Project)] = new(typeof(ProjectExportDTO), ["Name"], ["Id", "CreatedAt"]),
         [typeof(ProjectMembership)] = new(typeof(ExportMemberDTO), ["UserId", "IsAdmin", "AddedAt"], ["Id", "ProjectId", "CreatedAt"]),
-        [typeof(Board)] = new(typeof(ExportBoardDTO), ["Name", "Description", "Code", "DisableSortingAnimations"], ["Id", "ProjectId", "CreatedAt"]),
+        [typeof(Board)] = new(typeof(ExportBoardDTO), ["Name", "Description", "Code", "DisableSortingAnimations", "ArchiveDoneCardsAfterDays"], ["Id", "ProjectId", "CreatedAt"]),
         [typeof(BoardMembership)] = new(typeof(ExportMemberDTO), ["UserId", "IsAdmin", "AddedAt"], ["Id", "BoardId", "CreatedAt"]),
         [typeof(Label)] = new(typeof(ExportLabelDTO), ["Id", "Name", "TextColor", "BackgroundColor"], ["BoardId", "CreatedAt"]),
         // Index is the place in the list.
         [typeof(Column)] = new(typeof(ExportColumnDTO), ["Id", "Name", "MaxCards", "Finished", "NotReady", "Collapsed", "NewCardPlacement"], ["BoardId", "Index", "CreatedAt"]),
         [typeof(Card)] = new(
             typeof(ExportCardDTO),
-            ["Id", "Number", "Name", "Description", "Priority", "Deadline", "DeadlineProcessed", "Flagged", "SnoozedUntil", "CreatedById", "CreatedAt"],
+            ["Id", "Number", "Name", "Description", "Priority", "Deadline", "DeadlineProcessed", "Flagged", "SnoozedUntil", "ArchivedAt", "CreatedById", "CreatedAt"],
             ["ColumnId", "Index"]
         ),
         [typeof(RepeatInfo)] = new(typeof(RepeatInfo), ["Type", "Time", "Number", "Selected", "LastRepeat", "CardPlacement", "TargetColumnId"], ["CardId"]),
@@ -311,6 +311,7 @@ public class ProjectBackupCompletenessTest
         var board = await db.Boards.SingleAsync(x => x.Id == _db.BoardId);
         board.Description = "Plans";
         board.DisableSortingAnimations = true;
+        board.ArchiveDoneCardsAfterDays = 30;
         (await db.Columns.SingleAsync(x => x.Id == _db.ColumnId)).NotReady = true;
 
         var done = new Column { Name = "Done", BoardId = board.Id, Index = 1, Finished = true, Collapsed = true, MaxCards = 4, NewCardPlacement = CardPlacement.Bottom };
@@ -327,6 +328,7 @@ public class ProjectBackupCompletenessTest
         card.DeadlineProcessed = true;
         card.Flagged = true;
         card.SnoozedUntil = at.AddDays(20);
+        card.ArchivedAt = at.AddDays(-1);
         card.Labels.Add(bug);
         card.Assignees.Add(users[_db.BoardMemberId]);
         card.Subtasks.Add(new Subtask { Text = "Check", Index = 0, CardId = card.Id, Completed = true, Assignees = { users[_db.ProjectMemberId] } });

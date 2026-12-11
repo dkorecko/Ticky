@@ -44,6 +44,7 @@ public static class ApiMappings
             board.IsAdmin(userId),
             board.Favorites.Any(x => x.UserId == userId),
             board.DisableSortingAnimations,
+            board.ArchiveDoneCardsAfterDays,
             columns,
             board.Labels.OrderBy(x => x.Id).Select(ToDto).ToList(),
             board.ToMemberDtos()
@@ -151,6 +152,7 @@ public static class ApiMappings
             card.Deadline,
             card.Flagged,
             card.SnoozedUntil,
+            card.ArchivedAt,
             card.Assignees.Select(a => a.Id).ToList(),
             card.Labels.Select(l => l.Id).ToList(),
             card.Subtasks.Count,
@@ -175,6 +177,7 @@ public static class ApiMappings
             card.Deadline,
             card.Flagged,
             card.SnoozedUntil,
+            card.ArchivedAt,
             card.RepeatInfo == null ? null : card.RepeatInfo.ToDto(),
             card.CreatedAt,
             card.CreatedById,

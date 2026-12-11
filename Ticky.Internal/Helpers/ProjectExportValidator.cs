@@ -70,6 +70,9 @@ public static class ProjectExportValidator
             if (BoardService.ValidateCode(board.Code) is { } invalidCode)
                 return $"Board \"{boardName}\": {invalidCode.Message}";
 
+            if (BoardService.ValidateArchiveDays(board.ArchiveDoneCardsAfterDays) is { } invalidDays)
+                return $"Board \"{boardName}\": {invalidDays.Message}";
+
             foreach (var label in board.Labels)
             {
                 if (ColorHelper.ParseColorInputValue(label.TextColor) is null || ColorHelper.ParseColorInputValue(label.BackgroundColor) is null)

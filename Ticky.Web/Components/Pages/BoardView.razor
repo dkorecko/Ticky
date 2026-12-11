@@ -1,4 +1,5 @@
 ﻿@page "/boards/{Id:int}/{CardId:int?}"
+@using Ticky.Base.DTOs.Api
 @using System.Security.Cryptography
 @using System.IO
 @using Microsoft.AspNetCore.Hosting.Server
@@ -215,7 +216,7 @@
                 if (_preferences.ShowStats)
                 {
                     <div class="mt-2 flex w-screen shrink-0 border-background md:w-80 md:border-l-8 dark:border-bgDark">
-                        <BoardStats Board="_board" Cards="_cards" Members="_members" Filtered="_filterModel.IsAnyFilterApplied()" OnClose="SwitchStatsDisplay" />
+                        <BoardStats Board="_board" Cards="_cards" ArchivedCards="_archivedCards" Members="_members" Filtered="_filterModel.IsAnyFilterApplied()" OnClose="SwitchStatsDisplay" />
                 </div>
             }
             }
@@ -239,6 +240,9 @@
     private Board? _board;
     private List<User> _members = [];
     private List<Card> _cards = [];
+
+    /// <summary>The archived cards matching the filter, for the statistics only; loaded while they're shown.</summary>
+    private List<Card> _archivedCards = [];
     private List<Label> _labels = [];
     private Guid _pageId = Guid.NewGuid();
 
@@ -432,7 +436,10 @@
             _logger.LogError(ex, "Failed to save board preferences.");
         }
 
-        StateHasChanged();
+        if (_preferences.ShowStats)
+            await HandleUpdate();
+        else
+            StateHasChanged();
     }
 
     private async Task OnColumnMoved((string movedItemId, string? targetItemId, string _) args)
@@ -542,6 +549,7 @@
             }
 
             var cards = await QueryCardsAsync(board);
+            var archivedCards = _preferences.ShowStats ? await QueryArchivedCardsAsync(board) : [];
 
             if (_isDisposed || load < _shownLoad)
                 return;
@@ -556,7 +564,7 @@
             {
                 _shownLoad = load;
                 _reloadAfterMoves = false;
-                Show(board, cards);
+                Show(board, cards, archivedCards);
                 await InvokeAsync(StateHasChanged);
                 await SaveFiltersAsync();
                 return;
@@ -600,11 +608,30 @@
             .Include(x => x.Column)
             .Where(x => columnIds.Contains(x.ColumnId))
             .Where(x => !x.SnoozedUntil.HasValue)
+            .Archived(ArchivedFilter.Exclude)
             .Matching(_filterModel)
             .ToListAsync();
     }
 
-    private void Show(Board board, List<Card> cards)
+    /// <summary>What the statistics need of the archived cards, which still count there: their subtasks and time.</summary>
+    private async Task<List<Card>> QueryArchivedCardsAsync(Board board)
+    {
+        using var db = _dbContextFactory.CreateDbContext();
+        var columnIds = board.Columns.Select(x => x.Id).ToList();
+
+        return await db.Cards
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(x => x.Subtasks)
+            .Include(x => x.TimeRecords)
+            .Where(x => columnIds.Contains(x.ColumnId))
+            .Where(x => !x.SnoozedUntil.HasValue)
+            .Archived(ArchivedFilter.Only)
+            .Matching(_filterModel)
+            .ToListAsync();
+    }
+
+    private void Show(Board board, List<Card> cards, List<Card> archivedCards)
     {
         _members = board.Memberships.Select(x => x.User)
             .Concat(board.Project.Memberships.Select(x => x.User))
@@ -613,6 +640,7 @@
         _labels = board.Labels;
         _board = board;
         _cards = cards;
+        _archivedCards = archivedCards;
     }
 
     private async Task SaveFiltersAsync()

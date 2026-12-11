@@ -4,6 +4,7 @@ namespace Ticky.Base.DTOs.Api;
 /// <param name="Code">The key people know it by, like <c>TKY-12</c>.</param>
 /// <param name="Index">Its position in the column, from 0 at the top.</param>
 /// <param name="SnoozedUntil">While set, the card is hidden from the board until then.</param>
+/// <param name="ArchivedAt">When the card was archived, which hides it from the board until it's unarchived; null if it isn't.</param>
 /// <param name="AttachmentCount">Files attached to the card itself, not counting the files of its comments.</param>
 public record CardSummaryDTO(
     int Id,
@@ -19,6 +20,7 @@ public record CardSummaryDTO(
     DateTime? Deadline,
     bool Flagged,
     DateTime? SnoozedUntil,
+    DateTime? ArchivedAt,
     IReadOnlyList<int> AssigneeIds,
     IReadOnlyList<int> LabelIds,
     int SubtaskCount,
@@ -35,6 +37,7 @@ public record CardSummaryDTO(
 /// <param name="Code">The key people know it by, like <c>TKY-12</c>.</param>
 /// <param name="Index">Its position in the column, from 0 at the top.</param>
 /// <param name="SnoozedUntil">While set, the card is hidden from the board until then.</param>
+/// <param name="ArchivedAt">When the card was archived, which hides it from the board until it's unarchived; null if it isn't.</param>
 /// <param name="Repeat">If the card repeats, how; null otherwise.</param>
 /// <param name="Comments">Newest first.</param>
 /// <param name="Attachments">Files attached to the card itself. A comment's files are listed with the comment.</param>
@@ -55,6 +58,7 @@ public record CardDetailDTO(
     DateTime? Deadline,
     bool Flagged,
     DateTime? SnoozedUntil,
+    DateTime? ArchivedAt,
     RepeatDTO? Repeat,
     DateTime CreatedAt,
     int CreatedById,

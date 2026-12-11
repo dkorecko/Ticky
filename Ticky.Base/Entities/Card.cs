@@ -31,6 +31,12 @@ public class Card : AbstractDbEntity, IOrderable, IDeletable, IAssignable
 
     public DateTime? SnoozedUntil { get; set; }
 
+    /// <summary>
+    /// When the card was archived: hidden from the board and Your work, but kept, with its time and history, for
+    /// search, stats and linked cards. Null while it isn't. See <see cref="Board.ArchiveDoneCardsAfterDays"/>.
+    /// </summary>
+    public DateTime? ArchivedAt { get; set; }
+
     public TimeSpan GetTotalTime() =>
         TimeRecords.Select(x => x.GetTotalTime()).Sum();
 }

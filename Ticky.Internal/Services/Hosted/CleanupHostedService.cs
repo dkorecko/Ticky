@@ -9,6 +9,7 @@ public class CleanupHostedService(IServiceScopeFactory serviceScopeFactory)
     protected override async Task OnRun()
     {
         await CleanCodes();
+        await ArchiveDoneCards();
         await DeleteUnusedProfilePictures();
         await DeleteUnlinkedAttachments();
         DeleteStagedUploadLeftovers();
@@ -20,6 +21,66 @@ public class CleanupHostedService(IServiceScopeFactory serviceScopeFactory)
 
         if (deleted > 0)
             Logger.LogInformation("{Count} temporary files left behind by comments never posted, exports or imports have been deleted.", deleted);
+    }
+
+    private async Task ArchiveDoneCards()
+    {
+        using var scope = ServiceScopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<DataContext>()!;
+        var archived = await ArchiveDoneCardsAsync(db, DateTime.Now);
+
+        if (archived > 0)
+            Logger.LogInformation("{Count} done cards have been archived.", archived);
+    }
+
+    /// <summary>
+    /// Archives the cards that have been in a done column for as many days as their board's
+    /// <see cref="Board.ArchiveDoneCardsAfterDays"/>. They count from the card's last move into its column or its last
+    /// unarchiving, whichever was later, or else from when it was created. Snoozed cards wait until they're back.
+    /// Returns how many were archived.
+    /// </summary>
+    public static async Task<int> ArchiveDoneCardsAsync(DataContext db, DateTime now)
+    {
+        var candidates = await db.Cards
+            .Where(x =>
+                x.ArchivedAt == null
+                && x.SnoozedUntil == null
+                && x.Column.Finished
+                && x.Column.Board.ArchiveDoneCardsAfterDays > 0
+            )
+            .Select(x => new
+            {
+                Card = x,
+                Days = x.Column.Board.ArchiveDoneCardsAfterDays,
+                MovedIn = x.Activities
+                    .OfType<CardMovedActivity>()
+                    .Where(a => a.ToColumnId == x.ColumnId)
+                    .Max(a => (DateTime?)a.CreatedAt),
+                Unarchived = x.Activities
+                    .Where(a => a.ActivityType == ActivityType.Unarchived)
+                    .Max(a => (DateTime?)a.CreatedAt),
+            })
+            .ToListAsync();
+
+        var due = candidates
+            .Where(x =>
+            {
+                var since = new[] { x.MovedIn, x.Unarchived }.Max() ?? x.Card.CreatedAt;
+                return since.AddDays(x.Days) <= now;
+            })
+            .Select(x => x.Card)
+            .ToList();
+
+        foreach (var card in due)
+        {
+            card.ArchivedAt = now;
+            db.Activities.Add(new AutoArchivedActivity { CardId = card.Id, UserId = card.CreatedById });
+        }
+
+        if (due.Count > 0)
+            await db.SaveChangesAsync();
+
+        return due.Count;
     }
 
     private async Task CleanCodes()

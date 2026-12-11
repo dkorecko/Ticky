@@ -58,6 +58,13 @@ public class SnoozedActivity() : Activity(ActivityType.Snoozed)
 
 public class UnsnoozedActivity() : Activity(ActivityType.Unsnoozed);
 
+public class ArchivedActivity() : Activity(ActivityType.Archived);
+
+public class UnarchivedActivity() : Activity(ActivityType.Unarchived);
+
+/// <summary>The board archived the card after it had been done for its set number of days. The user is the card's creator.</summary>
+public class AutoArchivedActivity() : Activity(ActivityType.AutoArchived);
+
 public class RepeatSetActivity() : Activity(ActivityType.RepeatSet)
 {
     [Column("RepeatType")]

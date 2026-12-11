@@ -14,6 +14,7 @@
                                 { IsAssignedToMe ? "Unassign me" : "Assign to me", async () => await ToggleSelfAssign() },
                                 { RunningTimer is null ? "Start timer" : "Stop timer", async () => await ToggleTimer() },
                                 { $"{(Card.Flagged ? "Unmark" : "Mark")} as flagged", async () => await ChangeFlaggedStatus() },
+                                { Card.ArchivedAt is null ? "Archive task" : "Unarchive task", async () => await ToggleArchived() },
                                 { "Delete task", () => DeleteCardModal?.OpenDialog(Card) }
                             }'>
             @* Pinned to the top-right corner, so the hover box is as far from the card's top edge as from its right one. *@
@@ -123,6 +124,15 @@
                 @(Card.SnoozedUntil.Value.ToShortString())
             </label>
         }
+        @if (Card.ArchivedAt is not null)
+        {
+            <label class="card-data-point">
+                <span class="material-symbols-rounded self-center" title="Archived on">
+                    inventory_2
+                </span>
+                @(Card.ArchivedAt.Value.ToShortString())
+            </label>
+        }
         @if (!string.IsNullOrWhiteSpace(Card.Description))
         {
             <label class="card-data-point">
@@ -144,6 +154,9 @@
 </div>
 
 @code {
+    [CascadingParameter(Name = Constants.CascadingParameters.MainLayout)]
+    private MainLayout MainLayout { get; set; } = default!;
+
     [CascadingParameter(Name = Constants.CascadingParameters.CurrentAccount)]
     private User _user { get; set; } = default!;
 
@@ -199,6 +212,16 @@
             await _cardService.StopTimerAsync(Card.Id, _user.Id);
         else
             await _cardService.StartTimerAsync(Card.Id, _user.Id);
+
+        await OnCardUpdated.InvokeAsync();
+    }
+
+    /// <summary>Unarchiving can fail when the card's column has filled up meanwhile, so the result is reported.</summary>
+    private async Task ToggleArchived()
+    {
+        MainLayout.Report(Card.ArchivedAt is null
+            ? await _cardService.ArchiveAsync(Card.Id, _user.Id)
+            : await _cardService.UnarchiveAsync(Card.Id, _user.Id));
 
         await OnCardUpdated.InvokeAsync();
     }

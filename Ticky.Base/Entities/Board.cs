@@ -23,6 +23,12 @@ public class Board : AbstractDbEntity, IDeletable
     public bool DisableSortingAnimations { get; set; }
 
     /// <summary>
+    /// After how many days in a done column (<see cref="Column.Finished"/>) a card is archived on its own; 0 for never.
+    /// The days count from when it was last moved into its column, unarchived or, failing both, created.
+    /// </summary>
+    public int ArchiveDoneCardsAfterDays { get; set; }
+
+    /// <summary>
     /// Whether the user may open the board: they're a member of it or of its project. Needs <see cref="Memberships"/>
     /// and the project's memberships loaded; <see cref="AccessibleBy"/> is the same rule for database queries.
     /// </summary>

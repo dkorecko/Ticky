@@ -96,6 +96,9 @@ public static class ActivityFormatter
             DeadlineRemovedActivity => $"{B("deleted")} the deadline",
             SnoozedActivity x => $"{B("snoozed")} this card until {V(Date(x.Until))}",
             UnsnoozedActivity => $"{B("unsnoozed")} this card",
+            ArchivedActivity => $"{B("archived")} this card",
+            UnarchivedActivity => $"{B("unarchived")} this card",
+            AutoArchivedActivity => $"{B("was archived automatically")} after the board's set number of days in a done column",
             RepeatSetActivity x => $"{B("set up card repeat")} for this card for {V(x.RepeatType?.GetDisplayName())}",
             RepeatDisabledActivity => $"{B("turned repeating off")} for this card",
 

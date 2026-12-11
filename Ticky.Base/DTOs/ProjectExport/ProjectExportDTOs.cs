@@ -72,6 +72,9 @@ public sealed record ExportBoardDTO
 
     public bool DisableSortingAnimations { get; init; }
 
+    /// <summary>After how many days in a done column cards are archived; 0 for never. Missing in older backups.</summary>
+    public int ArchiveDoneCardsAfterDays { get; init; }
+
     /// <summary>
     /// The board's own members. The project's members can open it anyway; a board membership of theirs sets their role
     /// on this board.
@@ -139,6 +142,9 @@ public sealed record ExportCardDTO
     public bool Flagged { get; init; }
 
     public DateTime? SnoozedUntil { get; init; }
+
+    /// <summary>When the card was archived; null if it isn't.</summary>
+    public DateTime? ArchivedAt { get; init; }
 
     public int? CreatedById { get; init; }
 

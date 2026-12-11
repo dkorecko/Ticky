@@ -101,4 +101,13 @@ public enum ActivityType
 
     [Display(Name = "Repeat card created")]
     RepeatCardCreated = 32,
+
+    [Display(Name = "Archived")]
+    Archived = 33,
+
+    [Display(Name = "Unarchived")]
+    Unarchived = 34,
+
+    [Display(Name = "Archived automatically")]
+    AutoArchived = 35,
 }

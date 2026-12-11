@@ -62,6 +62,7 @@ public class CardServiceTest
         ("SetFlagged", async (s, card, user) => await s.SetFlaggedAsync(card, user, true)),
         ("SetDeadline", async (s, card, user) => await s.SetDeadlineAsync(card, user, DateTime.Today)),
         ("Snooze", async (s, card, user) => await s.SnoozeAsync(card, user, DateTime.Today.AddDays(1))),
+        ("Archive", async (s, card, user) => await s.ArchiveAsync(card, user)),
         ("Delete", async (s, card, user) => await s.DeleteAsync(card, user)),
         ("Move", async (s, card, user) => await s.MoveAsync(card, user, 0, null)),
         ("MoveToAdjacentColumn", async (s, card, user) => await s.MoveToAdjacentColumnAsync(card, user, 1)),
@@ -858,6 +859,72 @@ public class CardServiceTest
         var link = await _service.LinkCardsAsync(_otherCardId, _boardMemberId, _thirdCardId, "relates to");
 
         Assert.That((await _service.RemoveLinkAsync(_cardId, _boardMemberId, link.Value!.Id)).Status, Is.EqualTo(OperationStatus.NotFound));
+    }
+
+    #endregion
+
+    #region Archive
+
+    private async Task<Card> CardAsync(int cardId)
+    {
+        using var db = _db.CreateDbContext();
+        return await db.Cards.SingleAsync(x => x.Id == cardId);
+    }
+
+    private async Task<ActivityType[]> ActivityTypesAsync(int cardId)
+    {
+        using var db = _db.CreateDbContext();
+        return await db.Activities.Where(x => x.CardId == cardId).OrderBy(x => x.Id).Select(x => x.ActivityType).ToArrayAsync();
+    }
+
+    [Test]
+    public async Task Archive_ThenUnarchive_SetsAndClearsAndLogsEachOnce()
+    {
+        Assert.That((await _service.ArchiveAsync(_cardId, _boardMemberId)).Succeeded, Is.True);
+        await _service.ArchiveAsync(_cardId, _boardMemberId);
+        Assert.That((await CardAsync(_cardId)).ArchivedAt, Is.Not.Null);
+
+        Assert.That((await _service.UnarchiveAsync(_cardId, _boardMemberId)).Succeeded, Is.True);
+        await _service.UnarchiveAsync(_cardId, _boardMemberId);
+        Assert.That((await CardAsync(_cardId)).ArchivedAt, Is.Null);
+
+        Assert.That(await ActivityTypesAsync(_cardId), Is.EqualTo(new[] { ActivityType.Archived, ActivityType.Unarchived }));
+    }
+
+    [Test]
+    public async Task Unarchive_ColumnFilledUpMeanwhile_ConflictAndStaysArchived()
+    {
+        var doneId = await _db.AddColumnAsync("Done", finished: true, maxCards: 1);
+        await _service.MoveAsync(_cardId, _boardMemberId, doneId, null);
+        await _service.ArchiveAsync(_cardId, _boardMemberId);
+        // The archived card doesn't take the column's only place.
+        Assert.That((await _service.MoveAsync(_otherCardId, _boardMemberId, doneId, null)).Succeeded, Is.True);
+
+        Assert.That((await _service.UnarchiveAsync(_cardId, _boardMemberId)).Status, Is.EqualTo(OperationStatus.Conflict));
+        Assert.That((await CardAsync(_cardId)).ArchivedAt, Is.Not.Null);
+    }
+
+    [Test]
+    public async Task Move_ArchivedCardToAnotherColumn_Unarchives()
+    {
+        var doneId = await _db.AddColumnAsync("Done", finished: true);
+        await _service.ArchiveAsync(_cardId, _boardMemberId);
+
+        Assert.That((await _service.MoveAsync(_cardId, _boardMemberId, doneId, null)).Succeeded, Is.True);
+
+        var card = await CardAsync(_cardId);
+        Assert.That(card.ArchivedAt, Is.Null);
+        Assert.That(card.ColumnId, Is.EqualTo(doneId));
+        Assert.That(await ActivityTypesAsync(_cardId), Is.EqualTo(new[] { ActivityType.Archived, ActivityType.CardMoved, ActivityType.Unarchived }));
+    }
+
+    [Test]
+    public async Task Move_ArchivedCardWithinItsColumn_StaysArchived()
+    {
+        await _service.ArchiveAsync(_cardId, _boardMemberId);
+        await _service.MoveAsync(_cardId, _boardMemberId, _db.ColumnId, null);
+
+        Assert.That((await CardAsync(_cardId)).ArchivedAt, Is.Not.Null);
     }
 
     #endregion
