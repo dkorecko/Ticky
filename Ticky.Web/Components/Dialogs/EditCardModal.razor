@@ -242,11 +242,11 @@
                                                     <div class="group flex flex-row items-center gap-3 rounded-lg border border-line pr-3 transition-colors focus-within:border-secondary/40 hover:border-secondary/40 hover:bg-secondary/5 dark:focus-within:border-secondaryDark/40 dark:hover:border-secondaryDark/40 dark:hover:bg-secondaryDark/10">
                                                         <button type="button" class="flex min-w-0 flex-1 cursor-pointer flex-row items-center gap-3 rounded-lg py-2 pl-3 text-left"
                                                                 @onclick="() => OpenLinkedCard(linkedCard)" title="Open card">
-                                                            <span class="shrink-0 rounded-md bg-text/[0.06] px-1.5 py-0.5 text-2xs font-semibold text-subtext dark:bg-textDark/10 dark:text-subtextDark">@linkedCard.Column.Board.Code-@linkedCard.Number</span>
                                                             <span class="flex min-w-0 flex-1 flex-col">
                                                                 <span class="truncate text-sm font-medium">@linkedCard.Name</span>
                                                                 <span class="truncate text-2xs subtext">@linkedCard.Column.Board.Project.Name · @linkedCard.Column.Board.Name · @linkedCard.Column.Name</span>
                                                             </span>
+                                                            <span class="shrink-0 rounded-md bg-text/[0.06] px-1.5 py-0.5 text-2xs font-semibold text-subtext dark:bg-textDark/10 dark:text-subtextDark">@linkedCard.Column.Board.Code-@linkedCard.Number</span>
                                                             <span class="material-symbols-rounded !text-lg text-subtext opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 dark:text-subtextDark">arrow_outward</span>
                                                         </button>
                                                         <button type="button" class="material-symbols-rounded icon-button !text-lg hover:!text-red-button" @onclick="() => DeleteLink(linkedCardLink)" title="Remove link">link_off</button>
