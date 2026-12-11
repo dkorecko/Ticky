@@ -1,0 +1,12 @@
+@* The running version and a link to the repository, at the foot of the profile menu. Both links are as tall as the
+   menu's other items, so they're easy to tap on a phone. *@
+<div class="flex flex-row items-center justify-between gap-4 border-t border-line px-3 pt-1 text-2xs text-subtext dark:text-subtextDark">
+    <a href="@AppInfo.VersionUrl" target="_blank" rel="noopener" class="flex min-h-8 flex-row items-center hover:underline focus-visible:underline"
+       title="@(AppInfo.IsRelease ? "Release notes" : AppInfo.IsDevBuild ? "Built locally" : "The commit this build was made from")">
+        Ticky @AppInfo.DisplayVersion
+    </a>
+    <a href="@Constants.REPOSITORY_URL" target="_blank" rel="noopener" class="flex min-h-8 flex-row items-center gap-0.5 hover:underline focus-visible:underline">
+        GitHub
+        <span class="material-symbols-rounded !text-sm" aria-hidden="true">open_in_new</span>
+    </a>
+</div>
