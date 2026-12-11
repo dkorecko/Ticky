@@ -600,8 +600,10 @@
         using var db = _dbContextFactory.CreateDbContext();
         var columnIds = board.Columns.Select(x => x.Id).ToList();
 
+        // Split: joined, the five lists below multiply into one row per combination, and archived cards can be many.
         return await db.Cards
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(x => x.CreatedBy)
             .Include(x => x.Assignees)
             .Include(x => x.Attachments)
