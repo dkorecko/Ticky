@@ -1,0 +1,9 @@
+# The image gets its version and commit from build arguments (see the Dockerfile), not from the git history.
+.git
+.claude
+**/bin
+**/obj
+**/node_modules
+# Uploads from running the app locally.
+Ticky.Web/data
+Ticky.Web/wwwroot/uploaded

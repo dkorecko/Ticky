@@ -26,6 +26,12 @@ RUN export DOTNET_ARCH=$(case ${TARGETARCH} in \
 # Copy the rest of the source code
 COPY . .
 
+# The version the app shows in its profile menu, taken from the git tag by the workflows: 2.0.0 for a release,
+# 2.0.0-5-g2e3240b for a build five commits after it. Declared here, after the restore, so a new version doesn't
+# throw away the cached restore layer. Left out, the app shows itself as a dev build.
+ARG APP_VERSION=0.0.0-dev
+ARG APP_COMMIT=
+
 # Build and publish the application for the target runtime
 RUN export DOTNET_ARCH=$(case ${TARGETARCH} in \
 	"amd64") echo "x64" ;; \
@@ -37,10 +43,17 @@ RUN export DOTNET_ARCH=$(case ${TARGETARCH} in \
 	-o /app/publish \
 	-r "linux-${DOTNET_ARCH}" \
 	--no-restore \
-	--self-contained false
+	--self-contained false \
+	-p:Version="${APP_VERSION}" \
+	-p:SourceRevisionId="${APP_COMMIT}"
 
 # Final image stage
 FROM base AS final
+ARG APP_VERSION=0.0.0-dev
+ARG APP_COMMIT=
+LABEL org.opencontainers.image.version="${APP_VERSION}" \
+	org.opencontainers.image.revision="${APP_COMMIT}" \
+	org.opencontainers.image.source="https://github.com/dkorecko/Ticky"
 WORKDIR /app
 COPY --from=build /app/publish .
 # Ticky runs behind a reverse proxy that terminates HTTPS, so honour its X-Forwarded-Proto / X-Forwarded-For

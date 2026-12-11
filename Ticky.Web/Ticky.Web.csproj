@@ -15,6 +15,9 @@
          documentation file. CS1591 (public member without a comment) is off: most of the app isn't documented. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- Not a version to bump: the Docker build passes the real one in from the git tag (see the Dockerfile).
+         This only marks a local build, which the menu then shows as a dev build (Helpers/AppInfo.cs). -->
+    <Version>0.0.0-dev</Version>
   </PropertyGroup>
 
   <ItemGroup>

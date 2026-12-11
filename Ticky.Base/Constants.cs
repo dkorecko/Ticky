@@ -6,6 +6,7 @@ namespace Ticky.Base
         public static bool FULLY_OFFLINE;
         public static bool DISABLE_USER_SIGNUPS = false;
         public static string BASE_URL = string.Empty;
+        public const string REPOSITORY_URL = "https://github.com/dkorecko/Ticky";
 
         /// <summary>How many API requests one user may make a minute, across all their tokens; 0 for no limit.</summary>
         public static int API_RATE_LIMIT = Api.DEFAULT_RATE_LIMIT;

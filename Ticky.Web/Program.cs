@@ -127,7 +127,7 @@ if (Constants.SMTP_ENABLED)
     )
     {
         throw new InvalidOperationException(
-            "Some parts of the SMTP configuration are missing. Please add the necessary environment variables. Check the repository for more information: https://github.com/dkorecko/Ticky."
+            $"Some parts of the SMTP configuration are missing. Please add the necessary environment variables. Check the repository for more information: {Constants.REPOSITORY_URL}."
         );
     }
 }
