@@ -1290,3 +1290,60 @@ input[type="checkbox"].check:checked {
 .role-select-disabled {
     @apply cursor-not-allowed opacity-60 hover:border-line dark:hover:border-line;
 }
+
+/* The "Add new board" tile's picture (AddBoardIllustration). Its theme colours; the rest is the sign-in
+   illustration's palette, which works on both. */
+.add-board-art {
+    --ab-blob: #f1effb;
+    --ab-frame: #473c7c;
+    --ab-floor: #1f1d2b;
+}
+
+.dark .add-board-art {
+    --ab-blob: #34364c;
+    --ab-frame: #282147;
+    --ab-floor: #9595b1;
+}
+
+/* On hover the arm swings the note toward the empty column and the plant sways. */
+.add-board-art .ab-arm,
+.add-board-art .ab-note,
+.add-board-art .ab-plant {
+    transform-box: view-box;
+    transition: transform 350ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.add-board-art .ab-arm {
+    transform-origin: 174px 69px;
+}
+
+.add-board-art .ab-note {
+    transform-origin: 149px 39px;
+}
+
+.add-board-art .ab-plant {
+    transform-origin: 22px 125px;
+}
+
+.group:hover .add-board-art .ab-arm,
+.group:focus-visible .add-board-art .ab-arm {
+    transform: rotate(-12deg);
+}
+
+.group:hover .add-board-art .ab-note,
+.group:focus-visible .add-board-art .ab-note {
+    transform: translate(-8px, 4px) rotate(8deg);
+}
+
+.group:hover .add-board-art .ab-plant,
+.group:focus-visible .add-board-art .ab-plant {
+    transform: rotate(-5deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .add-board-art .ab-arm,
+    .add-board-art .ab-note,
+    .add-board-art .ab-plant {
+        transition: none;
+    }
+}
