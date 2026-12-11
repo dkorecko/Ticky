@@ -241,7 +241,7 @@
     private List<User> _members = [];
     private List<Card> _cards = [];
 
-    /// <summary>The archived cards matching the filter, for the statistics only; loaded while they're shown.</summary>
+    /// <summary>The archived cards matching the filter, for the statistics only; loaded while they're shown, else empty.</summary>
     private List<Card> _archivedCards = [];
     private List<Label> _labels = [];
     private Guid _pageId = Guid.NewGuid();
@@ -548,8 +548,11 @@
                 return;
             }
 
-            var cards = await QueryCardsAsync(board);
-            var archivedCards = _preferences.ShowStats ? await QueryArchivedCardsAsync(board) : [];
+            // The statistics count archived cards too. Both come from one query, so a card archived in between can't
+            // be in both lists or in neither.
+            var allCards = await QueryCardsAsync(board, _preferences.ShowStats ? ArchivedFilter.Include : ArchivedFilter.Exclude);
+            var cards = allCards.Where(x => x.ArchivedAt is null).ToList();
+            var archivedCards = allCards.Where(x => x.ArchivedAt is not null).ToList();
 
             if (_isDisposed || load < _shownLoad)
                 return;
@@ -592,7 +595,7 @@
             .FirstOrDefaultAsync(x => x.Id.Equals(Id));
     }
 
-    private async Task<List<Card>> QueryCardsAsync(Board board)
+    private async Task<List<Card>> QueryCardsAsync(Board board, ArchivedFilter archived)
     {
         using var db = _dbContextFactory.CreateDbContext();
         var columnIds = board.Columns.Select(x => x.Id).ToList();
@@ -608,25 +611,7 @@
             .Include(x => x.Column)
             .Where(x => columnIds.Contains(x.ColumnId))
             .Where(x => !x.SnoozedUntil.HasValue)
-            .Archived(ArchivedFilter.Exclude)
-            .Matching(_filterModel)
-            .ToListAsync();
-    }
-
-    /// <summary>What the statistics need of the archived cards, which still count there: their subtasks and time.</summary>
-    private async Task<List<Card>> QueryArchivedCardsAsync(Board board)
-    {
-        using var db = _dbContextFactory.CreateDbContext();
-        var columnIds = board.Columns.Select(x => x.Id).ToList();
-
-        return await db.Cards
-            .AsNoTracking()
-            .AsSplitQuery()
-            .Include(x => x.Subtasks)
-            .Include(x => x.TimeRecords)
-            .Where(x => columnIds.Contains(x.ColumnId))
-            .Where(x => !x.SnoozedUntil.HasValue)
-            .Archived(ArchivedFilter.Only)
+            .Archived(archived)
             .Matching(_filterModel)
             .ToListAsync();
     }

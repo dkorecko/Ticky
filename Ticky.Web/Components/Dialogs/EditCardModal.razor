@@ -426,8 +426,13 @@
                                     <div class="flex flex-row items-center justify-between py-2 text-xs">
                                         <div class='bg-add-outline ml-[-5px] h-2 max-w-2 min-w-2 rounded-full @(onlyFirstDates.Any(x => DateTime.Compare(activity.CreatedAt, x) == 0) ? string.Empty : "opacity-0")'></div>
                                         <label class="text-add-outline ml-3 whitespace-nowrap capitalize">@activity.CreatedAt.ToShortString()</label>
-                                        <span class="ml-6"><button type="button" class="person-link" id="@activityId"
-                                            @onclick="() => MainLayout.UserInfoModal?.Open(activityId, activity.UserId)">@@@activity.User.DisplayName</button> @((MarkupString) activity.ToHtml()).
+                                        <span class="ml-6">
+                                            @if (!activity.IsAutomatic())
+                                            {
+                                                <button type="button" class="person-link" id="@activityId"
+                                                    @onclick="() => MainLayout.UserInfoModal?.Open(activityId, activity.UserId)">@@@activity.User.DisplayName</button>
+                                            }
+                                            @((MarkupString) activity.ToHtml()).
                                         </span>
                                         <label class="text-add-outline ml-auto whitespace-nowrap">@activity.CreatedAt.ToElapsedString()</label>
                                     </div>

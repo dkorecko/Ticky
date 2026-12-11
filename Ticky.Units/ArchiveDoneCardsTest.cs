@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Ticky.Internal.Services.Hosted;
 
 namespace Ticky.Units;
@@ -58,7 +59,7 @@ public class ArchiveDoneCardsTest
     private async Task<int> RunAsync()
     {
         using var db = _db.CreateDbContext();
-        return await CleanupHostedService.ArchiveDoneCardsAsync(db, Now);
+        return (await CleanupHostedService.ArchiveDoneCardsAsync(db, Now)).Count;
     }
 
     private async Task<Card> CardAsync(int cardId)
@@ -148,5 +149,75 @@ public class ArchiveDoneCardsTest
         await LogAsync(cardId, new UnarchivedActivity(), daysAgo: 1);
 
         Assert.That(await RunAsync(), Is.Zero);
+    }
+
+    [Test]
+    public async Task CreatedNearTheEndOfTime_KeptWithoutFailing()
+    {
+        // An imported backup may hold any date; adding the days to this one would overflow.
+        var cardId = await AddCardAsync(_doneId, createdDaysAgo: 0);
+        await AddCardAsync(_doneId, createdDaysAgo: 30);
+
+        using (var db = _db.CreateDbContext())
+            await db.Cards.Where(x => x.Id == cardId).ExecuteUpdateAsync(x => x.SetProperty(c => c.CreatedAt, DateTime.MaxValue.AddDays(-1)));
+
+        Assert.That(await RunAsync(), Is.EqualTo(1), "The other card is still archived.");
+        Assert.That((await CardAsync(cardId)).ArchivedAt, Is.Null);
+    }
+
+    [Test]
+    public async Task Archived_ReturnsTheCardsAndTheirBoards()
+    {
+        var cardId = await AddCardAsync(_doneId, createdDaysAgo: 8);
+
+        using var db = _db.CreateDbContext();
+        var archived = await CleanupHostedService.ArchiveDoneCardsAsync(db, Now);
+
+        Assert.That(archived, Is.EqualTo(new[] { (cardId, _db.BoardId) }));
+    }
+
+    private class RecordingNotifier : IBoardChangeNotifier
+    {
+        public List<int> BoardIds { get; } = [];
+
+        public Task NotifyAsync(IEnumerable<int> boardIds)
+        {
+            BoardIds.AddRange(boardIds);
+            return Task.CompletedTask;
+        }
+    }
+
+    private class RunnableCleanupHostedService(IServiceScopeFactory serviceScopeFactory) : CleanupHostedService(serviceScopeFactory)
+    {
+        public Task RunOnceAsync() => OnRun();
+    }
+
+    [Test]
+    public async Task Job_TellsOpenBoardsOnlyWhenItArchivedSomething()
+    {
+        var notifier = new RecordingNotifier();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddScoped(_ => _db.CreateDbContext());
+        services.AddSingleton<IBoardChangeNotifier>(notifier);
+        using var provider = services.BuildServiceProvider();
+        var job = new RunnableCleanupHostedService(provider.GetRequiredService<IServiceScopeFactory>());
+
+        try
+        {
+            await job.RunOnceAsync();
+            Assert.That(notifier.BoardIds, Is.Empty);
+
+            // The job uses the real time, so this card is done long enough by any clock.
+            await AddCardAsync(_doneId, createdDaysAgo: 400);
+            await AddCardAsync(_doneId, createdDaysAgo: 400);
+            await job.RunOnceAsync();
+        }
+        finally
+        {
+            job.Dispose();
+        }
+
+        Assert.That(notifier.BoardIds, Is.EqualTo(new[] { _db.BoardId, _db.BoardId }), "Each archived card's board; the notifier sends each once.");
     }
 }

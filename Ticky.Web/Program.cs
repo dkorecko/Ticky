@@ -151,6 +151,7 @@ builder.Services.AddScoped<ProjectExportService>();
 builder.Services.AddScoped<ProjectImportService>();
 builder.Services.AddSingleton<InformationService>();
 builder.Services.AddSingleton<SignUpRateLimiter>();
+builder.Services.AddSingleton<IBoardChangeNotifier, HubBoardChangeNotifier>();
 builder.Services.AddHostedService<CleanupHostedService>();
 builder.Services.AddHostedService<SnoozeHostedService>();
 builder.Services.AddHostedService<RepeatHostedService>();

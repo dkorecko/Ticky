@@ -66,10 +66,20 @@
                         @foreach (var entry in day)
                         {
                             <div class="flex flex-row items-center gap-3 px-3 py-2.5 text-sm">
-                                <span class="avatar-mini shrink-0" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@entry.UserPicture');" title="@entry.UserName"></span>
+                                @if (entry.Automatic)
+                                {
+                                    <span class="material-symbols-rounded avatar-mini !flex shrink-0 items-center justify-center !text-base leading-none text-subtext dark:text-subtextDark" title="Done by Ticky">auto_mode</span>
+                                }
+                                else
+                                {
+                                    <span class="avatar-mini shrink-0" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@entry.UserPicture');" title="@entry.UserName"></span>
+                                }
                                 <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                                     <span class="min-w-0">
-                                        <span class="font-medium">@entry.UserName</span>
+                                        @if (!entry.Automatic)
+                                        {
+                                            <span class="font-medium">@entry.UserName</span>
+                                        }
                                         @((MarkupString)entry.Html)
                                     </span>
                                     <a href="/boards/@Id/@entry.CardId" class="link-muted w-max max-w-full truncate text-xs hover:text-secondary dark:hover:text-secondaryDark" title="Open card">
@@ -101,7 +111,8 @@
 
     private const int PAGE_SIZE = 50;
 
-    private record Entry(int CardId, int CardNumber, string CardName, string Html, string UserName, string? UserPicture, DateTime CreatedAt);
+    /// <param name="Automatic">Ticky did it, not the person: shown without them (see <see cref="ActivityFormatter.IsAutomatic"/>).</param>
+    private record Entry(int CardId, int CardNumber, string CardName, string Html, string UserName, string? UserPicture, DateTime CreatedAt, bool Automatic);
 
     private Board? _board;
     private List<Entry>? _entries;
@@ -161,7 +172,7 @@
         _hasMore = activities.Count > _limit;
         _entries = activities
             .Take(_limit)
-            .Select(x => new Entry(x.CardId, x.Card.Number, x.Card.Name, x.ToHtml(), x.User.DisplayName, x.User.ProfilePictureFileName, x.CreatedAt))
+            .Select(x => new Entry(x.CardId, x.Card.Number, x.Card.Name, x.ToHtml(), x.User.DisplayName, x.User.ProfilePictureFileName, x.CreatedAt, x.IsAutomatic()))
             .ToList();
     }
 

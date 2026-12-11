@@ -56,17 +56,9 @@ public abstract class ApiControllerBase : ControllerBase
     protected ActionResult Invalid(string field, string message) =>
         Failure(OperationResult.Invalid(field, message));
 
-    /// <summary>
-    /// Makes open boards reload, like the browser does after its own changes. Guid.Empty is no page's id, so every
-    /// viewer reloads.
-    /// </summary>
-    protected async Task NotifyBoardsAsync(params IEnumerable<int> boardIds)
-    {
-        var hub = HttpContext.RequestServices.GetRequiredService<IHubContext<UpdateHub>>();
-
-        foreach (var boardId in boardIds.Distinct())
-            await hub.Clients.Group(UpdateHub.BoardGroup(boardId)).SendAsync(nameof(UpdateHub.BoardChange), boardId, Guid.Empty);
-    }
+    /// <summary>Makes open boards reload, like the browser does after its own changes.</summary>
+    protected Task NotifyBoardsAsync(params IEnumerable<int> boardIds) =>
+        HttpContext.RequestServices.GetRequiredService<IBoardChangeNotifier>().NotifyAsync(boardIds);
 
     /// <summary>
     /// For a change of cards: the failure response if it was refused; otherwise null, after telling the cards' boards

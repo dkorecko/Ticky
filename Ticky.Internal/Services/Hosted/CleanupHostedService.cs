@@ -25,21 +25,39 @@ public class CleanupHostedService(IServiceScopeFactory serviceScopeFactory)
 
     private async Task ArchiveDoneCards()
     {
-        using var scope = ServiceScopeFactory.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<DataContext>()!;
-        var archived = await ArchiveDoneCardsAsync(db, DateTime.Now);
+        // Runs between the other cleanups, so a failure here must not stop them.
+        try
+        {
+            using var scope = ServiceScopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<DataContext>()!;
+            var archived = await ArchiveDoneCardsAsync(db, DateTime.Now);
 
-        if (archived > 0)
-            Logger.LogInformation("{Count} done cards have been archived.", archived);
+            if (archived.Count == 0)
+                return;
+
+            Logger.LogInformation("{Count} done cards have been archived.", archived.Count);
+
+            if (scope.ServiceProvider.GetService<IBoardChangeNotifier>() is { } notifier)
+                await notifier.NotifyAsync(archived.Select(x => x.BoardId));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Archiving done cards failed.");
+        }
     }
 
     /// <summary>
     /// Archives the cards that have been in a done column for as many days as their board's
     /// <see cref="Board.ArchiveDoneCardsAfterDays"/>. They count from the card's last move into its column or its last
     /// unarchiving, whichever was later, or else from when it was created. Snoozed cards wait until they're back.
-    /// Returns how many were archived.
+    /// Returns the cards archived, with their boards.
     /// </summary>
-    public static async Task<int> ArchiveDoneCardsAsync(DataContext db, DateTime now)
+    /// <remarks>
+    /// Each card is archived by one update that checks again that it's still in that done column, not archived and not
+    /// snoozed, so a card moved out of the column after it was picked is left alone. Its activity is only written when
+    /// the update archived it.
+    /// </remarks>
+    public static async Task<List<(int CardId, int BoardId)>> ArchiveDoneCardsAsync(DataContext db, DateTime now)
     {
         var candidates = await db.Cards
             .Where(x =>
@@ -50,7 +68,11 @@ public class CleanupHostedService(IServiceScopeFactory serviceScopeFactory)
             )
             .Select(x => new
             {
-                Card = x,
+                x.Id,
+                x.ColumnId,
+                x.Column.BoardId,
+                x.CreatedById,
+                x.CreatedAt,
                 Days = x.Column.Board.ArchiveDoneCardsAfterDays,
                 MovedIn = x.Activities
                     .OfType<CardMovedActivity>()
@@ -60,27 +82,43 @@ public class CleanupHostedService(IServiceScopeFactory serviceScopeFactory)
                     .Where(a => a.ActivityType == ActivityType.Unarchived)
                     .Max(a => (DateTime?)a.CreatedAt),
             })
+            .AsNoTracking()
             .ToListAsync();
 
+        // Elapsed time, not the date plus the days: an imported date near the end of time would overflow.
         var due = candidates
-            .Where(x =>
-            {
-                var since = new[] { x.MovedIn, x.Unarchived }.Max() ?? x.Card.CreatedAt;
-                return since.AddDays(x.Days) <= now;
-            })
-            .Select(x => x.Card)
+            .Where(x => now - (new[] { x.MovedIn, x.Unarchived }.Max() ?? x.CreatedAt) >= TimeSpan.FromDays(x.Days))
             .ToList();
+
+        var archived = new List<(int CardId, int BoardId)>();
+
+        if (due.Count == 0)
+            return archived;
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
 
         foreach (var card in due)
         {
-            card.ArchivedAt = now;
+            var updated = await db.Cards
+                .Where(x =>
+                    x.Id == card.Id
+                    && x.ColumnId == card.ColumnId
+                    && x.ArchivedAt == null
+                    && x.SnoozedUntil == null
+                    && x.Column.Finished
+                )
+                .ExecuteUpdateAsync(x => x.SetProperty(c => c.ArchivedAt, now));
+
+            if (updated == 0)
+                continue;
+
             db.Activities.Add(new AutoArchivedActivity { CardId = card.Id, UserId = card.CreatedById });
+            archived.Add((card.Id, card.BoardId));
         }
 
-        if (due.Count > 0)
-            await db.SaveChangesAsync();
-
-        return due.Count;
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return archived;
     }
 
     private async Task CleanCodes()

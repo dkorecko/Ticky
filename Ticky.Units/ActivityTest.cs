@@ -41,6 +41,14 @@ public class ActivityTest
     }
 
     [Test]
+    public void AutomaticArchiving_NamesNoOne()
+    {
+        Assert.That(new AutoArchivedActivity().IsAutomatic(), Is.True);
+        Assert.That(new ArchivedActivity().IsAutomatic(), Is.False);
+        Assert.That(new AutoArchivedActivity().ToText(), Does.StartWith("This card was archived automatically"));
+    }
+
+    [Test]
     public void Text_EscapesValues()
     {
         var activity = new LabelAddedActivity { LabelName = "<script>R&D</script>" };

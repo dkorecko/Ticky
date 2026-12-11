@@ -6,12 +6,13 @@
 @inject ILogger<BoardSettings> _logger
 @inject NavigationManager _navigationManager
 @inject IJSRuntime _js
+@inject IBoardChangeNotifier _boardChangeNotifier
 @inherits NotifiableBase
 
-<LabelFormModal @ref="_labelFormModal" OnSubmit="operation => RunNotification(typeof(Label), operation)" />
-<EditCardModal @ref="_editCardModal" OnSubmit="HandleUpdate" />
-<DeleteConfirmationDialog T="Label" @ref="_deleteLabelModal" DeleteHandler="DeleteLabelAsync" OnConfirmed="HandleUpdate"/>
-<DeleteConfirmationDialog T="Card" @ref="_deleteCardModal" DeleteHandler="DeleteCardAsync" OnConfirmed="HandleUpdate" />
+<LabelFormModal @ref="_labelFormModal" OnSubmit="async operation => { await NotifyBoardAsync(); await RunNotification(typeof(Label), operation); }" />
+<EditCardModal @ref="_editCardModal" OnSubmit="ChangedAsync" />
+<DeleteConfirmationDialog T="Label" @ref="_deleteLabelModal" DeleteHandler="DeleteLabelAsync" OnConfirmed="ChangedAsync"/>
+<DeleteConfirmationDialog T="Card" @ref="_deleteCardModal" DeleteHandler="DeleteCardAsync" OnConfirmed="ChangedAsync" />
 
 @if (_board is not null)
 {
@@ -137,7 +138,7 @@
                     <div class="flex flex-col gap-2 py-5">
                         @foreach(var snoozedCard in _cards)
                         {
-                            <CardView Card="snoozedCard" Column="_board.Columns.First(x => x.Id.Equals(snoozedCard.ColumnId))" DeleteCardModal="_deleteCardModal" EditCardModal="_editCardModal" BoardCode=@_board.Code Members="_members" OnCardUpdated="HandleUpdate" Columns="_board.Columns"/>
+                            <CardView Card="snoozedCard" Column="_board.Columns.First(x => x.Id.Equals(snoozedCard.ColumnId))" DeleteCardModal="_deleteCardModal" EditCardModal="_editCardModal" BoardCode=@_board.Code Members="_members" OnCardUpdated="ChangedAsync" Columns="_board.Columns"/>
                         }
                     </div>
                 } else if(_tab == 6)
@@ -160,7 +161,7 @@
                         }
                         @foreach(var archivedCard in _cards)
                         {
-                            <CardView Card="archivedCard" Column="_board.Columns.First(x => x.Id.Equals(archivedCard.ColumnId))" DeleteCardModal="_deleteCardModal" EditCardModal="_editCardModal" BoardCode=@_board.Code Members="_members" OnCardUpdated="HandleUpdate" Columns="_board.Columns"/>
+                            <CardView Card="archivedCard" Column="_board.Columns.First(x => x.Id.Equals(archivedCard.ColumnId))" DeleteCardModal="_deleteCardModal" EditCardModal="_editCardModal" BoardCode=@_board.Code Members="_members" OnCardUpdated="ChangedAsync" Columns="_board.Columns"/>
                         }
                     </div>
                 } else if(_tab == 4)
@@ -173,7 +174,7 @@
                     <div class="flex flex-col gap-2 py-5">
                         @foreach(var repeatCard in _cards)
                         {
-                            <CardView Card="repeatCard" Column="_board.Columns.First(x => x.Id.Equals(repeatCard.ColumnId))" DeleteCardModal="_deleteCardModal" EditCardModal="_editCardModal" BoardCode=@_board.Code Members="_members" OnCardUpdated="HandleUpdate" Columns="_board.Columns" LongFormRepeat=true />
+                            <CardView Card="repeatCard" Column="_board.Columns.First(x => x.Id.Equals(repeatCard.ColumnId))" DeleteCardModal="_deleteCardModal" EditCardModal="_editCardModal" BoardCode=@_board.Code Members="_members" OnCardUpdated="ChangedAsync" Columns="_board.Columns" LongFormRepeat=true />
                         }
                     </div>
                 }
@@ -258,6 +259,16 @@
         return true;
     }
 
+    /// <summary>Tells open views of the board that something changed here, so they load it again.</summary>
+    private Task NotifyBoardAsync() => _boardChangeNotifier.NotifyAsync([Id]);
+
+    /// <summary>After a change on this page: open views of the board load it again, and so does this page.</summary>
+    private async Task ChangedAsync()
+    {
+        await NotifyBoardAsync();
+        await HandleUpdate();
+    }
+
     protected override async Task HandleUpdate()
     {
         using var db = _dbContextFactory.CreateDbContext();
@@ -330,6 +341,7 @@
             return;
 
         _board.ArchiveDoneCardsAfterDays = days;
+        await NotifyBoardAsync();
         await RunNotification(typeof(BoardSettings), OperationType.Edited);
     }
 
@@ -343,6 +355,7 @@
         if (!await CheckResultAsync(await _boardService.UpdateAsync(_board.Id, _user.Id, setting(new(), value))))
             return;
 
+        await NotifyBoardAsync();
         await RunNotification(typeof(BoardSettings), OperationType.Edited);
     }
 
