@@ -63,6 +63,7 @@ jobs:
           build-args: |
             APP_VERSION=${{ env.APP_VERSION }}
             APP_COMMIT=${{ env.APP_COMMIT }}
+            APP_REPOSITORY=${{ github.server_url }}/${{ github.repository }}
           tags: ghcr.io/${{ env.REPO_LOWER }}:unstable
 
   test-multi-arch:

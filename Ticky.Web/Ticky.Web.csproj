@@ -20,6 +20,13 @@
     <Version>0.0.0-dev</Version>
   </PropertyGroup>
 
+  <!-- Also passed in by the Docker build: the release's tag as it is on GitHub (release images only) and the repository
+       the image was built from. AppInfo reads them to link the version to its release notes or commit. -->
+  <ItemGroup>
+    <AssemblyMetadata Include="ReleaseTag" Value="$(TickyReleaseTag)" Condition="'$(TickyReleaseTag)' != ''" />
+    <AssemblyMetadata Include="SourceRepository" Value="$(TickySourceRepository)" Condition="'$(TickySourceRepository)' != ''" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Devity.Blazor" Version="2027.3.0" />
     <PackageReference Include="Devity.Extensions" Version="2027.3.0" />
