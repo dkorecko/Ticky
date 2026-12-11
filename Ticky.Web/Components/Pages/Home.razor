@@ -122,7 +122,9 @@
                     }
                     @if(project.Memberships.First(x => x.UserId.Equals(_user.Id)).IsAdmin) 
                     {
-                        <button class="btn rounded-island flex min-h-0 sm:min-h-48 h-full flex-col items-center justify-end border border-dashed border-line bg-transparent !p-4 text-subtext hover:border-secondary hover:bg-secondary/5 hover:text-secondary dark:text-subtextDark dark:hover:border-secondaryDark dark:hover:bg-secondaryDark/10 dark:hover:text-secondaryDark" @onclick="() => _boardFormModal?.OpenNew(project.Id)" title="Create new board">
+                        <button class="group btn rounded-island flex min-h-0 sm:min-h-48 h-full flex-col items-center justify-center gap-3 border border-dashed border-line bg-transparent !p-4 text-subtext hover:border-secondary hover:bg-secondary/5 hover:text-secondary dark:text-subtextDark dark:hover:border-secondaryDark dark:hover:bg-secondaryDark/10 dark:hover:text-secondaryDark" @onclick="() => _boardFormModal?.OpenNew(project.Id)" title="Create new board">
+                            @* Left out on phones, where the tile is a slim row. *@
+                            <AddBoardIllustration Class="hidden h-28 w-auto sm:block" />
                             <span class="title h6">Add new board</span>
                         </button>
                     }

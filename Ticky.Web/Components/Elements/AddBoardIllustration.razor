@@ -1,0 +1,82 @@
+@* The picture in the "Add new board" tile: someone about to pin a new note into an empty column, in the palette of the
+   sign-in illustration. Inline rather than an <img>, so the theme colours (--ab-* in app.css) and the hover movement
+   of the arm, the note and the plant can reach its parts. *@
+<svg class="add-board-art @Class" viewBox="0 0 240 150" fill="none" aria-hidden="true">
+    @* Backdrop and floor *@
+    <path d="M18 141C6 112 10 66 44 42C74 21 112 14 152 19C190 24 222 44 230 80C237 108 228 128 222 141Z" fill="var(--ab-blob)"/>
+    <rect x="10" y="140.25" width="220" height="1.5" rx="0.75" fill="var(--ab-floor)"/>
+
+    @* Plant *@
+    <g class="ab-plant">
+        <path d="M21 125C12 116 9 104 12 94C19 101 22 112 21 125Z" fill="#8879D2"/>
+        <path d="M22 125C22 110 27 99 36 94C38 106 32 118 22 125Z" fill="#61559C"/>
+        <path d="M21.5 125C17 113 18 100 24 90C28 101 27 114 21.5 125Z" fill="#A89CE4"/>
+    </g>
+    <path d="M14 124H30L28 141H16Z" fill="#473C7C"/>
+    <rect x="13" y="122.5" width="18" height="3.5" rx="1" fill="#61559C"/>
+
+    @* Easel legs *@
+    <path d="M52 112H57L49 141H45Z" fill="#61559C"/>
+    <path d="M123 112H128L136 141H132Z" fill="#61559C"/>
+    <path d="M88 112H92V141H88Z" fill="#473C7C"/>
+
+    @* Board *@
+    <rect x="34" y="24" width="112" height="90" rx="2.5" fill="var(--ab-frame)"/>
+    <rect x="37.5" y="27.5" width="105" height="83" rx="1" fill="#E4E1F0"/>
+
+    @* Column headers *@
+    <rect x="42" y="32" width="16" height="2.5" rx="1.25" fill="#7A7AA9"/>
+    <rect x="76" y="32" width="20" height="2.5" rx="1.25" fill="#7A7AA9"/>
+    <rect x="110" y="32" width="13" height="2.5" rx="1.25" fill="#7A7AA9"/>
+
+    @* First column *@
+    <rect x="41" y="39" width="29" height="20" rx="1.5" fill="white"/>
+    <rect x="44.5" y="45" width="19" height="1.2" fill="#9595B1"/>
+    <rect x="44.5" y="48.5" width="22" height="1.2" fill="#9595B1"/>
+    <rect x="44.5" y="52" width="14" height="1.2" fill="#9595B1"/>
+    <circle cx="55.5" cy="41.5" r="1.3" fill="#EE5555"/>
+    <rect x="41" y="62" width="29" height="17" rx="1.5" fill="#FFBD00"/>
+    <rect x="44.5" y="68" width="18" height="1.2" fill="#DBA60C"/>
+    <rect x="44.5" y="71.5" width="12" height="1.2" fill="#DBA60C"/>
+    <rect x="41" y="82" width="29" height="14" rx="1.5" fill="#CEC4E5"/>
+    <rect x="44.5" y="87.5" width="16" height="1.2" fill="#8B8BDD"/>
+
+    @* Second column *@
+    <rect x="75" y="39" width="29" height="24" rx="1.5" fill="#CEC4E5"/>
+    <rect x="78.5" y="45" width="20" height="1.2" fill="#8B8BDD"/>
+    <rect x="78.5" y="48.5" width="22" height="1.2" fill="#8B8BDD"/>
+    <rect x="78.5" y="52" width="12" height="1.2" fill="#8B8BDD"/>
+    <circle cx="89.5" cy="41.5" r="1.3" fill="#FD521B"/>
+    <rect x="75" y="66" width="29" height="18" rx="1.5" fill="white"/>
+    <rect x="78.5" y="72" width="18" height="1.2" fill="#9595B1"/>
+    <rect x="78.5" y="75.5" width="21" height="1.2" fill="#9595B1"/>
+
+    @* Third column: still empty *@
+    <rect x="109.5" y="39.5" width="28" height="23" rx="1.5" stroke="#8879D2" stroke-width="1.2" stroke-dasharray="2.5 2"/>
+
+    @* Person: back arm, legs, body, head *@
+    <path d="M190 70Q196 80 194 93" stroke="#7676BD" stroke-width="5.5" stroke-linecap="round"/>
+    <circle cx="194" cy="95" r="2.6" fill="#E2915A"/>
+    <path d="M171 96H189L188.5 136H182L180 106L178 136H171.5Z" fill="#29294A"/>
+    <rect x="167" y="135" width="12" height="4.5" rx="2.25" fill="#1F1D2B"/>
+    <rect x="181" y="135" width="12" height="4.5" rx="2.25" fill="#1F1D2B"/>
+    <path d="M170 71Q170 64 177 63H183Q190 64 190.5 71L192 98H168Z" fill="#8879D2"/>
+    <rect x="177.5" y="56" width="5" height="8" rx="2" fill="#E2915A"/>
+    <circle cx="180" cy="51" r="8" fill="#FFB27D"/>
+    <path d="M172.3 49C171.8 43 175.8 40.5 181 40.5C186.5 40.5 189.6 44.5 189 50.5C188.7 53.5 187.8 56 186.3 58C186 54.5 185.2 51.5 183.4 49.6C180.6 46.8 176.4 46.6 172.3 49Z" fill="#1F1D2B"/>
+
+    @* Raised arm with the new note *@
+    <g class="ab-arm">
+        <path d="M174 69L164 59L157 51" stroke="#8879D2" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <g class="ab-note">
+            <rect x="140" y="30" width="18" height="18" rx="1.5" fill="#FFBD00" transform="rotate(-8 149 39)"/>
+            <path d="M149 34.5V43.5M144.5 39H153.5" stroke="#473C7C" stroke-width="2" stroke-linecap="round" transform="rotate(-8 149 39)"/>
+        </g>
+        <circle cx="155.5" cy="49" r="3" fill="#FFB27D"/>
+    </g>
+</svg>
+
+@code {
+    /// <summary>Extra classes for the svg, such as its size.</summary>
+    [Parameter] public string? Class { get; set; }
+}
