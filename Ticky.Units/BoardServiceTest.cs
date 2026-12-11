@@ -89,6 +89,22 @@ public class BoardServiceTest
         Assert.That(board.DisableSortingAnimations, Is.EqualTo(allowed));
     }
 
+    [TestCase(-1, false)]
+    [TestCase(0, true)]
+    [TestCase(30, true)]
+    [TestCase(3650, true)]
+    [TestCase(3651, false)]
+    public async Task Update_ArchiveDays_InRangeOnly(int days, bool valid)
+    {
+        var result = await _boards.UpdateAsync(_db.BoardId, _db.BoardAdminId, new() { ArchiveDoneCardsAfterDays = days });
+
+        using var db = _db.CreateDbContext();
+        var board = await db.Boards.SingleAsync(x => x.Id == _db.BoardId);
+
+        Assert.That(result.Status, Is.EqualTo(valid ? OperationStatus.Succeeded : OperationStatus.Invalid));
+        Assert.That(board.ArchiveDoneCardsAfterDays, Is.EqualTo(valid ? days : 0));
+    }
+
     [Test]
     public async Task Update_RoleTakenAway_ForbiddenAtOnce()
     {
@@ -154,6 +170,28 @@ public class BoardServiceTest
 
         Assert.That(result.Status, Is.EqualTo(OperationStatus.Invalid));
         Assert.That(result.Field, Is.EqualTo("TargetProjectId"));
+    }
+
+    [Test]
+    public async Task Clone_KeepsArchivedCardsAndTheArchiveSetting()
+    {
+        var archivedAt = new DateTime(2026, 11, 1, 9, 0, 0);
+
+        using (var db = _db.CreateDbContext())
+        {
+            (await db.Boards.SingleAsync(x => x.Id == _db.BoardId)).ArchiveDoneCardsAfterDays = 14;
+            (await db.Cards.SingleAsync(x => x.Id == _db.CardIds[0])).ArchivedAt = archivedAt;
+            await db.SaveChangesAsync();
+        }
+
+        var result = await _boards.CloneAsync(_db.BoardId, _db.ProjectAdminId, _db.ProjectId, "CPY");
+
+        using var check = _db.CreateDbContext();
+        var copy = await check.Boards.Include(x => x.Columns).ThenInclude(x => x.Cards).SingleAsync(x => x.Id == result.Value!.Id);
+        var cards = copy.Columns.SelectMany(x => x.Cards).ToList();
+
+        Assert.That(copy.ArchiveDoneCardsAfterDays, Is.EqualTo(14));
+        Assert.That(cards.Where(x => x.ArchivedAt != null).Select(x => (x.Name, x.ArchivedAt)), Is.EqualTo(new[] { ("Card 1", (DateTime?)archivedAt) }));
     }
 
     [Test]

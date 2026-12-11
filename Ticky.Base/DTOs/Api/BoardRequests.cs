@@ -35,6 +35,12 @@ public class UpdateBoardRequest
     public string? Code { get; set; }
 
     public bool? DisableSortingAnimations { get; set; }
+
+    /// <summary>
+    /// Archive cards on their own after this many days in a finished column (up to 3650), counted from when they were
+    /// moved there; 0 never does.
+    /// </summary>
+    public int? ArchiveDoneCardsAfterDays { get; set; }
 }
 
 public class CloneBoardRequest
@@ -158,9 +164,19 @@ public class BoardCardsQuery
 
     /// <summary>Snoozed cards: <c>Include</c> (the default), <c>Exclude</c> as the board does, or <c>Only</c>.</summary>
     public SnoozedFilter Snoozed { get; set; } = SnoozedFilter.Include;
+
+    /// <summary>Archived cards: <c>Exclude</c> (the default) as the board does, <c>Include</c>, or <c>Only</c>.</summary>
+    public ArchivedFilter Archived { get; set; } = ArchivedFilter.Exclude;
 }
 
 public enum SnoozedFilter
+{
+    Include,
+    Exclude,
+    Only
+}
+
+public enum ArchivedFilter
 {
     Include,
     Exclude,

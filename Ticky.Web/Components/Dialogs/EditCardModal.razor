@@ -88,6 +88,20 @@
                                 </div>
                             </div>
                             <div class="prop-row">
+                                <div class="prop-label"><span class="material-symbols-rounded">inventory_2</span>Archive</div>
+                                <div class="prop-value">
+                                    @if (_card.ArchivedAt.HasValue)
+                                    {
+                                        <span class="font-semibold whitespace-nowrap" title="Archived on this date: hidden from the board">@_card.ArchivedAt.Value.ToReadableStringWithTime()</span>
+                                        <button type="button" class="chip-button" @onclick="UnarchiveCard" title="Unarchive: put the card back on the board"><span class="material-symbols-rounded">unarchive</span>Unarchive</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="chip-button" @onclick="ArchiveCard" title="Archive card: hide it from the board, keeping it for search and statistics"><span class="material-symbols-rounded">archive</span>Archive card</button>
+                                    }
+                                </div>
+                            </div>
+                            <div class="prop-row">
                                 <div class="prop-label"><span class="material-symbols-rounded">repeat</span>Repeat <span class="text-2xs">BETA</span></div>
                                 <div class="prop-value">
                                     @if (_card.RepeatInfo is not null)
@@ -412,8 +426,13 @@
                                     <div class="flex flex-row items-center justify-between py-2 text-xs">
                                         <div class='bg-add-outline ml-[-5px] h-2 max-w-2 min-w-2 rounded-full @(onlyFirstDates.Any(x => DateTime.Compare(activity.CreatedAt, x) == 0) ? string.Empty : "opacity-0")'></div>
                                         <label class="text-add-outline ml-3 whitespace-nowrap capitalize">@activity.CreatedAt.ToShortString()</label>
-                                        <span class="ml-6"><button type="button" class="person-link" id="@activityId"
-                                            @onclick="() => MainLayout.UserInfoModal?.Open(activityId, activity.UserId)">@@@activity.User.DisplayName</button> @((MarkupString) activity.ToHtml()).
+                                        <span class="ml-6">
+                                            @if (!activity.IsAutomatic())
+                                            {
+                                                <button type="button" class="person-link" id="@activityId"
+                                                    @onclick="() => MainLayout.UserInfoModal?.Open(activityId, activity.UserId)">@@@activity.User.DisplayName</button>
+                                            }
+                                            @((MarkupString) activity.ToHtml()).
                                         </span>
                                         <label class="text-add-outline ml-auto whitespace-nowrap">@activity.CreatedAt.ToElapsedString()</label>
                                     </div>
@@ -1108,6 +1127,12 @@
 
     private Task UnsnoozeCard() =>
         ChangeAsync(cardId => _cardService.UnsnoozeAsync(cardId, _user.Id));
+
+    private Task ArchiveCard() =>
+        ChangeAsync(cardId => _cardService.ArchiveAsync(cardId, _user.Id));
+
+    private Task UnarchiveCard() =>
+        ChangeAsync(cardId => _cardService.UnarchiveAsync(cardId, _user.Id));
 
     private Task RemoveRepeat() =>
         ChangeAsync(cardId => _cardService.RemoveRepeatAsync(cardId, _user.Id));

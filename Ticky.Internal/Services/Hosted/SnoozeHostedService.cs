@@ -12,7 +12,8 @@ public class SnoozeHostedService(IServiceScopeFactory serviceScopeFactory) : Abs
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<SnoozeHostedService>>()!;
 
         var expiredSnoozes = await db
-            .Cards.Where(x => x.SnoozedUntil != null && x.SnoozedUntil <= DateTime.Now)
+            .Cards.Include(x => x.Column)
+            .Where(x => x.SnoozedUntil != null && x.SnoozedUntil <= DateTime.Now)
             .ToListAsync();
 
         foreach (var card in expiredSnoozes)
@@ -24,6 +25,9 @@ public class SnoozeHostedService(IServiceScopeFactory serviceScopeFactory) : Abs
         {
             await db.SaveChangesAsync();
             logger.LogInformation("{ExpiredSnoozesCount} cards unsnoozed.", expiredSnoozes.Count);
+
+            if (scope.ServiceProvider.GetService<IBoardChangeNotifier>() is { } notifier)
+                await notifier.NotifyAsync(expiredSnoozes.Select(x => x.Column.BoardId));
         }
     }
 }

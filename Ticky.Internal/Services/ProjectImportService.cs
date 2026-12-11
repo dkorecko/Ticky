@@ -258,6 +258,7 @@ public class ProjectImportService(IDbContextFactory<DataContext> dbContextFactor
                 Code = source.Code,
                 ProjectId = 0,
                 DisableSortingAnimations = source.DisableSortingAnimations,
+                ArchiveDoneCardsAfterDays = source.ArchiveDoneCardsAfterDays,
             };
 
             if (addMembers)
@@ -356,6 +357,7 @@ public class ProjectImportService(IDbContextFactory<DataContext> dbContextFactor
                 DeadlineProcessed = source.DeadlineProcessed,
                 Flagged = source.Flagged,
                 SnoozedUntil = source.SnoozedUntil,
+                ArchivedAt = source.ArchivedAt,
                 CreatedById = Author(source.CreatedById, members),
                 CreatedAt = source.CreatedAt ?? _now,
             };

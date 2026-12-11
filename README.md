@@ -44,6 +44,7 @@ Ticky is packed with powerful features designed to make your task management sea
 - **Able to run offline**: Ability to run fully offline, disabling the avatar service, having all the files bundled on the server and not using SMTP.
 - **Dark Mode**: A sleek dark mode for less strain on your eyes.
 - **Snooze Cards**: Reduce clutter by snoozing cards that cannot be worked on just yet.
+- **Archive Cards**: Keep done columns short: archive cards by hand, or let a board archive cards that have been done for a set number of days. They keep their history and time, still count in the statistics, and can be unarchived.
 - **Repeat Cards**: Automatically repeat cards at specified intervals, perfect for recurring tasks.
 - **Responsive Design**: Take your tasks with you, no matter whether you are at your computer or running errands with just your phone.
 - **Completion Confetti**: Feel the satisfaction of completing each task with a bunch of confetti, there to celebrate your success.
@@ -287,7 +288,7 @@ Every Ticky instance serves the full reference at `/api/docs`, where you can als
 | **Projects** | `GET`, `POST /projects` · `GET`, `PATCH`, `DELETE /projects/{id}` · `POST /projects/{id}/boards` · members: `GET`, `POST /projects/{id}/members`, `PATCH`, `DELETE /projects/{id}/members/{userId}` · `GET /projects/{id}/export?type=Template` or `Full` · `POST /projects/import` (tokens only) |
 | **Boards** | `GET /boards` · `GET`, `PATCH`, `DELETE /boards/{id}` · `GET /boards/{id}/cards` with filters · `GET /boards/{id}/activity` · `POST /boards/{id}/clone` · `PUT`, `DELETE /boards/{id}/favorite` · members: `GET`, `POST /boards/{id}/members`, `PATCH`, `DELETE /boards/{id}/members/{userId}` |
 | **Columns and labels** | `POST /boards/{id}/columns` · `PATCH`, `DELETE /columns/{id}` · `POST /columns/{id}/move` · `POST /boards/{id}/labels` · `PATCH`, `DELETE /labels/{id}` |
-| **Cards** | `POST /cards` · `GET`, `PATCH`, `DELETE /cards/{id}` · `POST /cards/{id}/move` · `GET /cards/{id}/activity` · `POST /cards/{id}/comments` · `PUT`, `DELETE /cards/{id}/assignees/{userId}` · `PUT`, `DELETE /cards/{id}/labels/{labelId}` · `PUT`, `DELETE /cards/{id}/snooze` · `PUT`, `DELETE /cards/{id}/repeat` |
+| **Cards** | `POST /cards` · `GET`, `PATCH`, `DELETE /cards/{id}` · `POST /cards/{id}/move` · `GET /cards/{id}/activity` · `POST /cards/{id}/comments` · `PUT`, `DELETE /cards/{id}/assignees/{userId}` · `PUT`, `DELETE /cards/{id}/labels/{labelId}` · `PUT`, `DELETE /cards/{id}/snooze` · `PUT`, `DELETE /cards/{id}/archive` · `PUT`, `DELETE /cards/{id}/repeat` |
 | **Card items** | subtasks: `POST /cards/{id}/subtasks`, `PATCH`, `DELETE /cards/{id}/subtasks/{subtaskId}`, `POST …/move`, `PUT`, `DELETE …/assignees/{userId}` · time: `PUT`, `DELETE /cards/{id}/timer` (start and stop yours), `POST /cards/{id}/time-records`, `PATCH`, `DELETE /cards/{id}/time-records/{recordId}` · `POST /cards/{id}/reminders`, `DELETE …/{reminderId}` · attachments: `POST /cards/{id}/attachments` (tokens only), `GET …/{attachmentId}/content`, `DELETE …/{attachmentId}`, on your own comment: `POST /cards/{id}/comments/{commentId}/attachments` (tokens only) · links: `POST /cards/{id}/links`, `DELETE …/{linkId}` |
 
 All paths start with `/api/v1`. For example, to create a card with a label and an assignee, and then move it to another column:

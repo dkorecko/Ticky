@@ -24,6 +24,9 @@ public class BoardService(IDbContextFactory<DataContext> dbContextFactory)
         public string? Description { get; init; }
         public string? Code { get; init; }
         public bool? DisableSortingAnimations { get; init; }
+
+        /// <summary>See <see cref="Board.ArchiveDoneCardsAfterDays"/>; 0 turns it off.</summary>
+        public int? ArchiveDoneCardsAfterDays { get; init; }
     }
 
     /// <summary>Adds a board to a project the user administers, with the default labels Bug, Feature and Enhancement.</summary>
@@ -67,7 +70,9 @@ public class BoardService(IDbContextFactory<DataContext> dbContextFactory)
         var name = changes.Name?.Trim();
         var code = changes.Code?.Trim();
 
-        if (((name is null ? null : OperationResult.RequireText(name, nameof(Board.Name))) ?? (code is null ? null : ValidateCode(code))) is { } invalid)
+        if (((name is null ? null : OperationResult.RequireText(name, nameof(Board.Name)))
+                ?? (code is null ? null : ValidateCode(code))
+                ?? ValidateArchiveDays(changes.ArchiveDoneCardsAfterDays)) is { } invalid)
             return invalid;
 
         using var db = dbContextFactory.CreateDbContext();
@@ -84,6 +89,7 @@ public class BoardService(IDbContextFactory<DataContext> dbContextFactory)
         board.Description = changes.Description?.Trim() ?? board.Description;
         board.Code = code ?? board.Code;
         board.DisableSortingAnimations = changes.DisableSortingAnimations ?? board.DisableSortingAnimations;
+        board.ArchiveDoneCardsAfterDays = changes.ArchiveDoneCardsAfterDays ?? board.ArchiveDoneCardsAfterDays;
 
         await db.SaveChangesAsync();
         return board;
@@ -208,6 +214,7 @@ public class BoardService(IDbContextFactory<DataContext> dbContextFactory)
             Code = code,
             ProjectId = targetProjectId,
             DisableSortingAnimations = board.DisableSortingAnimations,
+            ArchiveDoneCardsAfterDays = board.ArchiveDoneCardsAfterDays,
         };
 
         foreach (var membership in board.Memberships)
@@ -265,6 +272,7 @@ public class BoardService(IDbContextFactory<DataContext> dbContextFactory)
                     CreatedAt = DateTime.Now,
                     ColumnId = 0,
                     SnoozedUntil = card.SnoozedUntil,
+                    ArchivedAt = card.ArchivedAt,
                 };
 
                 newCard.Labels.AddRange(card.Labels.Where(x => labels.ContainsKey(x.Id)).Select(x => labels[x.Id]));
@@ -302,4 +310,12 @@ public class BoardService(IDbContextFactory<DataContext> dbContextFactory)
     /// <summary>Why a board can't have this code, or null if it can.</summary>
     internal static OperationResult? ValidateCode(string code) =>
         CodePattern.IsMatch(code) ? null : OperationResult.Invalid(nameof(Board.Code), CODE_FORMAT);
+
+    internal static OperationResult? ValidateArchiveDays(int? days) =>
+        days is null or (>= 0 and <= Constants.Limits.MAX_ARCHIVE_AFTER_DAYS)
+            ? null
+            : OperationResult.Invalid(
+                nameof(Board.ArchiveDoneCardsAfterDays),
+                $"Give a number of days from 1 to {Constants.Limits.MAX_ARCHIVE_AFTER_DAYS}, or 0 to never archive."
+            );
 }

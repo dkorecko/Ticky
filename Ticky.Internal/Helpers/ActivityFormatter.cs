@@ -24,6 +24,12 @@ public static class ActivityFormatter
             : Describe(activity, verb => $"<b>{verb}</b>", value => $"<b>{WebUtility.HtmlEncode(value ?? "?")}</b>");
 
     /// <summary>
+    /// Whether Ticky did it on its own rather than the person it's stored under, so the text names no one: show it
+    /// without the person's name. The person is kept for the record, e.g. the card's creator.
+    /// </summary>
+    public static bool IsAutomatic(this Activity activity) => activity is AutoArchivedActivity;
+
+    /// <summary>
     /// Plain text describing what happened, without the person's name, e.g. "added label Bug". For the API, where the
     /// reader isn't a browser.
     /// </summary>
@@ -96,6 +102,9 @@ public static class ActivityFormatter
             DeadlineRemovedActivity => $"{B("deleted")} the deadline",
             SnoozedActivity x => $"{B("snoozed")} this card until {V(Date(x.Until))}",
             UnsnoozedActivity => $"{B("unsnoozed")} this card",
+            ArchivedActivity => $"{B("archived")} this card",
+            UnarchivedActivity => $"{B("unarchived")} this card",
+            AutoArchivedActivity => $"This card {B("was archived automatically")} after the board's set number of days in a done column",
             RepeatSetActivity x => $"{B("set up card repeat")} for this card for {V(x.RepeatType?.GetDisplayName())}",
             RepeatDisabledActivity => $"{B("turned repeating off")} for this card",
 

@@ -215,6 +215,44 @@ public class CardService
         );
 
     /// <summary>
+    /// Archives the card: it leaves the board and Your work, but stays in search, stats and its links, and can be
+    /// unarchived. Boards can do this on their own for done cards; see <see cref="Board.ArchiveDoneCardsAfterDays"/>.
+    /// </summary>
+    public Task<OperationResult> ArchiveAsync(int cardId, int userId) =>
+        UpdateAsync(
+            cardId,
+            userId,
+            _ => new ArchivedActivity(),
+            card => card.ArchivedAt = DateTime.Now,
+            unchanged: card => card.ArchivedAt is not null
+        );
+
+    /// <summary>
+    /// Puts an archived card back on the board, in the column it was archived from. Fails if that column is full. The
+    /// board's automatic archiving counts its days again from now.
+    /// </summary>
+    public async Task<OperationResult> UnarchiveAsync(int cardId, int userId)
+    {
+        using var db = _dbContextFactory.CreateDbContext();
+        var card = await db.Cards.AccessibleBy(userId).Include(x => x.Column.Cards).FirstOrDefaultAsync(x => x.Id == cardId);
+
+        if (card is null)
+            return OperationResult.NotFound(CARD_NOT_FOUND);
+
+        if (card.ArchivedAt is null)
+            return OperationResult.Success;
+
+        if (card.Column.IsFull())
+            return OperationResult.Conflict(COLUMN_FULL);
+
+        card.ArchivedAt = null;
+        Log(db, cardId, userId, new UnarchivedActivity());
+
+        await db.SaveChangesAsync();
+        return OperationResult.Success;
+    }
+
+    /// <summary>
     /// Makes the card repeat: on the schedule, a copy is created in <see cref="RepeatInfo.TargetColumnId"/>, which has
     /// to be a column of the card's own board. The repeat job's fallback to the board's first column only exists for
     /// repeats saved before a target was required.
@@ -271,7 +309,8 @@ public class CardService
 
     /// <summary>
     /// Moves the card to a column on its board, before <paramref name="beforeCardId"/> or at the end when that is null
-    /// or not in the column. In its own column this reorders it, which isn't written to the activity log.
+    /// or not in the column. In its own column this reorders it, which isn't written to the activity log. An archived
+    /// card moved to another column is unarchived, as it's put back on the board.
     /// </summary>
     public async Task<OperationResult> MoveAsync(int cardId, int userId, int targetColumnId, int? beforeCardId)
     {
@@ -310,6 +349,12 @@ public class CardService
         targetColumn.Cards.Add(card);
         card.Column = targetColumn;
         Log(db, cardId, userId, Moved(oldColumn, targetColumn));
+
+        if (card.ArchivedAt is not null)
+        {
+            card.ArchivedAt = null;
+            Log(db, cardId, userId, new UnarchivedActivity());
+        }
 
         await db.SaveChangesAsync();
         return OperationResult.Success;

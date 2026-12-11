@@ -18,6 +18,10 @@ the short version: the model, the calls you need most, and the rules. The full r
 - A column may have a card limit (`maxCards`, 0 for none). A full column answers 409 to new and moved cards.
 - A snoozed card (`snoozedUntil` is set) is hidden from the board until then. It still comes back from the card list
   unless you ask to exclude it.
+- An archived card (`archivedAt` is set) is hidden from the board and Your work until it's unarchived, but search still
+  finds it and it keeps its history and time. A board can archive cards that have been in a finished column for a
+  number of days on its own (`archiveDoneCardsAfterDays`, 0 for never). The card list leaves archived cards out unless
+  you ask for them. Moving an archived card to another column unarchives it.
 
 ## Setup
 
@@ -63,7 +67,8 @@ Paths below are relative to `/api/v1`. Each call gives the ids the next one need
    ids that cards take: `columnId`, `labelIds`, `assigneeIds`.
 5. `GET /boards/{id}/cards` lists one board's cards, column by column. Filters, all optional: `q` (text in the name,
    key or description), `columnId`, `assigneeIds` (repeat it for several), `unassigned=true`, `labelIds` and
-   `excludeLabelIds` (repeat), `excludeFinished=true`, `snoozed=Include|Exclude|Only`.
+   `excludeLabelIds` (repeat), `excludeFinished=true`, `snoozed=Include|Exclude|Only`,
+   `archived=Exclude|Include|Only` (`Exclude` unless you say).
 6. `GET /search?q=TKY-12` finds cards on all your boards by key or part of the name. An exact key match comes first.
 7. `GET /cards/{id}` gives everything about one card, including comments, subtasks and time records.
 
@@ -197,5 +202,6 @@ curl -s "$TICKY_URL/api/v1/boards/$BOARD/activity?limit=50&before=$NEXT" -H "Aut
 - Attachments on a card (upload with a read and write token): `/api/v1/cards/{id}/attachments`
 - Files on your own comment (post the comment first): `POST /api/v1/cards/{id}/comments/{commentId}/attachments`
 - Links between cards: `/api/v1/cards/{id}/links`
-- Snoozing and repeating cards: `/api/v1/cards/{id}/snooze`, `/api/v1/cards/{id}/repeat`
+- Snoozing, archiving and repeating cards: `/api/v1/cards/{id}/snooze`, `/api/v1/cards/{id}/archive`,
+  `/api/v1/cards/{id}/repeat`
 - Subtask order and assignees, and editing or deleting time records

@@ -24,6 +24,7 @@ public record BoardSummaryDTO(
 /// <param name="IsAdmin">Whether you administer the board: change it, its columns, labels and members.</param>
 /// <param name="IsFavorite">Whether you marked it as a favorite; the home page lists those first.</param>
 /// <param name="DisableSortingAnimations">A board setting: drag and drop without animations.</param>
+/// <param name="ArchiveDoneCardsAfterDays">A board setting: cards in a finished column are archived after this many days there; 0 for never.</param>
 /// <param name="Columns">In board order, left to right.</param>
 /// <param name="Members">Everyone who can open the board, and so can be assigned to its cards.</param>
 public record BoardDetailDTO(
@@ -36,6 +37,7 @@ public record BoardDetailDTO(
     bool IsAdmin,
     bool IsFavorite,
     bool DisableSortingAnimations,
+    int ArchiveDoneCardsAfterDays,
     IReadOnlyList<ColumnDTO> Columns,
     IReadOnlyList<LabelDTO> Labels,
     IReadOnlyList<MemberDTO> Members
@@ -50,7 +52,7 @@ public record BoardDetailDTO(
 /// <param name="MaxCards">The most cards the column may hold; 0 for no limit.</param>
 /// <param name="NewCardPlacement">Whether new cards go to the top or the bottom.</param>
 /// <param name="Collapsed">Shown narrow, without its cards, for everyone.</param>
-/// <param name="CardCount">How many cards it holds, snoozed ones included.</param>
+/// <param name="CardCount">How many cards it holds, snoozed and archived ones included.</param>
 /// <param name="NotReady">Cards in this column aren't ready to be worked on yet, like ideas, so Your work leaves them out.</param>
 public record ColumnDTO(
     int Id,

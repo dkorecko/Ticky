@@ -113,6 +113,9 @@ namespace Ticky.Base
             public const int DEBOUNCE_TIME_IN_MS = 1000;
             public const int MAX_DISPLAY_NAME_LENGTH = 64;
 
+            /// <summary>The most days a board may wait before archiving done cards (<see cref="Entities.Board.ArchiveDoneCardsAfterDays"/>).</summary>
+            public const int MAX_ARCHIVE_AFTER_DAYS = 3650;
+
             /// <summary>Identity stores e-mails and user names in columns of this length.</summary>
             public const int MAX_EMAIL_LENGTH = 256;
         }

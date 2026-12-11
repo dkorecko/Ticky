@@ -191,6 +191,9 @@ public class RepeatHostedService(IServiceScopeFactory serviceScopeFactory) : Abs
 
             await db.SaveChangesAsync();
             logger.LogInformation("{Count} cards have been repeated.", populatedPendingRepeatCards.Count);
+
+            if (scope.ServiceProvider.GetService<IBoardChangeNotifier>() is { } notifier)
+                await notifier.NotifyAsync(populatedPendingRepeatCards.Select(x => x.Column.BoardId));
         }
     }
 }

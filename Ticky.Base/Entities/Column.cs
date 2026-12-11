@@ -23,6 +23,9 @@ public class Column : AbstractDbEntity, IOrderable, IDeletable
     [Display(Name = "New card placement")]
     public CardPlacement NewCardPlacement { get; set; } = CardPlacement.Bottom;
 
-    /// <summary>Whether the column holds its maximum number of cards, so no more can be added. Needs <see cref="Cards"/> loaded.</summary>
-    public bool IsFull() => MaxCards != 0 && Cards.Count >= MaxCards;
+    /// <summary>
+    /// Whether the column holds its maximum number of cards, so no more can be added. Archived cards don't count, as
+    /// the board doesn't show them. Needs <see cref="Cards"/> loaded.
+    /// </summary>
+    public bool IsFull() => MaxCards != 0 && Cards.Count(x => x.ArchivedAt is null) >= MaxCards;
 }

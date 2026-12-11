@@ -4,7 +4,7 @@ using Ticky.Base.DTOs.Api;
 namespace Ticky.Web.Controllers.Api;
 
 /// <summary>
-/// Cards: create, change, move and delete them, assign people, label, comment, snooze and repeat them. Every member
+/// Cards: create, change, move and delete them, assign people, label, comment, snooze, archive and repeat them. Every member
 /// of the card's board (or its project) can. Each real change is written to the card's activity as yours, and open
 /// boards update right away.
 /// </summary>
@@ -266,7 +266,7 @@ public class CardsController(IDbContextFactory<DataContext> dbContextFactory, Ca
         return CreatedAtAction(nameof(Get), new { id }, created);
     }
 
-    #region Snooze and repeat
+    #region Snooze, archive and repeat
 
     /// <summary>Snooze a card</summary>
     /// <remarks>Hides the card from the board until the time; then it comes back on its own.</remarks>
@@ -290,6 +290,33 @@ public class CardsController(IDbContextFactory<DataContext> dbContextFactory, Ca
     [ApiWrite]
     public Task<ActionResult<CardDetailDTO>> Unsnooze(int id) =>
         ApplyAsync(id, [() => cardService.UnsnoozeAsync(id, UserId)]);
+
+    /// <summary>Archive a card</summary>
+    /// <remarks>
+    /// Hides the card from the board and Your work, keeping it with its history and time; search still finds it.
+    /// Boards can archive done cards on their own, see `archiveDoneCardsAfterDays`.
+    /// </remarks>
+    /// <param name="id">The card's id.</param>
+    /// <response code="200">The card.</response>
+    /// <response code="403">The token is read-only.</response>
+    /// <response code="404">The card doesn't exist, or you aren't a member of its board or project.</response>
+    [HttpPut("{id:int}/archive")]
+    [ApiWrite]
+    public Task<ActionResult<CardDetailDTO>> Archive(int id) =>
+        ApplyAsync(id, [() => cardService.ArchiveAsync(id, UserId)]);
+
+    /// <summary>Unarchive a card</summary>
+    /// <remarks>Puts the card back on the board, in its column. Moving an archived card to another column also does.</remarks>
+    /// <param name="id">The card's id.</param>
+    /// <response code="200">The card.</response>
+    /// <response code="403">The token is read-only.</response>
+    /// <response code="404">The card doesn't exist, or you aren't a member of its board or project.</response>
+    /// <response code="409">The card's column is full.</response>
+    [HttpDelete("{id:int}/archive")]
+    [ApiWrite]
+    [ProblemResponse(StatusCodes.Status409Conflict)]
+    public Task<ActionResult<CardDetailDTO>> Unarchive(int id) =>
+        ApplyAsync(id, [() => cardService.UnarchiveAsync(id, UserId)]);
 
     /// <summary>Make a card repeat</summary>
     /// <remarks>

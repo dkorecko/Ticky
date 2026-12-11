@@ -63,7 +63,7 @@ public class BoardsController(
     /// <param name="id">The board's id.</param>
     /// <param name="request">The fields to change.</param>
     /// <response code="200">The board after the changes.</response>
-    /// <response code="400">The name is blank, or the code isn't 1 to 5 upper-case letters.</response>
+    /// <response code="400">The name is blank, the code isn't 1 to 5 upper-case letters, or the days to archive after are out of range.</response>
     /// <response code="403">The token is read-only, or you aren't an admin of the board.</response>
     /// <response code="404">The board doesn't exist, or you aren't a member of it or its project.</response>
     [HttpPatch("{id:int}")]
@@ -77,6 +77,7 @@ public class BoardsController(
             Description = request.Description,
             Code = request.Code,
             DisableSortingAnimations = request.DisableSortingAnimations,
+            ArchiveDoneCardsAfterDays = request.ArchiveDoneCardsAfterDays,
         });
 
         if (!result.Succeeded)
@@ -162,6 +163,7 @@ public class BoardsController(
     /// The board's cards in board order: column by column, top to bottom, filtered like the board's filter if you
     /// ask. Each card is a short version with assignee and label ids and counts of subtasks, attachments and comments;
     /// get a card for everything else. Snoozed cards are included unless you leave them out; the board hides them.
+    /// Archived cards are left out unless you ask for them.
     /// </remarks>
     /// <param name="id">The board's id.</param>
     /// <param name="query">Filters; every one is optional.</param>
@@ -197,6 +199,8 @@ public class BoardsController(
             SnoozedFilter.Only => cards.Where(x => x.SnoozedUntil != null),
             _ => cards,
         };
+
+        cards = cards.Archived(query.Archived);
 
         // Split: assignee and label ids are two collections per card, which one joined query would multiply.
         var result = await cards

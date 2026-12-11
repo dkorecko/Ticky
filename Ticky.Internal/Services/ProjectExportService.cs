@@ -264,6 +264,7 @@ public class ProjectExportService(IDbContextFactory<DataContext> dbContextFactor
             Description = board.Description,
             Code = board.Code,
             DisableSortingAnimations = board.DisableSortingAnimations,
+            ArchiveDoneCardsAfterDays = board.ArchiveDoneCardsAfterDays,
             Labels = board.Labels.OrderBy(x => x.Id).Select(ToDto).ToList(),
             Columns = Columns(board).Select(ToDto).ToList(),
         };
@@ -302,6 +303,7 @@ public class ProjectExportService(IDbContextFactory<DataContext> dbContextFactor
             DeadlineProcessed = card.DeadlineProcessed,
             Flagged = card.Flagged,
             SnoozedUntil = card.SnoozedUntil,
+            ArchivedAt = card.ArchivedAt,
             CreatedById = card.CreatedById,
             CreatedAt = card.CreatedAt,
             LabelIds = card.Labels.Select(x => x.Id).Order().ToList(),

@@ -345,6 +345,9 @@ namespace Ticky.Internal.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("ArchiveDoneCardsAfterDays")
+                        .HasColumnType("int");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(5)
@@ -413,6 +416,9 @@ namespace Ticky.Internal.Migrations
                         .HasColumnType("int");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ArchivedAt")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<int>("ColumnId")
                         .HasColumnType("int");
@@ -925,6 +931,13 @@ namespace Ticky.Internal.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("Ticky.Base.Entities.ArchivedActivity", b =>
+                {
+                    b.HasBaseType("Ticky.Base.Entities.Activity");
+
+                    b.HasDiscriminator().HasValue(33);
+                });
+
             modelBuilder.Entity("Ticky.Base.Entities.AssigneeAddedActivity", b =>
                 {
                     b.HasBaseType("Ticky.Base.Entities.Activity");
@@ -981,6 +994,13 @@ namespace Ticky.Internal.Migrations
                         .HasColumnName("Name");
 
                     b.HasDiscriminator().HasValue(20);
+                });
+
+            modelBuilder.Entity("Ticky.Base.Entities.AutoArchivedActivity", b =>
+                {
+                    b.HasBaseType("Ticky.Base.Entities.Activity");
+
+                    b.HasDiscriminator().HasValue(35);
                 });
 
             modelBuilder.Entity("Ticky.Base.Entities.CardMovedActivity", b =>
@@ -1351,6 +1371,13 @@ namespace Ticky.Internal.Migrations
                         .HasColumnName("OldName");
 
                     b.HasDiscriminator().HasValue(2);
+                });
+
+            modelBuilder.Entity("Ticky.Base.Entities.UnarchivedActivity", b =>
+                {
+                    b.HasBaseType("Ticky.Base.Entities.Activity");
+
+                    b.HasDiscriminator().HasValue(34);
                 });
 
             modelBuilder.Entity("Ticky.Base.Entities.UnsnoozedActivity", b =>

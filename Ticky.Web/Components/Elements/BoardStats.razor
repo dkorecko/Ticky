@@ -1,4 +1,5 @@
-@* Statistics side panel on the board. Numbers are computed from the cards currently shown, so filters and snoozing apply. *@
+@* Statistics side panel on the board. Numbers are computed from the cards currently shown, so filters and snoozing apply.
+   Archived cards still count towards progress, subtasks, time and columns, but not towards what's open. *@
 
 <section class="island-mini flex w-full flex-col overflow-y-auto">
     <section class="flex w-full flex-row items-center justify-between px-2 py-4">
@@ -81,8 +82,8 @@
                                 <span class="material-symbols-rounded !text-sm leading-none text-subtext dark:text-subtextDark" title="Not ready to be worked on yet">lightbulb</span>
                             }
                         </span>
-                        <span class='text-right tabular-nums @(col.OverLimit ? "font-semibold text-danger" : "subtext")' title='@(col.Column.MaxCards > 0 ? $"Limit is {col.Column.MaxCards} cards" : null)'>
-                            @col.Count@(col.Column.MaxCards > 0 ? $"/{col.Column.MaxCards}" : "")
+                        <span class='text-right tabular-nums @(col.OverLimit ? "font-semibold text-danger" : "subtext")' title='@ColumnCountTitle(col)'>
+                            @col.Count@(col.Column.MaxCards > 0 ? $"/{col.Column.MaxCards}" : "")@(col.Archived > 0 ? $" +{col.Archived}" : "")
                         </span>
                         <span class="text-right tabular-nums">@FormatDuration(col.Time)</span>
                         <span class="material-symbols-rounded stats-chevron">expand_more</span>
@@ -177,6 +178,10 @@
     [Parameter, EditorRequired]
     public required List<Card> Cards { get; set; }
 
+    /// <summary>Archived cards matching the same filter: gone from the board, but their progress and time still count.</summary>
+    [Parameter]
+    public List<Card> ArchivedCards { get; set; } = [];
+
     [Parameter]
     public List<User> Members { get; set; } = [];
 
@@ -186,7 +191,8 @@
     [Parameter]
     public EventCallback OnClose { get; set; }
 
-    private record ColumnStats(Column Column, int Count, double Share, TimeSpan Time, List<(string Name, string? Picture, TimeSpan Time)> PerUser)
+    /// <param name="Count">The cards on the board; <paramref name="Archived"/> are those archived from the column.</param>
+    private record ColumnStats(Column Column, int Count, int Archived, double Share, TimeSpan Time, List<(string Name, string? Picture, TimeSpan Time)> PerUser)
     {
         public bool OverLimit => Column.MaxCards > 0 && Count > Column.MaxCards;
     }
@@ -211,10 +217,12 @@
         // Use ColumnId (not card.Column) so cards that were just dragged to another column count correctly.
         var finishedColumnIds = Board.Columns.Where(x => x.Finished).Select(x => x.Id).ToHashSet();
         var openCards = Cards.Where(x => !finishedColumnIds.Contains(x.ColumnId)).ToList();
+        var allCards = Cards.Concat(ArchivedCards).ToList();
 
-        _total = Cards.Count;
+        _total = allCards.Count;
         _open = openCards.Count;
-        _done = _total - _open;
+        // Not total minus open: a card archived from a column that isn't done is neither.
+        _done = allCards.Count(x => finishedColumnIds.Contains(x.ColumnId));
         // Only show 100% when everything is done, and 0% only when nothing is.
         _percentDone = _total == 0 || _done == 0 ? 0
             : _done == _total ? 100
@@ -224,10 +232,10 @@
         _dueSoon = openCards.Count(x => x.Deadline >= now && x.Deadline <= now.AddDays(7));
         _flagged = openCards.Count(x => x.Flagged);
 
-        _subtasksTotal = Cards.Sum(x => x.Subtasks.Count);
-        _subtasksDone = Cards.Sum(x => x.Subtasks.Count(s => s.Completed));
+        _subtasksTotal = allCards.Sum(x => x.Subtasks.Count);
+        _subtasksDone = allCards.Sum(x => x.Subtasks.Count(s => s.Completed));
 
-        var records = Cards.SelectMany(x => x.TimeRecords).ToList();
+        var records = allCards.SelectMany(x => x.TimeRecords).ToList();
         _timeTracked = SumTime(records);
         _runningTimers = records.Count(x => x.EndedAt is null);
 
@@ -235,7 +243,8 @@
             .OrderBy(x => x.Index)
             .Select(column =>
             {
-                var cards = Cards.Where(x => x.ColumnId == column.Id).ToList();
+                var cards = allCards.Where(x => x.ColumnId == column.Id).ToList();
+                var archived = cards.Count(x => x.ArchivedAt is not null);
                 var columnRecords = cards.SelectMany(x => x.TimeRecords).ToList();
                 var perUser = columnRecords
                     .GroupBy(x => x.UserId)
@@ -247,7 +256,7 @@
                     .OrderByDescending(x => x.Item3)
                     .ToList();
 
-                return new ColumnStats(column, cards.Count, _total == 0 ? 0 : cards.Count * 100.0 / _total, SumTime(columnRecords), perUser);
+                return new ColumnStats(column, cards.Count - archived, archived, _total == 0 ? 0 : cards.Count * 100.0 / _total, SumTime(columnRecords), perUser);
             })
             .ToList();
 
@@ -268,6 +277,13 @@
             new("Normal", "bg-sky-500 dark:bg-sky-400", openCards.Count(x => x.Priority == CardPriority.Normal)),
         ];
     }
+
+    private static string? ColumnCountTitle(ColumnStats col) =>
+        string.Join(" ", new[]
+        {
+            col.Column.MaxCards > 0 ? $"Limit is {col.Column.MaxCards} cards." : null,
+            col.Archived > 0 ? $"{col.Archived.WithNoun("archived card")} not on the board." : null,
+        }.OfType<string>()) is { Length: > 0 } title ? title : null;
 
     private void ToggleColumn(int columnId) => _expandedColumns.Toggle(columnId);
 

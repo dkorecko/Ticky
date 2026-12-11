@@ -41,7 +41,7 @@
                                 <span class="whitespace-nowrap">@result.Column.Board.Code-@result.Number</span>
                                 <span class="truncate whitespace-nowrap">@result.Name</span>
                             </span>
-                            <span class="text-2xs font-light break-words">Project @result.Column.Board.Project.Name — @result.Column.Board.Name</span>
+                            <span class="text-2xs font-light break-words">Project @result.Column.Board.Project.Name — @result.Column.Board.Name@(result.ArchivedAt is null ? "" : " · Archived")</span>
                         </button>
                     }
                 }

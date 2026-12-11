@@ -1,3 +1,4 @@
+using Ticky.Base.DTOs.Api;
 using Ticky.Base.Models;
 
 namespace Ticky.Internal.Helpers;
@@ -46,6 +47,18 @@ public static class CardQueryHelper
     }
 
     /// <summary>
+    /// Archived cards kept, left out or alone. The board leaves them out and shows them only in its statistics; the
+    /// API's card list leaves them out unless asked.
+    /// </summary>
+    public static IQueryable<Card> Archived(this IQueryable<Card> cards, ArchivedFilter filter) =>
+        filter switch
+        {
+            ArchivedFilter.Exclude => cards.Where(x => x.ArchivedAt == null),
+            ArchivedFilter.Only => cards.Where(x => x.ArchivedAt != null),
+            _ => cards,
+        };
+
+    /// <summary>
     /// Cards whose name or key (like <c>TKY-12</c>) contains the text, the card with exactly that key first and then
     /// the newest.
     /// </summary>
@@ -60,13 +73,13 @@ public static class CardQueryHelper
     }
 
     /// <summary>
-    /// Your work: open cards assigned to the user, without snoozed ones (hidden as on the board) and those in a column
-    /// that isn't ready to be worked on yet. Those with the
-    /// soonest deadline come first, then the highest priority.
+    /// Your work: open cards assigned to the user, without snoozed or archived ones (hidden as on the board) and those in
+    /// a column that isn't ready to be worked on yet. Those with the soonest deadline come first, then the highest
+    /// priority.
     /// </summary>
     public static IQueryable<Card> WorkOf(this IQueryable<Card> cards, int userId) =>
         cards
-            .Where(x => x.Assignees.Any(a => a.Id == userId) && !x.Column.Finished && !x.Column.NotReady && !x.SnoozedUntil.HasValue)
+            .Where(x => x.Assignees.Any(a => a.Id == userId) && !x.Column.Finished && !x.Column.NotReady && !x.SnoozedUntil.HasValue && !x.ArchivedAt.HasValue)
             .OrderBy(x => x.Deadline == null)
             .ThenBy(x => x.Deadline)
             .ThenByDescending(x => x.Priority);

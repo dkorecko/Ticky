@@ -42,6 +42,9 @@ namespace Ticky.Base.Entities;
 [JsonDerivedType(typeof(RepeatDisabledActivity), nameof(ActivityType.RepeatDisabled))]
 [JsonDerivedType(typeof(RepeatedFromActivity), nameof(ActivityType.RepeatedFrom))]
 [JsonDerivedType(typeof(RepeatCardCreatedActivity), nameof(ActivityType.RepeatCardCreated))]
+[JsonDerivedType(typeof(ArchivedActivity), nameof(ActivityType.Archived))]
+[JsonDerivedType(typeof(UnarchivedActivity), nameof(ActivityType.Unarchived))]
+[JsonDerivedType(typeof(AutoArchivedActivity), nameof(ActivityType.AutoArchived))]
 public abstract class Activity : AbstractDbEntity
 {
     protected Activity(ActivityType type) => ActivityType = type;
