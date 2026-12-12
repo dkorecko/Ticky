@@ -692,8 +692,8 @@ input[type="checkbox"].toggle {
 
 /* Spans, as some sit inside buttons, which may only hold phrasing content. */
 .priority, .label {
-    /* 1px more padding on top: the font sits high in its line box, so equal padding looks off-centre. */
-    @apply block text-2xs w-max cursor-pointer rounded-md px-2 pt-[3px] pb-px font-medium;
+    /* Equal padding: the self-hosted Inter centres its text in the line box, so no nudge is needed. */
+    @apply block text-2xs w-max cursor-pointer rounded-md px-2 py-0.5 font-medium;
 }
 
 /* User labels: tinted background + readable text derived from the label's colour (--lc: "r g b"). */
@@ -959,15 +959,12 @@ input[type="checkbox"].toggle {
 }
 
 .chip-button {
-    @apply inline-flex cursor-pointer flex-row items-center gap-1 rounded-button bg-background px-2 pt-[3px] pb-px text-xs font-semibold whitespace-nowrap text-text transition-all ease-in-out hover:bg-secondary/20 dark:bg-bgDark dark:text-textDark dark:hover:bg-secondaryDark/20;
+    @apply inline-flex cursor-pointer flex-row items-center gap-1 rounded-button bg-background px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-text transition-all ease-in-out hover:bg-secondary/20 dark:bg-bgDark dark:text-textDark dark:hover:bg-secondaryDark/20;
 }
 
-/*
-  Icon goes before the label. Inter sits high in its line box, so the label gets 1px more padding on top
-  (like .label), and the icon is lifted back 1px so its bottom lines up with the text baseline.
-*/
+/* Icon goes before the label. Icon and text are both centred by items-center, with no offsets. */
 .chip-button > .material-symbols-rounded {
-    @apply relative -top-px !text-sm leading-none;
+    @apply !text-sm leading-none;
 }
 
 /* A property pill with nothing picked yet (new-card form): muted, like a placeholder. */
@@ -977,7 +974,7 @@ input[type="checkbox"].toggle {
 
 /* What a property pill shows once something is picked: label colours or avatars, overlapping when there are several. */
 .pill-stack {
-    @apply relative -top-px flex flex-row items-center;
+    @apply flex flex-row items-center;
 }
 
 .pill-dot {
@@ -1012,11 +1009,6 @@ input[type="checkbox"].toggle {
 /* A span, as a button may only hold phrasing content. */
 .person-chip-avatar {
     @apply block h-4 w-4 shrink-0 rounded-full bg-cover bg-center;
-}
-
-/* Same 1px nudge as .chip-button text, so names line up with neighbouring pills. */
-.person-chip > span:not(.person-chip-avatar) {
-    @apply relative top-px;
 }
 
 /* Assignee tiles in the card filter. aria-pressed marks the selected ones. */
