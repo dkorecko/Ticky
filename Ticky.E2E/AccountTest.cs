@@ -20,7 +20,10 @@ public class AccountTest : BrowserTest
         await page.GetByRole(AriaRole.Button, new() { Name = "Create a user" }).ClickAsync();
 
         var dialog = page.Locator(".devity-dialog-panel", new() { HasText = "Add user" });
-        await dialog.GetByPlaceholder("John Doe", new() { Exact = true }).FillAsync(displayName);
+        var name = dialog.GetByPlaceholder("John Doe", new() { Exact = true });
+        // The dialog focuses the name a moment after it opens. Typed any earlier, a later field's text lands in the name.
+        await Expect(name).ToBeFocusedAsync();
+        await name.FillAsync(displayName);
         await dialog.GetByPlaceholder("jdoe", new() { Exact = true }).FillAsync(userName);
         await dialog.GetByPlaceholder("sample@email.com", new() { Exact = true }).FillAsync(email);
         await dialog.GetByPlaceholder("Password", new() { Exact = true }).FillAsync(PASSWORD);
