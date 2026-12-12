@@ -41,7 +41,8 @@ public sealed class TickyApp : IAsyncDisposable
     /// Leaves the admin as a new instance has them: with the default credentials, which have to be changed on the first
     /// sign-in.
     /// </param>
-    public static async Task<TickyApp> StartAsync(bool firstRun = false)
+    /// <param name="settings">Environment variables to start it with, on top of the usual ones.</param>
+    public static async Task<TickyApp> StartAsync(bool firstRun = false, IReadOnlyDictionary<string, string>? settings = null)
     {
         var server = Environment.GetEnvironmentVariable(MYSQL_VARIABLE);
 
@@ -56,7 +57,7 @@ public sealed class TickyApp : IAsyncDisposable
 
         try
         {
-            await app.RunAsync(firstRun);
+            await app.RunAsync(firstRun, settings ?? new Dictionary<string, string>());
             return app;
         }
         catch
@@ -66,7 +67,7 @@ public sealed class TickyApp : IAsyncDisposable
         }
     }
 
-    private async Task RunAsync(bool firstRun)
+    private async Task RunAsync(bool firstRun, IReadOnlyDictionary<string, string> settings)
     {
         await ExecuteAsync($"CREATE DATABASE `{_database}`");
 
@@ -91,6 +92,22 @@ public sealed class TickyApp : IAsyncDisposable
         start.Environment["SMTP_ENABLED"] = "false";
         start.Environment["FULLY_OFFLINE"] = "true";
         start.Environment["API_RATE_LIMIT"] = "100000";
+
+        // No provider, and the usual behaviour once a test adds one, whatever the developer's own environment or user
+        // secrets say.
+        foreach (var name in start.Environment.Keys.Where(x => x.StartsWith("OIDC_", StringComparison.OrdinalIgnoreCase)).ToList())
+            start.Environment.Remove(name);
+
+        start.Environment["OIDC_AUTHORITY"] = string.Empty;
+        start.Environment["OIDC_CLIENT_ID"] = string.Empty;
+        start.Environment["OIDC_CLIENT_SECRET"] = string.Empty;
+        start.Environment["OIDC_DISPLAY_NAME"] = "single sign-on";
+        start.Environment["OIDC_SCOPES"] = "openid profile email";
+        start.Environment["OIDC_CREATE_ACCOUNTS"] = "true";
+        start.Environment["OIDC_HIDE_PASSWORD_SIGN_IN"] = "false";
+
+        foreach (var (name, value) in settings)
+            start.Environment[name] = value;
 
         _process = Process.Start(start)!;
         _process.OutputDataReceived += (_, args) => Log(args.Data);

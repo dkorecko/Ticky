@@ -181,7 +181,8 @@ builder
     .AddScheme<ApiTokenAuthenticationOptions, ApiTokenAuthenticationHandler>(
         Constants.Api.TokenScheme,
         _ => { }
-    );
+    )
+    .AddOidc(builder.Configuration);
 
 builder.Services.AddAuthorization(options =>
 {

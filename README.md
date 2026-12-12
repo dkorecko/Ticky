@@ -35,6 +35,7 @@ Ticky is packed with powerful features designed to make your task management sea
 - **Comments**: Leave comments on cards to discuss and provide other useful information, with files attached.
 - **User Management**: You can add users on the project level or on the board level, choosing between a Member and an Admin role. Also possible to disable user signups.
 - **Admin Panel**: For creating, editing and deleting users as an admin. Mostly for when not using SMTP.
+- **Single sign-on**: Sign in through an OpenID Connect provider such as Pocket ID, Authentik, Authelia, Keycloak or Microsoft Entra ID, next to (or instead of) passwords.
 - **Email Notifications**: Receive notifications for deadlines, and reminders.
 - **Progress**: Track your progress within a board by seeing how many tasks have already been completed.
 - **App-wide Search**: Find cards from other boards based on their unique identificator (like TEST-1), jump directly to them.
@@ -126,6 +127,11 @@ services:
       - SMTP_USERNAME=your-smtp-username
       - SMTP_PASSWORD=your-smtp-password
       - SMTP_SECURITY=true
+      # Single sign-on through an OpenID Connect provider, see "Single sign-on" below. Leave these out to sign in with passwords only.
+      #- OIDC_AUTHORITY=https://id.example.com
+      #- OIDC_CLIENT_ID=ticky
+      #- OIDC_CLIENT_SECRET=your-client-secret
+      #- OIDC_DISPLAY_NAME=Pocket ID
       # Behind an HTTPS reverse proxy that sends X-Forwarded-Proto (most do; Nginx needs "proxy_set_header X-Forwarded-Proto $scheme;"), Ticky trusts the X-Forwarded-Proto/-For headers so the sign-in cookie is marked Secure.
       # This is on by default in the image, and nothing changes over plain HTTP without that header. Sign in again once over HTTPS to get a Secure cookie. Uncomment to turn it off.
       #- ASPNETCORE_FORWARDEDHEADERS_ENABLED=false
@@ -185,6 +191,36 @@ People sign in with a username, an e-mail address, or either one when their acco
 Admin Panel needs only one of them, and everyone can add, change or remove theirs under Settings → Credentials. Without
 an e-mail address, an account gets no reminders and can't reset a forgotten password; an administrator sets a new one
 instead.
+
+### Single sign-on
+
+Ticky can sign people in through an OpenID Connect provider. Register Ticky with the provider as a client (an
+"application" or "OIDC client") with the redirect URI `<your Ticky address>/signin-oidc`, for example
+`https://ticky.example.com/signin-oidc`, and give Ticky its settings:
+
+| Variable | Default | What it does |
+|---|---|---|
+| `OIDC_AUTHORITY` | | The provider's address, the one its `/.well-known/openid-configuration` is under. Setting it turns single sign-on on. |
+| `OIDC_CLIENT_ID` | | The client ID from the provider. |
+| `OIDC_CLIENT_SECRET` | | The client secret. Leave it out for a public client, which then relies on PKCE alone. |
+| `OIDC_DISPLAY_NAME` | `single sign-on` | What the sign-in button and the settings call the provider: "Sign in with …". |
+| `OIDC_SCOPES` | `openid profile email` | The scopes to ask for, separated by spaces. `openid` is always asked for, even if it's left out. |
+| `OIDC_CREATE_ACCOUNTS` | `true` | Whether someone the provider signs in gets a Ticky account when none is linked to them yet. With `false`, only accounts linked in the settings can sign in this way. This is separate from `DISABLE_USER_SIGNUPS`, which only covers the sign-up form. |
+| `OIDC_HIDE_PASSWORD_SIGN_IN` | `false` | Shows only the provider's button on the sign-in page, with the password form behind a link. Passwords keep working. |
+
+How accounts work with it:
+
+- **New people** get an account on their first sign-in, with their name and user name from the provider, and their
+  e-mail address if the provider says it's verified. It has no password; they can set one under Settings → Credentials.
+- **Existing accounts** are linked by their owner: sign in with your password, then press **Link** under Settings →
+  Credentials. Ticky never links a login to an account just because the e-mail addresses match, since that would hand
+  the account to anyone who can get the provider to report that address. Someone whose address already belongs to an
+  account is told to link it instead.
+- **Unlinking** needs a password on the account, so that it can still be signed in to.
+- Signing out of Ticky doesn't sign you out of the provider.
+- Logins are stored with the provider's issuer, so switching to another provider doesn't carry them over: link again.
+- When signing in at the provider fails, people see "didn't work, please try again", and Ticky's log has the reason,
+  such as a wrong client secret or redirect URI.
 
 ### Troubleshooting
 

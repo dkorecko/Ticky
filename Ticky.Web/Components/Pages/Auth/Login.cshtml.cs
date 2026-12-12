@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using SignInResult = Microsoft.AspNetCore.Identity.SignInResult;
+using Ticky.Web.Auth;
 
 namespace Ticky.Web.Pages.Auth;
 
@@ -26,15 +27,25 @@ public class LoginModel : PageModel
         _lockoutMinutes = (int)Math.Ceiling(identityOptions.Value.Lockout.DefaultLockoutTimeSpan.TotalMinutes);
     }
 
-    public IActionResult OnGet(string? returnUrl = null, bool passwordChanged = false)
+    /// <summary>Why signing in through the OIDC provider didn't work, when it was just tried.</summary>
+    public string? ExternalError { get; set; }
+
+    /// <summary>Whether the password form is shown right away, rather than tucked away behind the provider's button.</summary>
+    public bool ShowPasswordSignIn => !Constants.Oidc.ENABLED || !Constants.Oidc.HIDE_PASSWORD_SIGN_IN || Request.HasFormContentType;
+
+    public IActionResult OnGet(string? returnUrl = null, bool passwordChanged = false, string? externalError = null)
     {
         ReturnUrl = returnUrl ?? Url.Content("~/");
         PasswordChanged = passwordChanged;
+        ExternalError = ExternalSignInError.Message(externalError);
         return Page();
     }
 
     public async Task<IActionResult> OnPostAsync(string? returnUrl = null)
     {
+        // The provider's button on the page shown again after a failed attempt still goes back there.
+        ReturnUrl = returnUrl ?? Url.Content("~/");
+
         if (ModelState.IsValid)
         {
             // Keyboards and autofill like to add a space, which would make the name not match; the lookup trims it.

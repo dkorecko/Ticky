@@ -23,10 +23,14 @@ public abstract class BrowserTest
     /// </summary>
     protected virtual bool FirstRun => false;
 
+    /// <summary>Runs before the app starts, and returns the environment variables to start it with.</summary>
+    protected virtual Task<IReadOnlyDictionary<string, string>?> PrepareAsync() =>
+        Task.FromResult<IReadOnlyDictionary<string, string>?>(null);
+
     [OneTimeSetUp]
     public async Task StartAsync()
     {
-        App = await TickyApp.StartAsync(FirstRun);
+        App = await TickyApp.StartAsync(FirstRun, await PrepareAsync());
         BaseUrl = $"http://127.0.0.1:{App.Port}";
         _playwright = await Playwright.CreateAsync();
         // The installed Chrome, so that no browser has to be downloaded.
@@ -68,9 +72,16 @@ public abstract class BrowserTest
     {
         var page = await context.NewPageAsync();
         await page.GotoAsync($"{BaseUrl}/auth/login");
+
+        // With OIDC, the password form may be tucked away.
+        var reveal = page.GetByText("Sign in with a password instead");
+
+        if (await reveal.IsVisibleAsync())
+            await reveal.ClickAsync();
+
         await page.FillAsync("[name='Input.UserName']", signInName);
         await page.FillAsync("[name='Input.Password']", password);
-        await page.ClickAsync("button[type=submit]");
+        await page.ClickAsync("#password-sign-in button[type=submit]");
         await page.WaitForLoadStateAsync();
         return page;
     }

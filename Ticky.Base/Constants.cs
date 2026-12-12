@@ -16,6 +16,28 @@ namespace Ticky.Base
         public const string APP_NAME = "Ticky";
 #endif
 
+        /// <summary>Signing in through an OpenID Connect provider, set from the <c>OIDC_*</c> environment variables.</summary>
+        public static class Oidc
+        {
+            /// <summary>The authentication scheme, also stored as the provider of every linked login.</summary>
+            public const string SCHEME = "oidc";
+
+            /// <summary>Whether a provider is configured.</summary>
+            public static bool ENABLED;
+
+            /// <summary>The provider's address, for messages about it.</summary>
+            public static string AUTHORITY = string.Empty;
+
+            /// <summary>What the provider is called on the sign-in button and in the settings.</summary>
+            public static string DISPLAY_NAME = "single sign-on";
+
+            /// <summary>Whether someone the provider vouches for gets an account when none is linked to them yet.</summary>
+            public static bool CREATE_ACCOUNTS = true;
+
+            /// <summary>Whether the sign-in page tucks the password form away behind a link.</summary>
+            public static bool HIDE_PASSWORD_SIGN_IN;
+        }
+
         public static class CascadingParameters
         {
             public const string CurrentAccount = "CurrentAccount";
@@ -207,6 +229,7 @@ namespace Ticky.Base
         {
             public const string LOGIN_PATH = "/auth/login";
             public const string LOGOUT_PATH = "/auth/logout";
+            public const string CREDENTIALS_PATH = "/settings/3";
             public const string BOARD_PATH = "/boards";
             public const string ATTACHMENTS_API_PATH = "/api/attachments";
             public const string ATTACHMENTS_DOWNLOAD_PATH = ATTACHMENTS_API_PATH + "/download";
