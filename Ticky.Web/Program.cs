@@ -34,7 +34,7 @@ builder.Services.AddDbContextFactory<DataContext>(options =>
         connectionString,
         ServerVersion.Create(
             new Version("8.0.36"),
-            Pomelo.EntityFrameworkCore.MySql.Infrastructure.ServerType.MySql
+            Microting.EntityFrameworkCore.MySql.Infrastructure.ServerType.MySql
         )
     );
 #if DEBUG
