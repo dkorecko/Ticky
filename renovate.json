@@ -3,5 +3,19 @@
   "extends": [
     "github>dkorecko/reusable-workflows//renovate/default",
     "github>dkorecko/reusable-workflows//renovate/automerge"
+  ],
+  "packageRules": [
+    {
+      "description": "Microting.EntityFrameworkCore.MySql 11.x targets only net11.0: stay on 10.x, and review every update by hand",
+      "matchPackageNames": ["Microting.EntityFrameworkCore.MySql"],
+      "allowedVersions": "<11.0.0",
+      "automerge": false
+    },
+    {
+      "description": "MySqlConnector 3.x is untested with Microting.EntityFrameworkCore.MySql 10.x: stay on 2.x, and review every update by hand",
+      "matchPackageNames": ["MySqlConnector"],
+      "allowedVersions": "<3.0.0",
+      "automerge": false
+    }
   ]
 }

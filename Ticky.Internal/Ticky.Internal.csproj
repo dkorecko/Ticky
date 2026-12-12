@@ -9,24 +9,24 @@
   <ItemGroup>
     <PackageReference Include="Devity.Extensions" Version="2027.3.0" />
     <PackageReference Include="Devity.Mailing" Version="2026.11.16.725" />
-    <PackageReference Include="Microsoft.AspNetCore.Components" Version="10.0.14" />
-    <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="9.0.22" />
-    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.22" />
-    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client.Core" Version="10.0.14" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.22">
+    <PackageReference Include="Microsoft.AspNetCore.Components" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client.Core" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.22">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.14" />
-    <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.16" />
+    <PackageReference Include="Microting.EntityFrameworkCore.MySql" Version="10.0.14" />
   </ItemGroup>
 
-  <!-- Security pin for a transitive package. Remove it once Pomelo.EntityFrameworkCore.MySql ships a patched version.
-       Pomelo.EntityFrameworkCore.MySql 9.0.0 depends on MySqlConnector 2.4.0 (GHSA-473q-m89c-ghf8). Fixed in 2.6.1. -->
+  <!-- Explicit pin: Microting.EntityFrameworkCore.MySql 10.x is tested with MySqlConnector 2.6.x, and versions
+       below 2.6.1 are vulnerable (GHSA-473q-m89c-ghf8). Stay on 2.6.x; Renovate holds it below 3.0.0. -->
   <ItemGroup>
     <PackageReference Include="MySqlConnector" Version="2.6.2" />
   </ItemGroup>
