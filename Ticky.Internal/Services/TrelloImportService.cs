@@ -33,30 +33,34 @@ public class TrelloImportService
 
         if (importModel.MemberIdentifiers is not null && importModel.MemberIdentifiers.Length != 0)
         {
+            // A field left empty stays null.
+            var identifiers = importModel.MemberIdentifiers.Select(x => x?.Trim() ?? string.Empty).ToArray();
+            var given = identifiers.Where(x => x.Length != 0).Distinct().ToList();
+
             var users = await db.Users
-                .Where(u =>
-                    importModel.MemberIdentifiers.Contains(u.Email)
-                    || importModel.MemberIdentifiers.Contains(u.UserName)
-                    || importModel.MemberIdentifiers.Contains(u.DisplayName)
-                )
+                .Where(u => given.Contains(u.Email!) || given.Contains(u.UserName!) || given.Contains(u.DisplayName))
+                .OrderBy(u => u.Id)
                 .ToListAsync();
 
-            for (int i = 0; i < importModel.MemberIdentifiers.Length; i++)
+            for (int i = 0; i < identifiers.Length; i++)
             {
-                var identifier = importModel.MemberIdentifiers[i];
-                var trelloId = importDto.Members[i].Id;
+                var identifier = identifiers[i];
 
-                var user = users.FirstOrDefault(x =>
-                    // Match the database's case-insensitive collation used by the query above.
-                    identifier.Equals(x.Email, StringComparison.OrdinalIgnoreCase)
-                    || identifier.Equals(x.UserName, StringComparison.OrdinalIgnoreCase)
-                    || identifier.Equals(x.DisplayName, StringComparison.OrdinalIgnoreCase)
-                );
+                if (identifier.Length == 0)
+                    continue;
+
+                // Match the database's case-insensitive collation used by the query above. What someone signs in with
+                // is unique, so it wins over a display name that another account may happen to have.
+                bool Is(string? value) => identifier.Equals(value, StringComparison.OrdinalIgnoreCase);
+                var user =
+                    users.FirstOrDefault(x => Is(x.Email))
+                    ?? users.FirstOrDefault(x => Is(x.UserName))
+                    ?? users.FirstOrDefault(x => Is(x.DisplayName));
 
                 if (user is null)
                     continue;
 
-                trelloIdToUser.TryAdd(trelloId, user);
+                trelloIdToUser.TryAdd(importDto.Members[i].Id, user);
             }
         }
 

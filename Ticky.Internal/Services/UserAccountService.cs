@@ -529,10 +529,12 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
     )
     {
         var userName = ownUserName ?? email!;
+        var addressChanged = !string.Equals(user.Email, email, StringComparison.Ordinal);
 
-        // A user name that drifted from the e-mail counts as a change, so saving the same address repairs it.
+        // The address also changes as what the account signs in with when it becomes the user name again: after a
+        // removed user name, or one that drifted from the e-mail, which saving the same address repairs.
         var emailChanged =
-            !string.Equals(user.Email, email, StringComparison.Ordinal)
+            addressChanged
             || (ownUserName is null && !string.Equals(user.UserName, userName, StringComparison.Ordinal));
         var userNameChanged = !string.Equals(user.OwnUserName, ownUserName, StringComparison.Ordinal);
 
@@ -555,9 +557,9 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
         user.Email = email;
         user.UserName = userName;
 
-        // Nothing asks to confirm a changed address, and an unconfirmed account counts as an unfinished sign-up. A
-        // user name alone doesn't vouch for the address, so it leaves an unfinished sign-up unfinished.
-        if (emailChanged)
+        // Nothing asks to confirm a changed address, and an unconfirmed account counts as an unfinished sign-up. Adding
+        // or removing a user name doesn't vouch for the address, so it leaves an unfinished sign-up unfinished.
+        if (addressChanged)
             user.EmailConfirmed = true;
 
         result.EmailChanged |= emailChanged;

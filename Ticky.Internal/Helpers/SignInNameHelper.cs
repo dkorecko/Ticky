@@ -8,8 +8,8 @@ public static class SignInNameHelper
 {
     /// <summary>
     /// The account whose user name or e-mail address this is, ignoring case and surrounding spaces, or null when none
-    /// is. A user name wins over another account's e-mail address. Chosen user names can't contain <c>@</c>, so only
-    /// an old account whose user name drifted from its address could be both.
+    /// is. Two accounts can only both match when an old account's user name drifted from its own address to another
+    /// account's: chosen user names can't contain <c>@</c>. Then an address goes to the account it belongs to.
     /// </summary>
     public static Task<User?> FindBySignInNameAsync(this IQueryable<User> users, string? signInName)
     {
@@ -18,11 +18,12 @@ public static class SignInNameHelper
         if (normalized.Length == 0)
             return Task.FromResult<User?>(null);
 
-        return users
-            .Where(x => x.NormalizedUserName == normalized || x.NormalizedEmail == normalized)
-            .OrderByDescending(x => x.NormalizedUserName == normalized)
-            .ThenBy(x => x.Id)
-            .FirstOrDefaultAsync();
+        var matches = users.Where(x => x.NormalizedUserName == normalized || x.NormalizedEmail == normalized);
+        var ordered = normalized.Contains('@')
+            ? matches.OrderByDescending(x => x.NormalizedEmail == normalized)
+            : matches.OrderByDescending(x => x.NormalizedUserName == normalized);
+
+        return ordered.ThenBy(x => x.Id).FirstOrDefaultAsync();
     }
 
     /// <summary>

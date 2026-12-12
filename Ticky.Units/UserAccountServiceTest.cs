@@ -796,6 +796,28 @@ public class UserAccountServiceTest
     }
 
     [Test]
+    public async Task UpdateUser_RemovingTheUserName_LeavesTheAddressUnconfirmed()
+    {
+        await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane_d", "jane@test.com", null, true);
+
+        using (var scope = _provider.CreateScope())
+            await scope
+                .ServiceProvider.GetRequiredService<DataContext>()
+                .Users.Where(x => x.Id == _userId)
+                .ExecuteUpdateAsync(x => x.SetProperty(y => y.EmailConfirmed, false));
+
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "", "jane@test.com", null, true);
+        var after = await GetUserAsync(_userId);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.True);
+            Assert.That(after.UserName, Is.EqualTo("jane@test.com"));
+            Assert.That(after.EmailConfirmed, Is.False);
+        });
+    }
+
+    [Test]
     public async Task UpdateUser_RemovesEmail_WhenThereIsAUserName()
     {
         await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane_d", "jane@test.com", null, true);
@@ -1015,7 +1037,7 @@ public class UserAccountServiceTest
 
     /// <summary>An old account's user name can be an address another account now has; the user name wins.</summary>
     [Test]
-    public async Task FindBySignInName_PrefersAUserNameOverAnotherAccountsEmail()
+    public async Task FindBySignInName_GivesAnAddressToItsOwner_OverAUserNameThatDriftedToIt()
     {
         await _service.ChangeUserNameAsync(_adminId, PASSWORD, "boss");
         await SetUserNameDirectlyAsync(_userId, "admin@test.com");
@@ -1023,7 +1045,7 @@ public class UserAccountServiceTest
         using var scope = _provider.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<DataContext>().Users;
 
-        Assert.That((await users.FindBySignInNameAsync("admin@test.com"))?.Id, Is.EqualTo(_userId));
+        Assert.That((await users.FindBySignInNameAsync(" Admin@Test.com "))?.Id, Is.EqualTo(_adminId));
     }
 
     [Test]
