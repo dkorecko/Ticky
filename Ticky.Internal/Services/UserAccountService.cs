@@ -18,7 +18,7 @@ namespace Ticky.Internal.Services;
 /// those stale copies over newer changes. Each call also saves the account at most once, so a change either applies
 /// fully or not at all.
 /// </remarks>
-public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserAccountService> logger)
+public partial class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserAccountService> logger)
 {
     private const string EMAIL_TAKEN = "This email address is already used by another account.";
     private const string USER_NAME_TAKEN = "This username is already used by another account.";
@@ -223,12 +223,6 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
         var result = new UserAccountResult();
         var address = string.IsNullOrWhiteSpace(newEmail) ? null : ValidateEmail(newEmail, result);
 
-        if (string.IsNullOrEmpty(currentPassword))
-            result.AddError(UserAccountField.CurrentPassword, "Enter your current password.");
-
-        if (!result.Succeeded)
-            return result;
-
         await using var scope = scopeFactory.CreateAsyncScope();
         var (db, userManager) = Resolve(scope);
         var user = await userManager.FindByIdAsync(userId.ToString());
@@ -236,8 +230,10 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
         if (user is null)
             return UserAccountResult.Fail(UserAccountField.General, USER_NOT_FOUND);
 
-        if (!IsCurrentPassword(userManager, user, currentPassword))
-            return UserAccountResult.Fail(UserAccountField.CurrentPassword, WRONG_CURRENT_PASSWORD);
+        CheckCurrentPassword(userManager, user, currentPassword, result);
+
+        if (!result.Succeeded)
+            return result;
 
         if (address is null && !user.HasOwnUserName)
             return UserAccountResult.Fail(
@@ -269,12 +265,6 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
         var result = new UserAccountResult();
         var ownUserName = string.IsNullOrWhiteSpace(newUserName) ? null : ValidateUserName(newUserName, result);
 
-        if (string.IsNullOrEmpty(currentPassword))
-            result.AddError(UserAccountField.CurrentPassword, "Enter your current password.");
-
-        if (!result.Succeeded)
-            return result;
-
         await using var scope = scopeFactory.CreateAsyncScope();
         var (db, userManager) = Resolve(scope);
         var user = await userManager.FindByIdAsync(userId.ToString());
@@ -282,8 +272,10 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
         if (user is null)
             return UserAccountResult.Fail(UserAccountField.General, USER_NOT_FOUND);
 
-        if (!IsCurrentPassword(userManager, user, currentPassword))
-            return UserAccountResult.Fail(UserAccountField.CurrentPassword, WRONG_CURRENT_PASSWORD);
+        CheckCurrentPassword(userManager, user, currentPassword, result);
+
+        if (!result.Succeeded)
+            return result;
 
         if (ownUserName is null && user.Email is null)
             return UserAccountResult.Fail(
@@ -314,14 +306,8 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
     {
         var result = new UserAccountResult();
 
-        if (string.IsNullOrEmpty(currentPassword))
-            result.AddError(UserAccountField.CurrentPassword, "Enter your current password.");
-
         if (string.IsNullOrEmpty(newPassword))
             result.AddError(UserAccountField.NewPassword, "Enter a new password.");
-
-        if (!result.Succeeded)
-            return result;
 
         await using var scope = scopeFactory.CreateAsyncScope();
         var (_, userManager) = Resolve(scope);
@@ -330,8 +316,10 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
         if (user is null)
             return UserAccountResult.Fail(UserAccountField.General, USER_NOT_FOUND);
 
-        if (!IsCurrentPassword(userManager, user, currentPassword))
-            return UserAccountResult.Fail(UserAccountField.CurrentPassword, WRONG_CURRENT_PASSWORD);
+        CheckCurrentPassword(userManager, user, currentPassword, result);
+
+        if (!result.Succeeded)
+            return result;
 
         if (IsCurrentPassword(userManager, user, newPassword))
             return UserAccountResult.Fail(
@@ -601,6 +589,26 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
 
         foreach (var token in tokens.Where(x => x.IsActiveAt(now)))
             token.RevokedAt = now;
+    }
+
+    /// <summary>
+    /// Checks the password someone confirms a change to their own account with. Accounts made by signing in through
+    /// OIDC have none until they set one, and the sign-in itself is their proof, as it is for setting the first one.
+    /// </summary>
+    private static void CheckCurrentPassword(
+        UserManager<User> userManager,
+        User user,
+        string currentPassword,
+        UserAccountResult result
+    )
+    {
+        if (user.PasswordHash is null)
+            return;
+
+        if (string.IsNullOrEmpty(currentPassword))
+            result.AddError(UserAccountField.CurrentPassword, "Enter your current password.");
+        else if (result.Succeeded && !IsCurrentPassword(userManager, user, currentPassword))
+            result.AddError(UserAccountField.CurrentPassword, WRONG_CURRENT_PASSWORD);
     }
 
     /// <remarks>Doesn't save anything, unlike <see cref="UserManager{TUser}.CheckPasswordAsync"/>.</remarks>

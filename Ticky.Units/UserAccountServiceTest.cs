@@ -1192,6 +1192,189 @@ public class UserAccountServiceTest
         return await userManager.IsLockedOutAsync((await userManager.FindByIdAsync(id.ToString()))!);
     }
 
+    // Signing in through OIDC
+
+    [Test]
+    public async Task CreateExternalAccount_WithAVerifiedAddress_TakesItAndTheProvidersUserName()
+    {
+        var (result, user) = await _service.CreateExternalAccountAsync(Identity("sub-1", "John Roe", "jroe", "John@Test.com", true));
+        var created = await GetUserAsync(user!.Id);
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(result.Succeeded, Is.True);
+            Assert.That(created.DisplayName, Is.EqualTo("John Roe"));
+            Assert.That(created.UserName, Is.EqualTo("jroe"));
+            Assert.That(created.Email, Is.EqualTo("John@Test.com"));
+            Assert.That(created.EmailConfirmed, Is.True);
+            Assert.That(created.PasswordHash, Is.Null);
+            Assert.That(created.NeedsNewCredentials, Is.False);
+            Assert.That(await LinkedUserAsync("sub-1"), Is.EqualTo(user.Id));
+        });
+    }
+
+    [Test]
+    public async Task CreateExternalAccount_WithAnUnverifiedAddress_LeavesItOut()
+    {
+        var (_, user) = await _service.CreateExternalAccountAsync(Identity("sub-1", "John Roe", "jroe", "john@test.com", false));
+        var created = await GetUserAsync(user!.Id);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(created.Email, Is.Null);
+            Assert.That(created.UserName, Is.EqualTo("jroe"));
+        });
+    }
+
+    [Test]
+    public async Task CreateExternalAccount_AddressOfAnotherAccount_IsRefusedWithoutLinkingIt()
+    {
+        var (result, user) = await _service.CreateExternalAccountAsync(Identity("sub-1", "Jane", "jane", " JANE@test.com", true));
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(user, Is.Null);
+            Assert.That(FieldsOf(result), Is.EqualTo(new[] { UserAccountField.Email }));
+            Assert.That(await LinkedUserAsync("sub-1"), Is.Null);
+        });
+    }
+
+    [TestCase("jroe", "jroe2")]
+    [TestCase("Jöhn Röe", "John.Roe")]
+    [TestCase("john@corp.example", "john2")]
+    [TestCase("x", "user2")]
+    [TestCase(null, "user2")]
+    public async Task CreateExternalAccount_WithoutAnAddress_MakesAFreeUserNameFromTheProviders(string? preferred, string expected)
+    {
+        await SetUserNameDirectlyAsync(_userId, "jroe");
+        await SetUserNameDirectlyAsync(_adminId, "john");
+
+        var (_, user) = await _service.CreateExternalAccountAsync(Identity("sub-1", null, preferred, null, false));
+
+        Assert.That((await GetUserAsync(user!.Id)).UserName, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public async Task CreateExternalAccount_TakenUserNameButAnAddress_SignsInWithTheAddress()
+    {
+        await SetUserNameDirectlyAsync(_userId, "jroe");
+
+        var (_, user) = await _service.CreateExternalAccountAsync(Identity("sub-1", null, "JRoe", "john@test.com", true));
+        var created = await GetUserAsync(user!.Id);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(created.UserName, Is.EqualTo("john@test.com"));
+            // Without a full name, the provider's user name is still the best name to show.
+            Assert.That(created.DisplayName, Is.EqualTo("JRoe"));
+        });
+    }
+
+    [Test]
+    public async Task CreateExternalAccount_LoginAlreadyLinked_CreatesNothing()
+    {
+        await _service.LinkExternalLoginAsync(_userId, Identity("sub-1"));
+
+        var (result, user) = await _service.CreateExternalAccountAsync(Identity("sub-1", "John", "jroe", null, false));
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(user, Is.Null);
+            Assert.That(result.Succeeded, Is.False);
+            Assert.That(await FindByNameAsync("jroe"), Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task LinkExternalLogin_IsRefusedWhenTheLoginOrTheAccountIsLinkedAlready()
+    {
+        var first = await _service.LinkExternalLoginAsync(_userId, Identity("sub-1"));
+        var again = await _service.LinkExternalLoginAsync(_userId, Identity("sub-1"));
+        var otherAccount = await _service.LinkExternalLoginAsync(_adminId, Identity("sub-1"));
+        var otherLogin = await _service.LinkExternalLoginAsync(_userId, Identity("sub-2"));
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(first, Is.EqualTo(ExternalLinkResult.Linked));
+            Assert.That(again, Is.EqualTo(ExternalLinkResult.Linked));
+            Assert.That(otherAccount, Is.EqualTo(ExternalLinkResult.LinkedElsewhere));
+            Assert.That(otherLogin, Is.EqualTo(ExternalLinkResult.AlreadyLinked));
+            Assert.That(await LinkedUserAsync("sub-1"), Is.EqualTo(_userId));
+            Assert.That(await LinkedUserAsync("sub-2"), Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task UnlinkExternalLogin_WithAPassword_RemovesTheLink()
+    {
+        await _service.LinkExternalLoginAsync(_userId, Identity("sub-1"));
+
+        var result = await _service.UnlinkExternalLoginAsync(_userId, AppConstants.Oidc.SCHEME);
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(result.Succeeded, Is.True);
+            Assert.That(await LinkedUserAsync("sub-1"), Is.Null);
+            Assert.That(await _service.GetSignInMethodsAsync(_userId, AppConstants.Oidc.SCHEME), Is.EqualTo(new SignInMethods(true, false)));
+        });
+    }
+
+    [Test]
+    public async Task UnlinkExternalLogin_WithoutAPassword_IsRefused()
+    {
+        var (_, user) = await _service.CreateExternalAccountAsync(Identity("sub-1", "John", "jroe", null, false));
+
+        var result = await _service.UnlinkExternalLoginAsync(user!.Id, AppConstants.Oidc.SCHEME);
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(result.Succeeded, Is.False);
+            Assert.That(await LinkedUserAsync("sub-1"), Is.EqualTo(user.Id));
+        });
+    }
+
+    [Test]
+    public async Task AccountWithoutAPassword_ChangesItsSignInNamesAndSetsOneWithoutTheCurrentPassword()
+    {
+        var (_, user) = await _service.CreateExternalAccountAsync(Identity("sub-1", "John", "jroe", null, false));
+
+        var email = await _service.ChangeEmailAsync(user!.Id, string.Empty, "john@test.com");
+        var userName = await _service.ChangeUserNameAsync(user.Id, string.Empty, "johnny");
+        var password = await _service.ChangePasswordAsync(user.Id, string.Empty, NEW_PASSWORD);
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(email.Succeeded && userName.Succeeded && password.Succeeded, Is.True);
+            Assert.That((await GetUserAsync(user.Id)).UserName, Is.EqualTo("johnny"));
+            Assert.That(await PasswordWorksAsync(user.Id, NEW_PASSWORD), Is.True);
+            // From now on the password protects these changes.
+            Assert.That(FieldsOf(await _service.ChangeUserNameAsync(user.Id, string.Empty, "john")), Is.EqualTo(new[] { UserAccountField.CurrentPassword }));
+        });
+    }
+
+    [Test]
+    public async Task ChangeEmail_InvalidAddressAndNoCurrentPassword_ShowsBothErrors()
+    {
+        var result = await _service.ChangeEmailAsync(_userId, string.Empty, "not-an-address");
+
+        Assert.That(FieldsOf(result), Is.EqualTo(new[] { UserAccountField.Email, UserAccountField.CurrentPassword }));
+    }
+
+    private static ExternalIdentity Identity(
+        string key,
+        string? name = "John Roe",
+        string? preferredUserName = null,
+        string? email = null,
+        bool emailVerified = false
+    ) => new(AppConstants.Oidc.SCHEME, key, name, preferredUserName, email, emailVerified);
+
+    private async Task<int?> LinkedUserAsync(string key)
+    {
+        using var scope = _provider.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+        return (await userManager.FindByLoginAsync(AppConstants.Oidc.SCHEME, key))?.Id;
+    }
+
     private static UserAccountField[] FieldsOf(UserAccountResult result) =>
         result.Errors.Select(x => x.Field).Distinct().ToArray();
 

@@ -144,4 +144,15 @@ public class AccountTest : BrowserTest
         await ExpectRefusedAsync("nobody", PASSWORD);
         await ExpectRefusedAsync(Constants.Defaults.ADMIN_EMAIL, "wrong-password");
     }
+
+    [Test]
+    public async Task SignInPage_WithoutAnOidcProvider_OffersOnlyPasswords()
+    {
+        var page = await (await NewContextAsync()).NewPageAsync();
+        await page.GotoAsync($"{BaseUrl}/auth/login");
+
+        await Expect(page.Locator("#password-sign-in")).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Button, new() { NameRegex = new("^Sign in with") })).ToHaveCountAsync(0);
+        await Expect(page.GetByText("Sign in with a password instead")).ToHaveCountAsync(0);
+    }
 }

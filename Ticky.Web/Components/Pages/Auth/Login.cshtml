@@ -6,11 +6,51 @@
     <p class="subtext">Use your credentials to log in</p>
     @if (Model.PasswordChanged)
     {
-        <p class="rounded-island border border-secondary/40 bg-secondary/10 px-4 py-3 text-sm dark:border-secondaryDark/40 dark:bg-secondaryDark/10" role="status">
+        <p class="!mt-4 rounded-island border border-secondary/40 bg-secondary/10 px-4 py-3 text-sm dark:border-secondaryDark/40 dark:bg-secondaryDark/10" role="status">
             Your password was changed. Please sign in again.
         </p>
     }
+    @if (Model.ExternalError is not null)
+    {
+        <p class="!mt-4 rounded-island border border-red/40 bg-red/10 px-4 py-3 text-sm dark:border-redDark/40 dark:bg-redDark/10" role="alert">
+            @Model.ExternalError
+        </p>
+    }
 </div>
+@if (Constants.Oidc.ENABLED)
+{
+    <form class="auth-items-group !mb-6" method="post" action="/auth/external?handler=SignIn">
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+        @Html.AntiForgeryToken()
+        @* The main button only while the password form is hidden; next to it, "Log in" is. *@
+        <button id="external-sign-in" class="btn @(Model.ShowPasswordSignIn ? "btn-light border border-line" : "btn-yellow")" type="submit">Sign in with @Constants.Oidc.DISPLAY_NAME</button>
+    </form>
+
+    @if (!Model.ShowPasswordSignIn)
+    {
+        <a class="auth-link mx-auto w-max" href="#password-sign-in" onclick="showPasswordSignIn(this); return false;">Sign in with a password instead</a>
+        <script>
+            // Shows the password form, which then has the main button.
+            function showPasswordSignIn(link) {
+                document.getElementById('password-sign-in').hidden = false;
+                document.getElementById('external-sign-in').classList.replace('btn-yellow', 'btn-light');
+                document.getElementById('external-sign-in').classList.add('border', 'border-line');
+                link.remove();
+                document.getElementById('Input_UserName').focus();
+            }
+        </script>
+    }
+}
+<div id="password-sign-in" class="@(Constants.Oidc.ENABLED ? "flex flex-col space-y-6" : null)" hidden="@(!Model.ShowPasswordSignIn)">
+    @if (Constants.Oidc.ENABLED)
+    {
+        @* A rule, not the plain "or" of the buttons below, so the two choices read as separate parts of the page. *@
+        <div class="mx-auto flex w-full max-w-sm items-center gap-3" aria-hidden="true">
+            <span class="h-px flex-1 bg-line"></span>
+            <span class="subtext text-sm">or</span>
+            <span class="h-px flex-1 bg-line"></span>
+        </div>
+    }
 @using (Html.BeginForm(FormMethod.Post, true, new { @class = "auth-form" }))
 {
     @if(!string.IsNullOrEmpty(Model.ReturnUrl)) 
@@ -43,3 +83,4 @@
         <a class="btn btn-purple" href="/auth/register">Create one!</a>
     </div>
 }
+</div>

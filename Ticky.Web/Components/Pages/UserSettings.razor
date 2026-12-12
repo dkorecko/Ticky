@@ -253,10 +253,56 @@
     {
         <div class="setting-description">
             <h6 class="font-semibold">Credentials</h6>
-            <p class="text-sm opacity-70">Change the username or email address you sign in with, or your password. Each asks for your current password.</p>
+            <p class="text-sm opacity-70">
+                Change the username or email address you sign in with, or your password.
+                @if (HasPassword)
+                {
+                    <span>Each asks for your current password.</span>
+                }
+            </p>
         </div>
 
         <HorizontalSeparator />
+
+        @if (Constants.Oidc.ENABLED && _signInMethods is not null)
+        {
+            <div class="settings-section">
+                <div class="setting-description">
+                    <label class="font-semibold opacity-90">Sign in with @Constants.Oidc.DISPLAY_NAME</label>
+                    <label class="w-4/5 max-w-2xl opacity-70">
+                        @if (!_signInMethods.HasExternalLogin)
+                        {
+                            <span>Link your @Constants.Oidc.DISPLAY_NAME account to sign in with it, without a password.</span>
+                        }
+                        else if (HasPassword)
+                        {
+                            <span>Your account is linked, so you can sign in with @Constants.Oidc.DISPLAY_NAME. After unlinking it, you sign in with your password.</span>
+                        }
+                        else
+                        {
+                            <span>You sign in with @Constants.Oidc.DISPLAY_NAME. To unlink it, set a password below first.</span>
+                        }
+                    </label>
+                </div>
+
+                <div class="col-span-3 w-full max-w-sm md:col-span-1 lg:col-span-2">
+                    @if (_signInMethods.HasExternalLogin)
+                    {
+                        <button class="btn btn-light max-w-sm border border-line disabled:cursor-not-allowed disabled:opacity-50" type="button" disabled="@(_isSaving || !HasPassword)" @onclick="UnlinkExternalLogin">Unlink @Constants.Oidc.DISPLAY_NAME</button>
+                    }
+                    else
+                    {
+                        @* A full page request: the provider's sign-in page is on another site. *@
+                        <form method="post" action="/auth/external?handler=Link">
+                            <AntiforgeryToken />
+                            <button class="btn btn-purple max-w-sm" type="submit">Link @Constants.Oidc.DISPLAY_NAME</button>
+                        </form>
+                    }
+                </div>
+            </div>
+
+            <HorizontalSeparator />
+        }
 
         <div class="settings-section">
             <div class="setting-description">
@@ -286,11 +332,14 @@
                     <ValidationMessage For="() => _userNameModel.NewUserName" />
                 </div>
 
-                <div class="form-group">
-                    <Name For="() => _userNameModel.CurrentPassword" />
-                    <InputText type="password" class="input-field" autocomplete="current-password" autocapitalize="off" spellcheck="false" @bind-Value="_userNameModel.CurrentPassword" placeholder="Current password" />
-                    <ValidationMessage For="() => _userNameModel.CurrentPassword" />
-                </div>
+                @if (HasPassword)
+                {
+                    <div class="form-group">
+                        <Name For="() => _userNameModel.CurrentPassword" />
+                        <InputText type="password" class="input-field" autocomplete="current-password" autocapitalize="off" spellcheck="false" @bind-Value="_userNameModel.CurrentPassword" placeholder="Current password" />
+                        <ValidationMessage For="() => _userNameModel.CurrentPassword" />
+                    </div>
+                }
 
                 @if (_userNameError is not null)
                 {
@@ -331,11 +380,14 @@
                     <ValidationMessage For="() => _emailModel.NewEmail" />
                 </div>
 
-                <div class="form-group">
-                    <Name For="() => _emailModel.CurrentPassword" />
-                    <InputText type="password" class="input-field" autocomplete="current-password" autocapitalize="off" spellcheck="false" @bind-Value="_emailModel.CurrentPassword" placeholder="Current password" />
-                    <ValidationMessage For="() => _emailModel.CurrentPassword" />
-                </div>
+                @if (HasPassword)
+                {
+                    <div class="form-group">
+                        <Name For="() => _emailModel.CurrentPassword" />
+                        <InputText type="password" class="input-field" autocomplete="current-password" autocapitalize="off" spellcheck="false" @bind-Value="_emailModel.CurrentPassword" placeholder="Current password" />
+                        <ValidationMessage For="() => _emailModel.CurrentPassword" />
+                    </div>
+                }
 
                 @if (_emailError is not null)
                 {
@@ -352,7 +404,14 @@
             <div class="setting-description">
                 <label class="font-semibold opacity-90">Password</label>
                 <label class="w-4/5 max-w-2xl opacity-70">
-                    Changing it signs you out everywhere, including here. Then you sign in with the new password.
+                    @if (HasPassword)
+                    {
+                        <span>Changing it signs you out everywhere, including here. Then you sign in with the new password.</span>
+                    }
+                    else
+                    {
+                        <span>You don't have a password yet. Set one to also sign in with your username or email address. Setting it signs you out everywhere, including here.</span>
+                    }
                 </label>
             </div>
 
@@ -362,11 +421,14 @@
                 @* Lets password managers tell which account the new password belongs to. *@
                 <input type="text" autocomplete="username" value="@_user.UserName" hidden readonly />
 
-                <div class="form-group">
-                    <Name For="() => _passwordModel.CurrentPassword" />
-                    <InputText type="password" class="input-field" autocomplete="current-password" autocapitalize="off" spellcheck="false" @bind-Value="_passwordModel.CurrentPassword" placeholder="Current password" />
-                    <ValidationMessage For="() => _passwordModel.CurrentPassword" />
-                </div>
+                @if (HasPassword)
+                {
+                    <div class="form-group">
+                        <Name For="() => _passwordModel.CurrentPassword" />
+                        <InputText type="password" class="input-field" autocomplete="current-password" autocapitalize="off" spellcheck="false" @bind-Value="_passwordModel.CurrentPassword" placeholder="Current password" />
+                        <ValidationMessage For="() => _passwordModel.CurrentPassword" />
+                    </div>
+                }
 
                 <div class="form-group">
                     <Name For="() => _passwordModel.NewPassword" />
@@ -385,7 +447,7 @@
                     <p class="validation-message">@_passwordError</p>
                 }
 
-                <button class="btn btn-purple max-w-sm" type="submit" disabled="@_isSaving">Change password</button>
+                <button class="btn btn-purple max-w-sm" type="submit" disabled="@_isSaving">@(HasPassword ? "Change password" : "Set password")</button>
             </EditForm>
         </div>
     }
@@ -445,6 +507,16 @@
 
     private bool MustSetCredentials => _user?.NeedsNewCredentials == true && !_credentialsSet;
 
+    /// <summary>How the user can sign in. Null until loaded.</summary>
+    private SignInMethods? _signInMethods;
+
+    /// <summary>Accounts made by signing in through OIDC have no password until they set one.</summary>
+    private bool HasPassword => _signInMethods?.HasPassword ?? true;
+
+    /// <summary>How linking the OIDC login went, when the provider just sent the user back here.</summary>
+    [SupplyParameterFromQuery(Name = ExternalModel.LINK_QUERY)]
+    public string? ExternalLink { get; set; }
+
     protected override void OnInitialized()
     {
         // MainLayout only shows pages once the signed-in user is loaded.
@@ -458,6 +530,52 @@
         _requiredModel = new() { UserName = _user.OwnUserName ?? string.Empty, Email = _user.Email ?? string.Empty };
         _requiredContext = new EditContext(_requiredModel);
         _requiredErrors = _requiredContext.CreateServerErrorStore();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _signInMethods = await _userAccountService.GetSignInMethodsAsync(_user!.Id, Constants.Oidc.SCHEME);
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        // After the first render, so the message shows once, and not again from the prerendered page.
+        if (!firstRender || ExternalLink is null)
+            return;
+
+        if (Enum.TryParse<ExternalLinkResult>(ExternalLink, out var result))
+            MainLayout.RunNotification(result switch
+            {
+                ExternalLinkResult.Linked => new($"Your {Constants.Oidc.DISPLAY_NAME} account is linked. You can sign in with it from now on."),
+                ExternalLinkResult.LinkedElsewhere => new($"This {Constants.Oidc.DISPLAY_NAME} account is already linked to another Ticky account.", NotificationType.Fail),
+                ExternalLinkResult.AlreadyLinked => new($"Your account is already linked to another {Constants.Oidc.DISPLAY_NAME} account. Unlink it first.", NotificationType.Fail),
+                _ => new($"Linking {Constants.Oidc.DISPLAY_NAME} didn't work. Please try again.", NotificationType.Fail),
+            });
+
+        // A reload shouldn't show it again.
+        _navigationManager.NavigateTo(Constants.Mappings.CREDENTIALS_PATH, replace: true);
+    }
+
+    private async Task UnlinkExternalLogin()
+    {
+        if (_user is null || _isSaving)
+            return;
+
+        _isSaving = true;
+
+        try
+        {
+            var result = await _userAccountService.UnlinkExternalLoginAsync(_user.Id, Constants.Oidc.SCHEME);
+            _signInMethods = await _userAccountService.GetSignInMethodsAsync(_user.Id, Constants.Oidc.SCHEME);
+
+            MainLayout.RunNotification(result.Succeeded
+                ? new($"{Constants.Oidc.DISPLAY_NAME} was unlinked. Sign in with your password from now on.")
+                : new(result.Errors[0].Message, NotificationType.Fail));
+        }
+        finally
+        {
+            _isSaving = false;
+        }
     }
 
     protected override void OnParametersSet()

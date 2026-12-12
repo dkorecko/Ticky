@@ -18,6 +18,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- For FakeOidcProvider. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Ticky.Base\Ticky.Base.csproj" />
     <!-- Only built along with the tests: they start it as its own process. -->
     <ProjectReference Include="..\Ticky.Web\Ticky.Web.csproj" ReferenceOutputAssembly="false" />
