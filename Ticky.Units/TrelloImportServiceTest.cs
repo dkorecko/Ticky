@@ -108,6 +108,63 @@ public class TrelloImportServiceTest
         Assert.That(await CountBoardsAsync(), Is.Zero);
     }
 
+    [Test]
+    public async Task Import_MatchesMembersByWhatTheySignInWith_SkippingEmptyFields()
+    {
+        int alexId;
+
+        using (var db = _factory.CreateDbContext())
+        {
+            // Added first, so that it would come first by row order.
+            db.Users.Add(new User { DisplayName = "alex", UserName = "someone@test", Email = "someone@test" });
+            var alex = new User { DisplayName = "Alex A", UserName = "alex", Email = "alex@test" };
+            db.Users.Add(alex);
+            await db.SaveChangesAsync();
+            alexId = alex.Id;
+        }
+
+        var import = NewImport();
+        var dto = import.ImportDto!;
+        dto.Lists = [new TrelloListDTO { Id = "list", Name = "To do" }];
+        dto.Members =
+        [
+            new TrelloMemberDTO { Id = "t-alex", FullName = "Alex", Username = "alex" },
+            new TrelloMemberDTO { Id = "t-other", FullName = "Other", Username = "other" },
+        ];
+        dto.Cards =
+        [
+            new TrelloCardDTO
+            {
+                Id = "card",
+                Name = "Card",
+                Description = "",
+                Closed = false,
+                Due = null,
+                IdList = "list",
+                IdLabels = [],
+                MirrorSourceId = string.Empty,
+                DueComplete = false,
+                DateCompleted = null,
+                DueReminder = null,
+                IdMembers = ["t-alex", "t-other"],
+                IdMemberCreator = "t-alex",
+            },
+        ];
+        // The second field was left untouched, as the dialog sends it.
+        import.MemberIdentifiers = [" alex ", null!];
+
+        await _service.ImportTrelloBoardAsync(import, _projectId, _adminId);
+
+        using var check = _factory.CreateDbContext();
+        var card = await check.Cards.Include(x => x.Assignees).SingleAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(card.CreatedById, Is.EqualTo(alexId));
+            Assert.That(card.Assignees.Select(x => x.Id), Is.EqualTo(new[] { alexId }));
+        });
+    }
+
     private class TestDbContextFactory(DbContextOptions<DataContext> options) : IDbContextFactory<DataContext>
     {
         public DataContext CreateDbContext() => new(options);

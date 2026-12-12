@@ -1,8 +1,10 @@
 namespace Ticky.Base.DTOs.Api;
 
 /// <summary>Who the API acts as.</summary>
+/// <param name="UserName">The username they chose to sign in with; null when they sign in with their e-mail address.</param>
+/// <param name="Email">Null for accounts without an e-mail address, which sign in with their username.</param>
 /// <param name="Scope">What the token may do. Requests signed in through the browser count as read and write.</param>
-public record MeDTO(int Id, string DisplayName, string? Email, ApiTokenScope Scope);
+public record MeDTO(int Id, string DisplayName, string? UserName, string? Email, ApiTokenScope Scope);
 
 /// <summary>Your work: what you're on, as the home page shows it.</summary>
 /// <param name="Cards">

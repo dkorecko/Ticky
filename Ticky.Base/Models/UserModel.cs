@@ -8,9 +8,12 @@ public class UserModel
     [StringLength(Constants.Limits.MAX_DISPLAY_NAME_LENGTH, ErrorMessage = "The name can be at most {1} characters long.")]
     public string DisplayName { get; set; } = string.Empty;
 
+    [Display(Name = "Username")]
+    [UserName]
+    public string UserName { get; set; } = string.Empty;
+
     [Display(Name = "Email address")]
-    [Required]
-    [EmailAddress]
+    [OptionalEmailAddress]
     [StringLength(Constants.Limits.MAX_EMAIL_LENGTH, ErrorMessage = "The email address can be at most {1} characters long.")]
     public string Email { get; set; } = string.Empty;
 

@@ -2,13 +2,15 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
+using Ticky.Base.Validation;
 
 namespace Ticky.Internal.Services;
 
 /// <summary>
 /// Creates, changes and deletes accounts, both for administrators and for people changing their own account, so
-/// every path follows the same rules. The e-mail address is also the user name people sign in with, so the two always
-/// change together.
+/// every path follows the same rules. People sign in with a user name they chose or with their e-mail address, so an
+/// account always has at least one of the two. Without a chosen user name, Identity's user name holds the e-mail
+/// address and changes with it (see <see cref="User.HasOwnUserName"/>).
 /// </summary>
 /// <remarks>
 /// Each call works in a service scope of its own. Blazor keeps one scope for the whole circuit, so a
@@ -19,6 +21,8 @@ namespace Ticky.Internal.Services;
 public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserAccountService> logger)
 {
     private const string EMAIL_TAKEN = "This email address is already used by another account.";
+    private const string USER_NAME_TAKEN = "This username is already used by another account.";
+    private const string NO_SIGN_IN_NAME = "Enter a username or an email address: one of them is needed to sign in.";
     private const string WRONG_CURRENT_PASSWORD =
         "Your current password is incorrect. If you've forgotten it, ask an administrator to reset it.";
     private const string NOT_ADMIN = "Only administrators can manage users.";
@@ -40,13 +44,20 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
     }
 
     /// <summary>
-    /// Creates an account for someone else. They have to replace the password when they first sign in.
+    /// Creates an account for someone else. They have to replace the password when they first sign in. Either
+    /// <paramref name="userName"/> or <paramref name="email"/> may be empty, but not both.
     /// </summary>
-    public async Task<UserAccountResult> CreateUserAsync(int actingUserId, string displayName, string email, string password)
+    public async Task<UserAccountResult> CreateUserAsync(
+        int actingUserId,
+        string displayName,
+        string? userName,
+        string? email,
+        string password
+    )
     {
         var result = new UserAccountResult();
         var name = ValidateDisplayName(displayName, result);
-        var address = ValidateEmail(email, result);
+        var (ownUserName, address) = ValidateSignInNames(userName, email, result);
 
         if (string.IsNullOrEmpty(password))
             result.AddError(UserAccountField.NewPassword, "A password is required.");
@@ -60,13 +71,19 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
         if (!await IsAdminAsync(db, actingUserId))
             return UserAccountResult.Fail(UserAccountField.General, NOT_ADMIN);
 
-        if (await IsEmailTakenAsync(db, userManager, address!))
-            return UserAccountResult.Fail(UserAccountField.Email, EMAIL_TAKEN);
+        if (address is not null && await db.Users.IsEmailTakenAsync(address))
+            result.AddError(UserAccountField.Email, EMAIL_TAKEN);
+
+        if (ownUserName is not null && await db.Users.IsUserNameTakenAsync(ownUserName))
+            result.AddError(UserAccountField.UserName, USER_NAME_TAKEN);
+
+        if (!result.Succeeded)
+            return result;
 
         var user = new User
         {
             DisplayName = name!,
-            UserName = address,
+            UserName = ownUserName ?? address,
             Email = address,
             // The administrator vouches for the address. Unconfirmed accounts are treated as unfinished sign-ups.
             EmailConfirmed = true,
@@ -79,23 +96,25 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
     }
 
     /// <summary>
-    /// An administrator's changes to an account. The name and e-mail are always given; <paramref name="newPassword"/>
-    /// is optional, and only when it is set does <paramref name="requirePasswordChange"/> decide whether the user
-    /// has to replace it at their next sign-in. Administrators change their own password in their settings instead,
-    /// where the current password is checked.
+    /// An administrator's changes to an account. The name is always given, and the user name and e-mail as they should
+    /// be afterwards: empty removes one, as long as the other is set. <paramref name="newPassword"/> is optional, and
+    /// only when it is set does <paramref name="requirePasswordChange"/> decide whether the user has to replace it at
+    /// their next sign-in. Administrators change their own password in their settings instead, where the current
+    /// password is checked.
     /// </summary>
     public async Task<UserAccountResult> UpdateUserAsync(
         int actingUserId,
         int userId,
         string displayName,
-        string email,
+        string? userName,
+        string? email,
         string? newPassword,
         bool requirePasswordChange
     )
     {
         var result = new UserAccountResult();
         var name = ValidateDisplayName(displayName, result);
-        var address = ValidateEmail(email, result);
+        var (ownUserName, address) = ValidateSignInNames(userName, email, result);
         var setsPassword = !string.IsNullOrEmpty(newPassword);
 
         if (setsPassword && actingUserId == userId)
@@ -119,7 +138,7 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
             return UserAccountResult.Fail(UserAccountField.General, USER_NOT_FOUND);
 
         ApplyDisplayName(user, name!, result);
-        await ApplyEmailAsync(db, userManager, user, address!, result, unchangedIsError: false);
+        await ApplySignInNamesAsync(db, user, ownUserName, address, result);
 
         if (setsPassword)
         {
@@ -195,13 +214,14 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
     }
 
     /// <summary>
-    /// Changes the address the user signs in with, after checking their current password. Existing sign-ins keep
-    /// working: the password, which is what proves who someone is, stays the same.
+    /// Changes the user's e-mail address after checking their current password, or removes it when
+    /// <paramref name="newEmail"/> is empty and they have a user name to sign in with. Existing sign-ins keep working:
+    /// the password, which is what proves who someone is, stays the same.
     /// </summary>
-    public async Task<UserAccountResult> ChangeEmailAsync(int userId, string currentPassword, string newEmail)
+    public async Task<UserAccountResult> ChangeEmailAsync(int userId, string currentPassword, string? newEmail)
     {
         var result = new UserAccountResult();
-        var address = ValidateEmail(newEmail, result);
+        var address = string.IsNullOrWhiteSpace(newEmail) ? null : ValidateEmail(newEmail, result);
 
         if (string.IsNullOrEmpty(currentPassword))
             result.AddError(UserAccountField.CurrentPassword, "Enter your current password.");
@@ -219,7 +239,65 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
         if (!IsCurrentPassword(userManager, user, currentPassword))
             return UserAccountResult.Fail(UserAccountField.CurrentPassword, WRONG_CURRENT_PASSWORD);
 
-        await ApplyEmailAsync(db, userManager, user, address!, result, unchangedIsError: true);
+        if (address is null && !user.HasOwnUserName)
+            return UserAccountResult.Fail(
+                UserAccountField.Email,
+                "Choose a username first: without an email address, you sign in with it."
+            );
+
+        if (address is null && user.Email is null)
+            return UserAccountResult.Fail(UserAccountField.Email, "Enter an email address.");
+
+        await ApplySignInNamesAsync(db, user, user.OwnUserName, address, result);
+
+        if (result.Succeeded && !result.EmailChanged)
+            result.AddError(UserAccountField.Email, "This is already your email address.");
+
+        if (!result.Succeeded)
+            return result;
+
+        await SaveAsync(user, result, () => userManager.UpdateAsync(user));
+        return result;
+    }
+
+    /// <summary>
+    /// Sets or changes the user name the user signs in with, after checking their current password, or removes it
+    /// when <paramref name="newUserName"/> is empty and they have an e-mail address to sign in with instead.
+    /// </summary>
+    public async Task<UserAccountResult> ChangeUserNameAsync(int userId, string currentPassword, string? newUserName)
+    {
+        var result = new UserAccountResult();
+        var ownUserName = string.IsNullOrWhiteSpace(newUserName) ? null : ValidateUserName(newUserName, result);
+
+        if (string.IsNullOrEmpty(currentPassword))
+            result.AddError(UserAccountField.CurrentPassword, "Enter your current password.");
+
+        if (!result.Succeeded)
+            return result;
+
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var (db, userManager) = Resolve(scope);
+        var user = await userManager.FindByIdAsync(userId.ToString());
+
+        if (user is null)
+            return UserAccountResult.Fail(UserAccountField.General, USER_NOT_FOUND);
+
+        if (!IsCurrentPassword(userManager, user, currentPassword))
+            return UserAccountResult.Fail(UserAccountField.CurrentPassword, WRONG_CURRENT_PASSWORD);
+
+        if (ownUserName is null && user.Email is null)
+            return UserAccountResult.Fail(
+                UserAccountField.UserName,
+                "Add an email address first: without a username, you sign in with it."
+            );
+
+        if (ownUserName is null && !user.HasOwnUserName)
+            return UserAccountResult.Fail(UserAccountField.UserName, "Enter a username.");
+
+        await ApplySignInNamesAsync(db, user, ownUserName, user.Email, result);
+
+        if (result.Succeeded && !result.UserNameChanged)
+            result.AddError(UserAccountField.UserName, "This is already your username.");
 
         if (!result.Succeeded)
             return result;
@@ -280,12 +358,13 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
     public async Task<UserAccountResult> SetRequiredCredentialsAsync(
         int userId,
         ClaimsPrincipal session,
-        string email,
+        string? userName,
+        string? email,
         string newPassword
     )
     {
         var result = new UserAccountResult();
-        var address = ValidateEmail(email, result);
+        var (ownUserName, address) = ValidateSignInNames(userName, email, result);
 
         if (string.IsNullOrEmpty(newPassword))
             result.AddError(UserAccountField.NewPassword, "Enter a new password.");
@@ -318,7 +397,7 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
             return result;
         }
 
-        await ApplyEmailAsync(db, userManager, user, address!, result, unchangedIsError: false);
+        await ApplySignInNamesAsync(db, user, ownUserName, address, result);
 
         if (IsCurrentPassword(userManager, user, newPassword))
             result.AddError(
@@ -387,23 +466,43 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
         return null;
     }
 
+    /// <summary>Trims the user name and checks it. Returns null, and adds an error, when it can't be used.</summary>
+    private static string? ValidateUserName(string? userName, UserAccountResult result)
+    {
+        var name = userName?.Trim() ?? string.Empty;
+
+        if (UserNameAttribute.Check(name) is { } error)
+        {
+            result.AddError(UserAccountField.UserName, error);
+            return null;
+        }
+
+        return name;
+    }
+
     /// <summary>
-    /// Whether another account already uses the address, as its e-mail or as its user name. Identity doesn't
-    /// require unique e-mails here, and accounts from before user names followed e-mails can have them differ.
+    /// Checks the user name and e-mail an account should have. Each may be empty, which leaves it out, but not both,
+    /// since people sign in with one of them. Returns the trimmed values, with null for the ones left out or invalid.
     /// </summary>
-    private static Task<bool> IsEmailTakenAsync(
-        DataContext db,
-        UserManager<User> userManager,
-        string email,
-        int exceptUserId = 0
+    private static (string? UserName, string? Email) ValidateSignInNames(
+        string? userName,
+        string? email,
+        UserAccountResult result
     )
     {
-        var normalizedEmail = userManager.NormalizeEmail(email);
-        var normalizedUserName = userManager.NormalizeName(email);
+        var hasUserName = !string.IsNullOrWhiteSpace(userName);
+        var hasEmail = !string.IsNullOrWhiteSpace(email);
 
-        return db.Users.AnyAsync(x =>
-            x.Id != exceptUserId
-            && (x.NormalizedEmail == normalizedEmail || x.NormalizedUserName == normalizedUserName)
+        // Shown once, on the first of the two fields; every form with both fields has the user name first.
+        if (!hasUserName && !hasEmail)
+        {
+            result.AddError(UserAccountField.UserName, NO_SIGN_IN_NAME);
+            return (null, null);
+        }
+
+        return (
+            hasUserName ? ValidateUserName(userName, result) : null,
+            hasEmail ? ValidateEmail(email, result) : null
         );
     }
 
@@ -416,39 +515,55 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
         result.DisplayNameChanged = true;
     }
 
-    /// <summary>Sets the e-mail and the user name together. Identity updates their normalized forms when saving.</summary>
-    private static async Task ApplyEmailAsync(
+    /// <summary>
+    /// Gives the account the user name and e-mail address it should have, both already validated, and at least one of
+    /// them set. Without <paramref name="ownUserName"/>, Identity's user name becomes the address, which the person
+    /// then signs in with. Identity updates the normalized forms when saving.
+    /// </summary>
+    private static async Task ApplySignInNamesAsync(
         DataContext db,
-        UserManager<User> userManager,
         User user,
-        string email,
-        UserAccountResult result,
-        bool unchangedIsError
+        string? ownUserName,
+        string? email,
+        UserAccountResult result
     )
     {
-        // A user name that drifted from the e-mail counts as a change, so saving the same address repairs it.
-        if (
-            string.Equals(user.Email, email, StringComparison.Ordinal)
-            && string.Equals(user.UserName, email, StringComparison.Ordinal)
-        )
-        {
-            if (unchangedIsError)
-                result.AddError(UserAccountField.Email, "This is already your email address.");
+        var userName = ownUserName ?? email!;
+        var addressChanged = !string.Equals(user.Email, email, StringComparison.Ordinal);
 
+        // The address also changes as what the account signs in with when it becomes the user name again: after a
+        // removed user name, or one that drifted from the e-mail, which saving the same address repairs.
+        var emailChanged =
+            addressChanged
+            || (ownUserName is null && !string.Equals(user.UserName, userName, StringComparison.Ordinal));
+        var userNameChanged = !string.Equals(user.OwnUserName, ownUserName, StringComparison.Ordinal);
+
+        if (!emailChanged && !userNameChanged)
             return;
-        }
 
-        if (await IsEmailTakenAsync(db, userManager, email, user.Id))
-        {
+        if (emailChanged && email is not null && await db.Users.IsEmailTakenAsync(email, user.Id))
             result.AddError(UserAccountField.Email, EMAIL_TAKEN);
+
+        if (
+            userNameChanged
+            && ownUserName is not null
+            && await db.Users.IsUserNameTakenAsync(ownUserName, user.Id)
+        )
+            result.AddError(UserAccountField.UserName, USER_NAME_TAKEN);
+
+        if (!result.Succeeded)
             return;
-        }
 
         user.Email = email;
-        user.UserName = email;
-        // Nothing asks to confirm a changed address, and an unconfirmed account counts as an unfinished sign-up.
-        user.EmailConfirmed = true;
-        result.EmailChanged = true;
+        user.UserName = userName;
+
+        // Nothing asks to confirm a changed address, and an unconfirmed account counts as an unfinished sign-up. Adding
+        // or removing a user name doesn't vouch for the address, so it leaves an unfinished sign-up unfinished.
+        if (addressChanged)
+            user.EmailConfirmed = true;
+
+        result.EmailChanged |= emailChanged;
+        result.UserNameChanged |= userNameChanged;
     }
 
     /// <summary>
@@ -469,7 +584,7 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
 
         if (errors.Count > 0)
         {
-            AddIdentityErrors(errors, result);
+            AddIdentityErrors(errors, user, result);
             return;
         }
 
@@ -526,28 +641,46 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
     {
         try
         {
-            AddIdentityErrors((await save()).Errors, result);
+            AddIdentityErrors((await save()).Errors, user, result);
+        }
+        // Another account saved the same address or user name a moment ago, and the unique index refused this one.
+        catch (DbUpdateException ex) when (ex.IsEmailClash())
+        {
+            result.AddError(UserAccountField.Email, EMAIL_TAKEN);
+        }
+        // Without a chosen user name, the user name is the e-mail address.
+        catch (DbUpdateException ex) when (ex.IsUserNameClash())
+        {
+            if (user.HasOwnUserName)
+                result.AddError(UserAccountField.UserName, USER_NAME_TAKEN);
+            else
+                result.AddError(UserAccountField.Email, EMAIL_TAKEN);
         }
         catch (DbUpdateException ex)
         {
-            // E.g. another account took the same user name a moment ago and the unique index refused this one.
             logger.LogWarning(ex, "Saving user {UserId} failed.", user.Id);
             result.AddError(UserAccountField.General, "The changes couldn't be saved. Please try again.");
         }
     }
 
     /// <summary>Turns Identity's errors into ones attached to the field they are about.</summary>
-    private static void AddIdentityErrors(IEnumerable<IdentityError> errors, UserAccountResult result)
+    private static void AddIdentityErrors(IEnumerable<IdentityError> errors, User user, UserAccountResult result)
     {
         foreach (var error in errors)
         {
             switch (error.Code)
             {
+                case nameof(IdentityErrorDescriber.DuplicateUserName) when user.HasOwnUserName:
+                    result.AddError(UserAccountField.UserName, USER_NAME_TAKEN);
+                    break;
                 case nameof(IdentityErrorDescriber.DuplicateUserName):
                 case nameof(IdentityErrorDescriber.DuplicateEmail):
                     result.AddError(UserAccountField.Email, EMAIL_TAKEN);
                     break;
-                // People never see their user name: it is their e-mail address.
+                // Without a chosen user name, the user name is the e-mail address.
+                case nameof(IdentityErrorDescriber.InvalidUserName) when user.HasOwnUserName:
+                    result.AddError(UserAccountField.UserName, error.Description);
+                    break;
                 case nameof(IdentityErrorDescriber.InvalidUserName):
                     result.AddError(
                         UserAccountField.Email,

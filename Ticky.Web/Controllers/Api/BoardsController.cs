@@ -270,9 +270,9 @@ public class BoardsController(
     /// the board's project can open it already; a board membership lets you give them a different role here.
     /// </remarks>
     /// <param name="id">The board's id.</param>
-    /// <param name="request">The person's e-mail address.</param>
+    /// <param name="request">The person's e-mail address or username.</param>
     /// <response code="201">The new member.</response>
-    /// <response code="400">There is no account with this e-mail address.</response>
+    /// <response code="400">There is no account with this e-mail address or username.</response>
     /// <response code="403">The token is read-only, or you aren't an admin of the board.</response>
     /// <response code="404">The board doesn't exist, or you aren't a member of it or its project.</response>
     /// <response code="409">They already have a membership of the board, or it's you.</response>

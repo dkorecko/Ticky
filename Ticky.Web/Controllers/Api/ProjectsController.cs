@@ -238,9 +238,9 @@ public class ProjectsController(
     /// an admin afterwards if needed. Project admins only.
     /// </remarks>
     /// <param name="id">The project's id.</param>
-    /// <param name="request">The person's e-mail address.</param>
+    /// <param name="request">The person's e-mail address or username.</param>
     /// <response code="201">The new member.</response>
-    /// <response code="400">There is no account with this e-mail address.</response>
+    /// <response code="400">There is no account with this e-mail address or username.</response>
     /// <response code="403">The token is read-only, or you aren't an admin of the project.</response>
     /// <response code="404">The project doesn't exist, or you aren't a member of it.</response>
     /// <response code="409">They're already a member.</response>

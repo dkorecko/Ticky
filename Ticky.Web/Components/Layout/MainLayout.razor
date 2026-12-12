@@ -7,7 +7,8 @@
 <CascadingValue Name="@Constants.CascadingParameters.CurrentAccount" Value="@_user">
     <Notifications @ref="_notifications" />
     <CascadingValue Name="@Constants.CascadingParameters.MainLayout" Value="this">
-        <div class="full-screen">
+        @* Only there once the page is connected: before, it's prerendered and clicks and typing go nowhere. For the browser tests. *@
+        <div class="full-screen" data-interactive="@RendererInfo.IsInteractive">
             <NavMenu/>
             <main class="min-h-0 flex-1 overflow-x-clip overflow-y-auto px-4 py-4">
                 @if(_user is null)

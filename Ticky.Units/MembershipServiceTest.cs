@@ -30,6 +30,19 @@ public class MembershipServiceTest
     }
 
     [Test]
+    public async Task AddBoardMember_ByUserNameInAnyCase_AddsMember()
+    {
+        using (var db = _db.Factory.CreateDbContext())
+            await db
+                .Users.Where(x => x.Id == _db.OutsiderId)
+                .ExecuteUpdateAsync(x => x.SetProperty(y => y.UserName, "outsider").SetProperty(y => y.NormalizedUserName, "OUTSIDER"));
+
+        var result = await _service.AddBoardMemberAsync(_db.BoardId, _db.BoardAdminId, " Outsider ");
+
+        Assert.That(result.Value?.UserId, Is.EqualTo(_db.OutsiderId));
+    }
+
+    [Test]
     public async Task AddBoardMember_UnknownEmail_Invalid() =>
         Assert.That((await _service.AddBoardMemberAsync(_db.BoardId, _db.BoardAdminId, "nobody@test")).Field, Is.EqualTo("Email"));
 

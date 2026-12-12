@@ -215,10 +215,16 @@
             <DataAnnotationsValidator />
 
             <div class="form-group">
+                <Name For="() => _requiredModel.UserName" />
+                <InputText class="input-field" autocomplete="username" autocapitalize="off" spellcheck="false" @bind-Value="_requiredModel.UserName" placeholder="jdoe" />
+                <ValidationMessage For="() => _requiredModel.UserName" />
+            </div>
+
+            <div class="form-group">
                 <Name For="() => _requiredModel.Email" />
-                <InputText type="email" class="input-field" autocomplete="username" autocapitalize="off" spellcheck="false" @bind-Value="_requiredModel.Email" placeholder="sample@email.com" />
+                <InputText type="email" class="input-field" autocomplete="email" autocapitalize="off" spellcheck="false" @bind-Value="_requiredModel.Email" placeholder="sample@email.com" />
                 <ValidationMessage For="() => _requiredModel.Email" />
-                <p class="subtext ml-1 text-xs">You sign in with this address. Keep it or change it now.</p>
+                <p class="subtext ml-1 text-xs">You sign in with either one. Keep them or change them now. One of them can be left empty.</p>
             </div>
 
             <div class="form-group">
@@ -247,16 +253,72 @@
     {
         <div class="setting-description">
             <h6 class="font-semibold">Credentials</h6>
-            <p class="text-sm opacity-70">Change the email address you sign in with, or your password. Both ask for your current password.</p>
+            <p class="text-sm opacity-70">Change the username or email address you sign in with, or your password. Each asks for your current password.</p>
         </div>
 
         <HorizontalSeparator />
 
         <div class="settings-section">
             <div class="setting-description">
-                <label class="font-semibold opacity-90">Email address</label>
-                <label class="w-4/5 max-w-2xl break-words opacity-70">
-                    You sign in with <b>@_user.Email</b>. You stay signed in after changing it.
+                <label class="font-semibold opacity-90" for="settings-user-name">Username</label>
+                <label class="w-4/5 max-w-2xl break-words opacity-70" for="settings-user-name">
+                    @if (_user.HasOwnUserName)
+                    {
+                        <span>You can sign in with <b>@_user.UserName</b>. You stay signed in after changing it.</span>
+                        @if (_user.Email is not null)
+                        {
+                            <span> Leave the field empty to remove it and sign in with your email address only.</span>
+                        }
+                    }
+                    else
+                    {
+                        <span>You don't have a username yet, so you sign in with your email address. Choose one to sign in with it too.</span>
+                    }
+                </label>
+            </div>
+
+            <EditForm class="form col-span-3 w-full max-w-sm md:col-span-1 lg:col-span-2" EditContext="_userNameContext" OnValidSubmit="ChangeUserName">
+                <DataAnnotationsValidator />
+
+                <div class="form-group">
+                    <Name For="() => _userNameModel.NewUserName" />
+                    <InputText id="settings-user-name" class="input-field" autocomplete="off" autocapitalize="off" spellcheck="false" @bind-Value="_userNameModel.NewUserName" placeholder="jdoe" />
+                    <ValidationMessage For="() => _userNameModel.NewUserName" />
+                </div>
+
+                <div class="form-group">
+                    <Name For="() => _userNameModel.CurrentPassword" />
+                    <InputText type="password" class="input-field" autocomplete="current-password" autocapitalize="off" spellcheck="false" @bind-Value="_userNameModel.CurrentPassword" placeholder="Current password" />
+                    <ValidationMessage For="() => _userNameModel.CurrentPassword" />
+                </div>
+
+                @if (_userNameError is not null)
+                {
+                    <p class="validation-message">@_userNameError</p>
+                }
+
+                <button class="btn btn-purple max-w-sm" type="submit" disabled="@_isSaving">Save username</button>
+            </EditForm>
+        </div>
+
+        <HorizontalSeparator />
+
+        <div class="settings-section">
+            <div class="setting-description">
+                <label class="font-semibold opacity-90" for="settings-email">Email address</label>
+                <label class="w-4/5 max-w-2xl break-words opacity-70" for="settings-email">
+                    @if (_user.Email is not null)
+                    {
+                        <span>Your address is <b>@_user.Email</b>. You stay signed in after changing it.</span>
+                        @if (_user.HasOwnUserName)
+                        {
+                            <span> Leave the field empty to remove it and sign in with your username only.</span>
+                        }
+                    }
+                    else
+                    {
+                        <span>You don't have an email address, so you get no reminders and can't reset a forgotten password yourself.</span>
+                    }
                 </label>
             </div>
 
@@ -265,7 +327,7 @@
 
                 <div class="form-group">
                     <Name For="() => _emailModel.NewEmail" />
-                    <InputText type="email" class="input-field" autocomplete="email" autocapitalize="off" spellcheck="false" @bind-Value="_emailModel.NewEmail" placeholder="sample@email.com" />
+                    <InputText id="settings-email" type="email" class="input-field" autocomplete="email" autocapitalize="off" spellcheck="false" @bind-Value="_emailModel.NewEmail" placeholder="sample@email.com" />
                     <ValidationMessage For="() => _emailModel.NewEmail" />
                 </div>
 
@@ -280,7 +342,7 @@
                     <p class="validation-message">@_emailError</p>
                 }
 
-                <button class="btn btn-purple max-w-sm" type="submit" disabled="@_isSaving">Change email</button>
+                <button class="btn btn-purple max-w-sm" type="submit" disabled="@_isSaving">Save email</button>
             </EditForm>
         </div>
 
@@ -298,7 +360,7 @@
                 <DataAnnotationsValidator />
 
                 @* Lets password managers tell which account the new password belongs to. *@
-                <input type="email" autocomplete="username" value="@_user.Email" hidden readonly />
+                <input type="text" autocomplete="username" value="@_user.UserName" hidden readonly />
 
                 <div class="form-group">
                     <Name For="() => _passwordModel.CurrentPassword" />
@@ -361,6 +423,11 @@
     private ValidationMessageStore _nameErrors = default!;
     private string? _nameError;
 
+    private UserNameChangeModel _userNameModel = new();
+    private EditContext _userNameContext = default!;
+    private ValidationMessageStore _userNameErrors = default!;
+    private string? _userNameError;
+
     private EmailChangeModel _emailModel = new();
     private EditContext _emailContext = default!;
     private ValidationMessageStore _emailErrors = default!;
@@ -384,10 +451,11 @@
         ArgumentNullException.ThrowIfNull(_user);
 
         ResetNameForm(_user.DisplayName);
+        ResetUserNameForm();
         ResetEmailForm();
         ResetPasswordForm();
 
-        _requiredModel = new() { Email = _user.Email ?? string.Empty };
+        _requiredModel = new() { UserName = _user.OwnUserName ?? string.Empty, Email = _user.Email ?? string.Empty };
         _requiredContext = new EditContext(_requiredModel);
         _requiredErrors = _requiredContext.CreateServerErrorStore();
     }
@@ -426,6 +494,13 @@
         _nameModel = new() { DisplayName = displayName };
         _nameContext = new EditContext(_nameModel);
         _nameErrors = _nameContext.CreateServerErrorStore();
+    }
+
+    private void ResetUserNameForm()
+    {
+        _userNameModel = new();
+        _userNameContext = new EditContext(_userNameModel);
+        _userNameErrors = _userNameContext.CreateServerErrorStore();
     }
 
     private void ResetEmailForm()
@@ -475,6 +550,39 @@
         }
     }
 
+    private async Task ChangeUserName()
+    {
+        if (_user is null || _isSaving)
+            return;
+
+        _userNameError = null;
+        _isSaving = true;
+
+        try
+        {
+            var result = await _userAccountService.ChangeUserNameAsync(_user.Id, _userNameModel.CurrentPassword, _userNameModel.NewUserName);
+
+            if (!result.Succeeded)
+            {
+                _userNameError = result.ShowOn(_userNameContext, _userNameErrors,
+                    (UserAccountField.UserName, nameof(UserNameChangeModel.NewUserName)),
+                    (UserAccountField.CurrentPassword, nameof(UserNameChangeModel.CurrentPassword)));
+                return;
+            }
+
+            var removed = string.IsNullOrWhiteSpace(_userNameModel.NewUserName);
+            ResetUserNameForm();
+            await MainLayout.RefreshUserAsync();
+            MainLayout.RunNotification(new(removed
+                ? "Your username was removed. Sign in with your email address from now on."
+                : "Your username was saved. You can sign in with it from now on."));
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
     private async Task ChangeEmail()
     {
         if (_user is null || _isSaving)
@@ -495,9 +603,13 @@
                 return;
             }
 
+            var removed = string.IsNullOrWhiteSpace(_emailModel.NewEmail);
+            var signsInWithIt = !_user.HasOwnUserName;
             ResetEmailForm();
             await MainLayout.RefreshUserAsync();
-            MainLayout.RunNotification(new("Your email address was changed. Use it the next time you sign in."));
+            MainLayout.RunNotification(new(removed ? "Your email address was removed. Sign in with your username from now on."
+                : signsInWithIt ? "Your email address was changed. Use it the next time you sign in."
+                : "Your email address was saved."));
         }
         finally
         {
@@ -544,7 +656,7 @@
         try
         {
             var session = (await AuthenticationStateTask).User;
-            var result = await _userAccountService.SetRequiredCredentialsAsync(_user.Id, session, _requiredModel.Email, _requiredModel.NewPassword);
+            var result = await _userAccountService.SetRequiredCredentialsAsync(_user.Id, session, _requiredModel.UserName, _requiredModel.Email, _requiredModel.NewPassword);
 
             if (result.Succeeded || result.SignInRequired)
             {
@@ -553,6 +665,7 @@
             }
 
             _requiredError = result.ShowOn(_requiredContext, _requiredErrors,
+                (UserAccountField.UserName, nameof(RequiredCredentialsModel.UserName)),
                 (UserAccountField.Email, nameof(RequiredCredentialsModel.Email)),
                 (UserAccountField.NewPassword, nameof(RequiredCredentialsModel.NewPassword)));
         }

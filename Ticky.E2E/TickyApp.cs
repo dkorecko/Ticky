@@ -37,7 +37,11 @@ public sealed class TickyApp : IAsyncDisposable
 
     private TickyApp(string server) => _server = server;
 
-    public static async Task<TickyApp> StartAsync()
+    /// <param name="firstRun">
+    /// Leaves the admin as a new instance has them: with the default credentials, which have to be changed on the first
+    /// sign-in.
+    /// </param>
+    public static async Task<TickyApp> StartAsync(bool firstRun = false)
     {
         var server = Environment.GetEnvironmentVariable(MYSQL_VARIABLE);
 
@@ -52,7 +56,7 @@ public sealed class TickyApp : IAsyncDisposable
 
         try
         {
-            await app.RunAsync();
+            await app.RunAsync(firstRun);
             return app;
         }
         catch
@@ -62,7 +66,7 @@ public sealed class TickyApp : IAsyncDisposable
         }
     }
 
-    private async Task RunAsync()
+    private async Task RunAsync(bool firstRun)
     {
         await ExecuteAsync($"CREATE DATABASE `{_database}`");
 
@@ -95,9 +99,15 @@ public sealed class TickyApp : IAsyncDisposable
         _process.BeginErrorReadLine();
 
         await WaitUntilRunningAsync();
+
         // Otherwise the only user there is has to choose a new password first.
-        await ExecuteAsync($"UPDATE `{_database}`.`AspNetUsers` SET `NeedsNewCredentials` = FALSE");
+        if (!firstRun)
+            await SkipNewCredentialsAsync();
     }
+
+    /// <summary>Lets every user there is sign in without choosing new credentials first.</summary>
+    public Task SkipNewCredentialsAsync() =>
+        ExecuteAsync($"UPDATE `{_database}`.`AspNetUsers` SET `NeedsNewCredentials` = FALSE");
 
     /// <summary>Keeps every change to a card from being saved until it's disposed of. Cards can still be loaded.</summary>
     public async Task<IAsyncDisposable> HoldBackCardChangesAsync()

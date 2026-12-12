@@ -6,9 +6,12 @@ namespace Ticky.Base.Models;
 /// </summary>
 public class RequiredCredentialsModel
 {
+    [Display(Name = "Username")]
+    [UserName]
+    public string UserName { get; set; } = string.Empty;
+
     [Display(Name = "Email address")]
-    [Required]
-    [EmailAddress]
+    [OptionalEmailAddress]
     [StringLength(Constants.Limits.MAX_EMAIL_LENGTH, ErrorMessage = "The email address can be at most {1} characters long.")]
     public string Email { get; set; } = string.Empty;
 

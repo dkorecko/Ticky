@@ -16,6 +16,13 @@
                 <div class="avatar !h-16 !w-16 shadow-sm ring-4 ring-secondary/10 dark:ring-secondaryDark/15" style="background-image: url('@Constants.ACCESS_UPLOADED_IMAGES_PATH/@_targetUser.ProfilePictureFileName');"></div>
                 <div class="flex flex-col items-center gap-0.5 text-center">
                     <span class="text-base font-semibold leading-tight text-text dark:text-textDark">@_targetUser.DisplayName</span>
+                    @if (_targetUser.HasOwnUserName)
+                    {
+                        <span class="subtext flex items-center gap-1.5 px-2 text-xs">
+                            <i class="fa fa-at mt-px shrink-0 text-[0.7rem]"></i>
+                            <span class="break-all">@_targetUser.UserName</span>
+                        </span>
+                    }
                     @if(!string.IsNullOrWhiteSpace(_targetUser.Email))
                     {
                         <span class="subtext flex items-center gap-1.5 px-2 text-xs">

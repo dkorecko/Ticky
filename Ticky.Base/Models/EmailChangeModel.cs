@@ -3,8 +3,7 @@ namespace Ticky.Base.Models;
 public class EmailChangeModel
 {
     [Display(Name = "New email address")]
-    [Required]
-    [EmailAddress]
+    [OptionalEmailAddress]
     [StringLength(Constants.Limits.MAX_EMAIL_LENGTH, ErrorMessage = "The email address can be at most {1} characters long.")]
     public string NewEmail { get; set; } = string.Empty;
 

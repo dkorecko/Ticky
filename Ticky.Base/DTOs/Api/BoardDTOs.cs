@@ -86,5 +86,14 @@ public enum MembershipSource
 /// <param name="IsAdmin">
 /// Whether they administer it. On a board, a board membership decides; without one, the project membership does.
 /// </param>
+/// <param name="UserName">The username they chose to sign in with; null when they sign in with their e-mail address.</param>
+/// <param name="Email">Null for accounts without an e-mail address.</param>
 /// <param name="Source">Where their access comes from; the board's own membership wins.</param>
-public record MemberDTO(int UserId, string DisplayName, string? Email, bool IsAdmin, MembershipSource Source);
+public record MemberDTO(
+    int UserId,
+    string DisplayName,
+    string? UserName,
+    string? Email,
+    bool IsAdmin,
+    MembershipSource Source
+);

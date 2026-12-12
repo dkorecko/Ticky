@@ -21,7 +21,7 @@ public class MeController(IDbContextFactory<DataContext> dbContextFactory) : Api
             ? tokenScope
             : ApiTokenScope.ReadWrite;
 
-        return new MeDTO(user.Id, user.DisplayName, user.Email, scope);
+        return new MeDTO(user.Id, user.DisplayName, user.OwnUserName, user.Email, scope);
     }
 
     /// <summary>Get your work</summary>
