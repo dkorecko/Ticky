@@ -84,19 +84,23 @@ public class OidcSetupTest
     public void Scopes_AlwaysIncludeOpenId(string scopes, string[] expected) =>
         Assert.That(Options(new() { ["OIDC_SCOPES"] = scopes }).Scope, Is.EquivalentTo(expected));
 
+    /// <summary>
+    /// MySQL compares the column without regard to case or accents, so IDs that differ only in those must still give
+    /// keys that differ in more.
+    /// </summary>
     [Test]
-    public void LoginKey_KeepsTheIssuer_AndHashesWhatTheColumnCantHold()
+    public void LoginKey_TellsApartIdsDifferingInCaseOrAccents_AndFitsTheColumn()
     {
-        var longSubject = new string('x', 300);
-        var hashed = OidcSetup.LoginKey(AUTHORITY, longSubject);
+        var key = OidcSetup.LoginKey(AUTHORITY, "AbC");
 
         Assert.Multiple(() =>
         {
-            Assert.That(OidcSetup.LoginKey(AUTHORITY, "42"), Is.EqualTo($"{AUTHORITY}|42"));
-            Assert.That(hashed, Has.Length.LessThanOrEqualTo(255).And.StartsWith("sha256:"));
-            Assert.That(OidcSetup.LoginKey(AUTHORITY, longSubject), Is.EqualTo(hashed), "the same person gets the same key every time");
-            Assert.That(OidcSetup.LoginKey(AUTHORITY, longSubject + "y"), Is.Not.EqualTo(hashed));
-            Assert.That(OidcSetup.LoginKey("https://other.example.com", longSubject), Is.Not.EqualTo(hashed));
+            Assert.That(OidcSetup.LoginKey(AUTHORITY, "AbC"), Is.EqualTo(key), "the same person gets the same key every time");
+            Assert.That(key, Is.EqualTo(key.ToLowerInvariant()).And.StartsWith("sha256:"));
+            Assert.That(OidcSetup.LoginKey(AUTHORITY, "abc"), Is.Not.EqualTo(key).IgnoreCase);
+            Assert.That(OidcSetup.LoginKey(AUTHORITY, "ÄbC"), Is.Not.EqualTo(key).IgnoreCase);
+            Assert.That(OidcSetup.LoginKey("https://other.example.com", "AbC"), Is.Not.EqualTo(key));
+            Assert.That(OidcSetup.LoginKey(AUTHORITY, new string('x', 1000)), Has.Length.LessThanOrEqualTo(255));
         });
     }
 

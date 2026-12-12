@@ -128,16 +128,12 @@ public static class OidcSetup
     /// <summary>
     /// What a linked login is stored under: the provider's ID for the person, which is only unique at that provider.
     /// With the issuer in it, switching to another provider leaves the old links unused rather than handing accounts
-    /// to whoever has the same ID there. The column holds 255 characters, so a longer one is hashed.
+    /// to whoever has the same ID there. It is hashed: MySQL compares the column without regard to case or accents,
+    /// while IDs that differ only in those can belong to different people, and some IDs are longer than its 255
+    /// characters.
     /// </summary>
-    public static string LoginKey(string issuer, string subject)
-    {
-        var key = $"{issuer}|{subject}";
-
-        return key.Length <= 255
-            ? key
-            : "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
-    }
+    public static string LoginKey(string issuer, string subject) =>
+        "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{issuer}|{subject}")));
 }
 
 /// <summary>Why signing in through the provider didn't work, as the sign-in page's <c>externalError</c> says.</summary>

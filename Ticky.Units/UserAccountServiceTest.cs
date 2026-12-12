@@ -1226,6 +1226,16 @@ public class UserAccountServiceTest
         });
     }
 
+    /// <summary>An address may be longer than a display name, which the settings would then refuse to save.</summary>
+    [Test]
+    public async Task CreateExternalAccount_NamedOnlyByALongAddress_GetsADisplayNameThatFits()
+    {
+        var email = new string('j', 70) + "@test.com";
+        var (_, user) = await _service.CreateExternalAccountAsync(Identity("sub-1", null, null, email, true));
+
+        Assert.That((await GetUserAsync(user!.Id)).DisplayName, Is.EqualTo(email[..AppConstants.Limits.MAX_DISPLAY_NAME_LENGTH]));
+    }
+
     [Test]
     public async Task CreateExternalAccount_AddressOfAnotherAccount_IsRefusedWithoutLinkingIt()
     {

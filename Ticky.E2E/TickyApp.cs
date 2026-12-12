@@ -93,6 +93,19 @@ public sealed class TickyApp : IAsyncDisposable
         start.Environment["FULLY_OFFLINE"] = "true";
         start.Environment["API_RATE_LIMIT"] = "100000";
 
+        // No provider, and the usual behaviour once a test adds one, whatever the developer's own environment or user
+        // secrets say.
+        foreach (var name in start.Environment.Keys.Where(x => x.StartsWith("OIDC_", StringComparison.OrdinalIgnoreCase)).ToList())
+            start.Environment.Remove(name);
+
+        start.Environment["OIDC_AUTHORITY"] = string.Empty;
+        start.Environment["OIDC_CLIENT_ID"] = string.Empty;
+        start.Environment["OIDC_CLIENT_SECRET"] = string.Empty;
+        start.Environment["OIDC_DISPLAY_NAME"] = "single sign-on";
+        start.Environment["OIDC_SCOPES"] = "openid profile email";
+        start.Environment["OIDC_CREATE_ACCOUNTS"] = "true";
+        start.Environment["OIDC_HIDE_PASSWORD_SIGN_IN"] = "false";
+
         foreach (var (name, value) in settings)
             start.Environment[name] = value;
 

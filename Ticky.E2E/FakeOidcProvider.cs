@@ -1,6 +1,4 @@
 using System.Collections.Concurrent;
-using System.Net;
-using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -26,7 +24,8 @@ public sealed class FakeOidcProvider : IAsyncDisposable
     private readonly ConcurrentDictionary<string, Person> _accessTokens = new();
     private readonly WebApplication _app;
 
-    public int Port { get; }
+    /// <summary>The port Kestrel picked when it started.</summary>
+    public int Port { get; private set; }
 
     public string Authority => $"http://127.0.0.1:{Port}";
 
@@ -59,10 +58,9 @@ public sealed class FakeOidcProvider : IAsyncDisposable
 
     private FakeOidcProvider()
     {
-        Port = FreePort();
-
         var builder = WebApplication.CreateSlimBuilder();
-        builder.WebHost.UseUrls(Authority);
+        // Kestrel picks a free port itself, so nothing else can take it in between.
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         _app = builder.Build();
 
@@ -100,8 +98,18 @@ public sealed class FakeOidcProvider : IAsyncDisposable
     public static async Task<FakeOidcProvider> StartAsync()
     {
         var provider = new FakeOidcProvider();
-        await provider._app.StartAsync();
-        return provider;
+
+        try
+        {
+            await provider._app.StartAsync();
+            provider.Port = new Uri(provider._app.Urls.Single()).Port;
+            return provider;
+        }
+        catch
+        {
+            await provider.DisposeAsync();
+            throw;
+        }
     }
 
     private IResult Authorize(HttpRequest request)
@@ -196,16 +204,15 @@ public sealed class FakeOidcProvider : IAsyncDisposable
 
     private static string RandomToken() => Base64Url(RandomNumberGenerator.GetBytes(24));
 
-    private static int FreePort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
-    }
-
     public async ValueTask DisposeAsync()
     {
-        await _app.DisposeAsync();
-        _key.Dispose();
+        try
+        {
+            await _app.DisposeAsync();
+        }
+        finally
+        {
+            _key.Dispose();
+        }
     }
 }

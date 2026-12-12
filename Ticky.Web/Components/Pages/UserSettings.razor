@@ -532,10 +532,7 @@
         _requiredErrors = _requiredContext.CreateServerErrorStore();
     }
 
-    protected override async Task OnInitializedAsync()
-    {
-        _signInMethods = await _userAccountService.GetSignInMethodsAsync(_user!.Id, Constants.Oidc.SCHEME);
-    }
+    protected override async Task OnInitializedAsync() => await RefreshSignInMethodsAsync();
 
     protected override void OnAfterRender(bool firstRender)
     {
@@ -556,6 +553,13 @@
         _navigationManager.NavigateTo(Constants.Mappings.CREDENTIALS_PATH, replace: true);
     }
 
+    /// <summary>
+    /// Reads how the user can sign in. Also after a refused change, so that a password set in another tab since this
+    /// page loaded makes the current-password field, and the error on it, show up.
+    /// </summary>
+    private async Task RefreshSignInMethodsAsync() =>
+        _signInMethods = await _userAccountService.GetSignInMethodsAsync(_user!.Id, Constants.Oidc.SCHEME);
+
     private async Task UnlinkExternalLogin()
     {
         if (_user is null || _isSaving)
@@ -566,7 +570,7 @@
         try
         {
             var result = await _userAccountService.UnlinkExternalLoginAsync(_user.Id, Constants.Oidc.SCHEME);
-            _signInMethods = await _userAccountService.GetSignInMethodsAsync(_user.Id, Constants.Oidc.SCHEME);
+            await RefreshSignInMethodsAsync();
 
             MainLayout.RunNotification(result.Succeeded
                 ? new($"{Constants.Oidc.DISPLAY_NAME} was unlinked. Sign in with your password from now on.")
@@ -685,6 +689,7 @@
                 _userNameError = result.ShowOn(_userNameContext, _userNameErrors,
                     (UserAccountField.UserName, nameof(UserNameChangeModel.NewUserName)),
                     (UserAccountField.CurrentPassword, nameof(UserNameChangeModel.CurrentPassword)));
+                await RefreshSignInMethodsAsync();
                 return;
             }
 
@@ -718,6 +723,7 @@
                 _emailError = result.ShowOn(_emailContext, _emailErrors,
                     (UserAccountField.Email, nameof(EmailChangeModel.NewEmail)),
                     (UserAccountField.CurrentPassword, nameof(EmailChangeModel.CurrentPassword)));
+                await RefreshSignInMethodsAsync();
                 return;
             }
 
@@ -752,6 +758,7 @@
                 _passwordError = result.ShowOn(_passwordContext, _passwordErrors,
                     (UserAccountField.CurrentPassword, nameof(PasswordChangeModel.CurrentPassword)),
                     (UserAccountField.NewPassword, nameof(PasswordChangeModel.NewPassword)));
+                await RefreshSignInMethodsAsync();
                 return;
             }
 

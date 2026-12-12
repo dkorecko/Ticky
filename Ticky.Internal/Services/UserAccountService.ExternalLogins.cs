@@ -185,7 +185,8 @@ public partial class UserAccountService
     /// <summary>The full name the provider shares, or else its user name, or else what the person signs in with.</summary>
     private static string PickDisplayName(ExternalIdentity identity, string signInName)
     {
-        foreach (var candidate in new[] { identity.Name, identity.PreferredUserName })
+        // An e-mail address can be longer than a display name may be, so it is shortened like the others.
+        foreach (var candidate in new[] { identity.Name, identity.PreferredUserName, signInName })
         {
             var name = new string((candidate ?? string.Empty).Where(c => !char.IsControl(c)).ToArray()).Trim();
 

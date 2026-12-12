@@ -43,6 +43,9 @@ public class LoginModel : PageModel
 
     public async Task<IActionResult> OnPostAsync(string? returnUrl = null)
     {
+        // The provider's button on the page shown again after a failed attempt still goes back there.
+        ReturnUrl = returnUrl ?? Url.Content("~/");
+
         if (ModelState.IsValid)
         {
             // Keyboards and autofill like to add a space, which would make the name not match; the lookup trims it.
