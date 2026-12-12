@@ -97,7 +97,7 @@ public class UserAccountServiceTest
     {
         var before = await GetUserAsync(_userId);
 
-        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Smith", "jane@test.com", null, true);
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Smith", null, "jane@test.com", null, true);
         var after = await GetUserAsync(_userId);
 
         await Assert.MultipleAsync(async () =>
@@ -117,7 +117,7 @@ public class UserAccountServiceTest
     {
         var before = await GetUserAsync(_userId);
 
-        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "  Jane.New@Test.com ", null, true);
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", null, "  Jane.New@Test.com ", null, true);
         var after = await GetUserAsync(_userId);
 
         await Assert.MultipleAsync(async () =>
@@ -138,7 +138,7 @@ public class UserAccountServiceTest
     [TestCase(" ADMIN@Test.com ")]
     public async Task UpdateUser_EmailOfAnotherUser_IsRefusedAndNothingIsSaved(string email)
     {
-        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Smith", email, null, true);
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Smith", null, email, null, true);
         var after = await GetUserAsync(_userId);
 
         Assert.Multiple(() =>
@@ -155,7 +155,7 @@ public class UserAccountServiceTest
     {
         var before = await GetUserAsync(_userId);
 
-        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane@test.com", NEW_PASSWORD, requireChange);
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", null, "jane@test.com", NEW_PASSWORD, requireChange);
         var after = await GetUserAsync(_userId);
 
         await Assert.MultipleAsync(async () =>
@@ -172,7 +172,7 @@ public class UserAccountServiceTest
     [Test]
     public async Task UpdateUser_TooShortPassword_IsRefusedOnThatFieldAndNothingIsSaved()
     {
-        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Smith", "jane@test.com", "abc", true);
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Smith", null, "jane@test.com", "abc", true);
         var after = await GetUserAsync(_userId);
 
         await Assert.MultipleAsync(async () =>
@@ -190,7 +190,7 @@ public class UserAccountServiceTest
         await LockOutAsync(_userId);
         Assert.That(await IsLockedOutAsync(_userId), Is.True);
 
-        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane@test.com", NEW_PASSWORD, true);
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", null, "jane@test.com", NEW_PASSWORD, true);
         var after = await GetUserAsync(_userId);
 
         await Assert.MultipleAsync(async () =>
@@ -207,7 +207,7 @@ public class UserAccountServiceTest
     {
         await LockOutAsync(_userId);
 
-        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Smith", "jane@test.com", null, true);
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Smith", null, "jane@test.com", null, true);
 
         await Assert.MultipleAsync(async () =>
         {
@@ -221,7 +221,7 @@ public class UserAccountServiceTest
     {
         await LockOutAsync(_userId);
 
-        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane@test.com", "abc", true);
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", null, "jane@test.com", "abc", true);
 
         await Assert.MultipleAsync(async () =>
         {
@@ -240,7 +240,7 @@ public class UserAccountServiceTest
         var alreadyRevoked = await AddApiTokenAsync(_userId, revokedAt: revokedEarlier);
         var someoneElses = await AddApiTokenAsync(_adminId);
 
-        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane@test.com", NEW_PASSWORD, true);
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", null, "jane@test.com", NEW_PASSWORD, true);
 
         await Assert.MultipleAsync(async () =>
         {
@@ -258,7 +258,7 @@ public class UserAccountServiceTest
     {
         var token = await AddApiTokenAsync(_userId);
 
-        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Smith", "jane.new@test.com", null, true);
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Smith", null, "jane.new@test.com", null, true);
 
         await Assert.MultipleAsync(async () =>
         {
@@ -272,7 +272,7 @@ public class UserAccountServiceTest
     {
         var token = await AddApiTokenAsync(_userId);
 
-        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane@test.com", "abc", true);
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", null, "jane@test.com", "abc", true);
 
         await Assert.MultipleAsync(async () =>
         {
@@ -286,7 +286,7 @@ public class UserAccountServiceTest
     {
         var token = await AddApiTokenAsync(_userId);
 
-        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "admin@test.com", NEW_PASSWORD, true);
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", null, "admin@test.com", NEW_PASSWORD, true);
 
         await Assert.MultipleAsync(async () =>
         {
@@ -301,8 +301,8 @@ public class UserAccountServiceTest
     {
         var before = await GetUserAsync(_adminId);
 
-        var passwordResult = await _service.UpdateUserAsync(_adminId, _adminId, "Admin", "admin@test.com", NEW_PASSWORD, true);
-        var result = await _service.UpdateUserAsync(_adminId, _adminId, "Boss", "boss@test.com", null, true);
+        var passwordResult = await _service.UpdateUserAsync(_adminId, _adminId, "Admin", null, "admin@test.com", NEW_PASSWORD, true);
+        var result = await _service.UpdateUserAsync(_adminId, _adminId, "Boss", null, "boss@test.com", null, true);
         var after = await GetUserAsync(_adminId);
 
         await Assert.MultipleAsync(async () =>
@@ -319,7 +319,7 @@ public class UserAccountServiceTest
     [Test]
     public async Task UpdateUser_ByNonAdmin_IsRefused()
     {
-        var result = await _service.UpdateUserAsync(_userId, _adminId, "Hacked", "admin@test.com", null, true);
+        var result = await _service.UpdateUserAsync(_userId, _adminId, "Hacked", null, "admin@test.com", null, true);
 
         await Assert.MultipleAsync(async () =>
         {
@@ -333,7 +333,7 @@ public class UserAccountServiceTest
     {
         var before = await GetUserAsync(_userId);
 
-        var result = await _service.UpdateUserAsync(_adminId, _userId, " Jane Doe ", "jane@test.com", "", true);
+        var result = await _service.UpdateUserAsync(_adminId, _userId, " Jane Doe ", null, "jane@test.com", "", true);
 
         await Assert.MultipleAsync(async () =>
         {
@@ -347,7 +347,7 @@ public class UserAccountServiceTest
     [TestCase("Name\nwith a line break")]
     public async Task UpdateUser_UnusableName_IsRefusedOnThatField(string name)
     {
-        var result = await _service.UpdateUserAsync(_adminId, _userId, name, "jane@test.com", null, true);
+        var result = await _service.UpdateUserAsync(_adminId, _userId, name, null, "jane@test.com", null, true);
 
         Assert.That(FieldsOf(result), Is.EqualTo(new[] { UserAccountField.DisplayName }));
     }
@@ -357,8 +357,8 @@ public class UserAccountServiceTest
     {
         var longest = new string('a', AppConstants.Limits.MAX_DISPLAY_NAME_LENGTH);
 
-        var tooLong = await _service.UpdateUserAsync(_adminId, _userId, longest + "a", "jane@test.com", null, true);
-        var allowed = await _service.UpdateUserAsync(_adminId, _userId, longest, "jane@test.com", null, true);
+        var tooLong = await _service.UpdateUserAsync(_adminId, _userId, longest + "a", null, "jane@test.com", null, true);
+        var allowed = await _service.UpdateUserAsync(_adminId, _userId, longest, null, "jane@test.com", null, true);
 
         Assert.Multiple(() =>
         {
@@ -372,7 +372,7 @@ public class UserAccountServiceTest
     {
         await SetUserNameDirectlyAsync(_userId, "old@test.com");
 
-        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane@test.com", null, true);
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", null, "jane@test.com", null, true);
 
         await Assert.MultipleAsync(async () =>
         {
@@ -386,7 +386,7 @@ public class UserAccountServiceTest
     [Test]
     public async Task CreateUser_ConfirmsEmailAndAsksForNewCredentials()
     {
-        var result = await _service.CreateUserAsync(_adminId, " New Person ", " New@Test.com ", PASSWORD);
+        var result = await _service.CreateUserAsync(_adminId, " New Person ", null, " New@Test.com ", PASSWORD);
         var created = await FindByNameAsync("new@test.com");
 
         Assert.Multiple(() =>
@@ -405,7 +405,7 @@ public class UserAccountServiceTest
     [Test]
     public async Task CreateUser_TakenEmail_IsRefusedOnThatField()
     {
-        var result = await _service.CreateUserAsync(_adminId, "Someone", "JANE@test.com", PASSWORD);
+        var result = await _service.CreateUserAsync(_adminId, "Someone", null, "JANE@test.com", PASSWORD);
 
         Assert.That(FieldsOf(result), Is.EqualTo(new[] { UserAccountField.Email }));
     }
@@ -413,7 +413,7 @@ public class UserAccountServiceTest
     [Test]
     public async Task CreateUser_TooShortPassword_IsRefusedOnThatField()
     {
-        var result = await _service.CreateUserAsync(_adminId, "Someone", "someone@test.com", "abc");
+        var result = await _service.CreateUserAsync(_adminId, "Someone", null, "someone@test.com", "abc");
 
         await Assert.MultipleAsync(async () =>
         {
@@ -425,7 +425,7 @@ public class UserAccountServiceTest
     [Test]
     public async Task CreateUser_ByNonAdmin_IsRefused()
     {
-        var result = await _service.CreateUserAsync(_userId, "Someone", "someone@test.com", PASSWORD);
+        var result = await _service.CreateUserAsync(_userId, "Someone", null, "someone@test.com", PASSWORD);
 
         Assert.That(FieldsOf(result), Is.EqualTo(new[] { UserAccountField.General }));
     }
@@ -635,7 +635,7 @@ public class UserAccountServiceTest
     [Test]
     public async Task SetRequiredCredentials_WhenNotRequired_IsRefused()
     {
-        var result = await _service.SetRequiredCredentialsAsync(_userId, await SessionOfAsync(_userId), "jane@test.com", NEW_PASSWORD);
+        var result = await _service.SetRequiredCredentialsAsync(_userId, await SessionOfAsync(_userId), null, "jane@test.com", NEW_PASSWORD);
 
         await Assert.MultipleAsync(async () =>
         {
@@ -648,9 +648,9 @@ public class UserAccountServiceTest
     public async Task SetRequiredCredentials_SessionFromBeforeAnAdminReset_MustSignInAgain()
     {
         var oldSession = await SessionOfAsync(_userId);
-        await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane@test.com", NEW_PASSWORD, true);
+        await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", null, "jane@test.com", NEW_PASSWORD, true);
 
-        var result = await _service.SetRequiredCredentialsAsync(_userId, oldSession, "jane@test.com", "mine-now-1");
+        var result = await _service.SetRequiredCredentialsAsync(_userId, oldSession, null, "jane@test.com", "mine-now-1");
 
         await Assert.MultipleAsync(async () =>
         {
@@ -662,9 +662,9 @@ public class UserAccountServiceTest
     [Test]
     public async Task SetRequiredCredentials_Valid_SetsEmailAndPasswordWithoutTheCurrentOne()
     {
-        await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane@test.com", NEW_PASSWORD, true);
+        await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", null, "jane@test.com", NEW_PASSWORD, true);
 
-        var result = await _service.SetRequiredCredentialsAsync(_userId, await SessionOfAsync(_userId), "jane.own@test.com", "mine-now-1");
+        var result = await _service.SetRequiredCredentialsAsync(_userId, await SessionOfAsync(_userId), null, "jane.own@test.com", "mine-now-1");
         var after = await GetUserAsync(_userId);
 
         await Assert.MultipleAsync(async () =>
@@ -679,15 +679,366 @@ public class UserAccountServiceTest
     [Test]
     public async Task SetRequiredCredentials_KeepingTheGivenPassword_IsRefused()
     {
-        await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane@test.com", NEW_PASSWORD, true);
+        await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", null, "jane@test.com", NEW_PASSWORD, true);
 
-        var result = await _service.SetRequiredCredentialsAsync(_userId, await SessionOfAsync(_userId), "jane@test.com", NEW_PASSWORD);
+        var result = await _service.SetRequiredCredentialsAsync(_userId, await SessionOfAsync(_userId), null, "jane@test.com", NEW_PASSWORD);
 
         await Assert.MultipleAsync(async () =>
         {
             Assert.That(FieldsOf(result), Is.EqualTo(new[] { UserAccountField.NewPassword }));
             Assert.That((await GetUserAsync(_userId)).NeedsNewCredentials, Is.True);
         });
+    }
+
+    // Usernames
+
+    [Test]
+    public async Task CreateUser_WithUserNameOnly_HasNoEmailAndSignsInWithTheName()
+    {
+        var result = await _service.CreateUserAsync(_adminId, "Bob", " bob_1 ", "  ", PASSWORD);
+        var created = await FindByNameAsync("BOB_1");
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(result.Succeeded, Is.True);
+            Assert.That(created, Is.Not.Null);
+            Assert.That(created!.UserName, Is.EqualTo("bob_1"));
+            Assert.That(created.HasOwnUserName, Is.True);
+            Assert.That(created.Email, Is.Null);
+            // Unconfirmed accounts with a sign-up code count as unfinished sign-ups.
+            Assert.That(created.EmailConfirmed, Is.True);
+            Assert.That(await PasswordWorksAsync(created.Id, PASSWORD), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task CreateUser_WithUserNameAndEmail_KeepsThemApart()
+    {
+        var result = await _service.CreateUserAsync(_adminId, "Bob", "bob", "bob@test.com", PASSWORD);
+        var created = await FindByNameAsync("bob");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.True);
+            Assert.That(created?.Email, Is.EqualTo("bob@test.com"));
+            Assert.That(created?.OwnUserName, Is.EqualTo("bob"));
+        });
+    }
+
+    [Test]
+    public async Task CreateUser_NeitherUserNameNorEmail_IsRefusedOnTheUserNameField()
+    {
+        var result = await _service.CreateUserAsync(_adminId, "Bob", "", " ", PASSWORD);
+
+        Assert.That(FieldsOf(result), Is.EqualTo(new[] { UserAccountField.UserName }));
+    }
+
+    [TestCase("ab")]
+    [TestCase("has space")]
+    [TestCase("with@sign")]
+    [TestCase("čeština")]
+    [TestCase("abcdefghijklmnopqrstuvwxyz0123456")]
+    public async Task CreateUser_InvalidUserName_IsRefusedOnThatField(string userName)
+    {
+        var result = await _service.CreateUserAsync(_adminId, "Bob", userName, "bob@test.com", PASSWORD);
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(FieldsOf(result), Is.EqualTo(new[] { UserAccountField.UserName }));
+            Assert.That(await FindByNameAsync("bob@test.com"), Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task CreateUser_TakenUserName_IsRefusedIgnoringCase()
+    {
+        await _service.CreateUserAsync(_adminId, "Bob", "bob", null, PASSWORD);
+
+        var result = await _service.CreateUserAsync(_adminId, "Other Bob", "BOB", "other@test.com", PASSWORD);
+
+        Assert.That(FieldsOf(result), Is.EqualTo(new[] { UserAccountField.UserName }));
+    }
+
+    [Test]
+    public async Task UpdateUser_AddsUserName_AndKeepsTheEmail()
+    {
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane_d", "jane@test.com", null, true);
+        var after = await GetUserAsync(_userId);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.True);
+            Assert.That(result.UserNameChanged, Is.True);
+            Assert.That(result.EmailChanged, Is.False);
+            Assert.That(after.UserName, Is.EqualTo("jane_d"));
+            Assert.That(after.NormalizedUserName, Is.EqualTo("JANE_D"));
+            Assert.That(after.Email, Is.EqualTo("jane@test.com"));
+        });
+    }
+
+    /// <summary>Only a changed address counts as vouched for; an unfinished sign-up stays unfinished otherwise.</summary>
+    [Test]
+    public async Task UpdateUser_AddingOnlyAUserName_LeavesTheAddressUnconfirmed()
+    {
+        using (var scope = _provider.CreateScope())
+            await scope
+                .ServiceProvider.GetRequiredService<DataContext>()
+                .Users.Where(x => x.Id == _userId)
+                .ExecuteUpdateAsync(x => x.SetProperty(y => y.EmailConfirmed, false));
+
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane_d", "jane@test.com", null, true);
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(result.UserNameChanged, Is.True);
+            Assert.That((await GetUserAsync(_userId)).EmailConfirmed, Is.False);
+        });
+    }
+
+    [Test]
+    public async Task UpdateUser_RemovesEmail_WhenThereIsAUserName()
+    {
+        await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane_d", "jane@test.com", null, true);
+
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane_d", "", null, true);
+        var after = await GetUserAsync(_userId);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.True);
+            Assert.That(result.EmailChanged, Is.True);
+            Assert.That(after.Email, Is.Null);
+            Assert.That(after.NormalizedEmail, Is.Null);
+            Assert.That(after.UserName, Is.EqualTo("jane_d"));
+        });
+    }
+
+    [Test]
+    public async Task UpdateUser_RemovesUserName_SoTheEmailIsTheSignInNameAgain()
+    {
+        await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane_d", "jane@test.com", null, true);
+
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", null, "jane@test.com", null, true);
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(result.UserNameChanged, Is.True);
+            Assert.That((await GetUserAsync(_userId)).UserName, Is.EqualTo("jane@test.com"));
+        });
+    }
+
+    [Test]
+    public async Task UpdateUser_RemovesBoth_IsRefused()
+    {
+        await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane_d", "jane@test.com", null, true);
+
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "", "", null, true);
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(FieldsOf(result), Is.EqualTo(new[] { UserAccountField.UserName }));
+            Assert.That((await GetUserAsync(_userId)).Email, Is.EqualTo("jane@test.com"));
+        });
+    }
+
+    /// <summary>The admin's e-mail is their user name, so another account can't take it as its address either.</summary>
+    [Test]
+    public async Task UpdateUser_EmailOfAnAccountWithUserName_CantBeAnotherAccountsAddress()
+    {
+        var result = await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", "jane_d", "admin@test.com", null, true);
+
+        Assert.That(FieldsOf(result), Is.EqualTo(new[] { UserAccountField.Email }));
+    }
+
+    [Test]
+    public async Task ChangeUserName_WrongCurrentPassword_IsRefusedOnThatField()
+    {
+        var result = await _service.ChangeUserNameAsync(_userId, "wrong-password", "jane_d");
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(FieldsOf(result), Is.EqualTo(new[] { UserAccountField.CurrentPassword }));
+            Assert.That((await GetUserAsync(_userId)).UserName, Is.EqualTo("jane@test.com"));
+        });
+    }
+
+    [Test]
+    public async Task ChangeUserName_Valid_KeepsTheEmailAndSignIns()
+    {
+        var before = await GetUserAsync(_userId);
+
+        var result = await _service.ChangeUserNameAsync(_userId, PASSWORD, "jane_d");
+        var after = await GetUserAsync(_userId);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.True);
+            Assert.That(result.UserNameChanged, Is.True);
+            Assert.That(after.UserName, Is.EqualTo("jane_d"));
+            Assert.That(after.Email, Is.EqualTo("jane@test.com"));
+            Assert.That(after.SecurityStamp, Is.EqualTo(before.SecurityStamp));
+        });
+    }
+
+    [Test]
+    public async Task ChangeUserName_SameName_IsRefusedOnTheUserNameField()
+    {
+        await _service.ChangeUserNameAsync(_userId, PASSWORD, "jane_d");
+
+        var result = await _service.ChangeUserNameAsync(_userId, PASSWORD, " jane_d ");
+
+        Assert.That(FieldsOf(result), Is.EqualTo(new[] { UserAccountField.UserName }));
+    }
+
+    [Test]
+    public async Task ChangeUserName_OnlyCaseDiffers_IsSaved()
+    {
+        await _service.ChangeUserNameAsync(_userId, PASSWORD, "jane_d");
+
+        var result = await _service.ChangeUserNameAsync(_userId, PASSWORD, "Jane_D");
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(result.UserNameChanged, Is.True);
+            Assert.That((await GetUserAsync(_userId)).UserName, Is.EqualTo("Jane_D"));
+        });
+    }
+
+    [Test]
+    public async Task ChangeUserName_Taken_IsRefusedOnTheUserNameField()
+    {
+        await _service.ChangeUserNameAsync(_adminId, PASSWORD, "boss");
+
+        var result = await _service.ChangeUserNameAsync(_userId, PASSWORD, "Boss");
+
+        Assert.That(FieldsOf(result), Is.EqualTo(new[] { UserAccountField.UserName }));
+    }
+
+    [Test]
+    public async Task ChangeUserName_RemovingIt_SignsInWithTheEmailAgain()
+    {
+        await _service.ChangeUserNameAsync(_userId, PASSWORD, "jane_d");
+
+        var result = await _service.ChangeUserNameAsync(_userId, PASSWORD, "");
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(result.UserNameChanged, Is.True);
+            Assert.That((await GetUserAsync(_userId)).UserName, Is.EqualTo("jane@test.com"));
+        });
+    }
+
+    [Test]
+    public async Task ChangeUserName_RemovingItWithoutAnEmail_IsRefused()
+    {
+        await _service.ChangeUserNameAsync(_userId, PASSWORD, "jane_d");
+        await _service.ChangeEmailAsync(_userId, PASSWORD, "");
+
+        var result = await _service.ChangeUserNameAsync(_userId, PASSWORD, "");
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(FieldsOf(result), Is.EqualTo(new[] { UserAccountField.UserName }));
+            Assert.That((await GetUserAsync(_userId)).UserName, Is.EqualTo("jane_d"));
+        });
+    }
+
+    [Test]
+    public async Task ChangeEmail_RemovingItWithoutAUserName_IsRefused()
+    {
+        var result = await _service.ChangeEmailAsync(_userId, PASSWORD, "");
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(FieldsOf(result), Is.EqualTo(new[] { UserAccountField.Email }));
+            Assert.That((await GetUserAsync(_userId)).Email, Is.EqualTo("jane@test.com"));
+        });
+    }
+
+    [Test]
+    public async Task ChangeEmail_WithAUserName_LeavesTheUserNameAlone()
+    {
+        await _service.ChangeUserNameAsync(_userId, PASSWORD, "jane_d");
+
+        var changed = await _service.ChangeEmailAsync(_userId, PASSWORD, "jane.new@test.com");
+        var afterChange = await GetUserAsync(_userId);
+        var removed = await _service.ChangeEmailAsync(_userId, PASSWORD, " ");
+        var afterRemoval = await GetUserAsync(_userId);
+        var addedAgain = await _service.ChangeEmailAsync(_userId, PASSWORD, "jane@test.com");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(changed.EmailChanged, Is.True);
+            Assert.That(afterChange.UserName, Is.EqualTo("jane_d"));
+            Assert.That(afterChange.Email, Is.EqualTo("jane.new@test.com"));
+            Assert.That(removed.EmailChanged, Is.True);
+            Assert.That(afterRemoval.Email, Is.Null);
+            Assert.That(afterRemoval.UserName, Is.EqualTo("jane_d"));
+            Assert.That(addedAgain.Succeeded, Is.True);
+        });
+    }
+
+    [Test]
+    public async Task SetRequiredCredentials_UserNameWithoutEmail_IsSaved()
+    {
+        await _service.UpdateUserAsync(_adminId, _userId, "Jane Doe", null, "jane@test.com", NEW_PASSWORD, true);
+
+        var result = await _service.SetRequiredCredentialsAsync(_userId, await SessionOfAsync(_userId), "jane_d", "", "mine-now-1");
+        var after = await GetUserAsync(_userId);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Succeeded, Is.True);
+            Assert.That(after.UserName, Is.EqualTo("jane_d"));
+            Assert.That(after.Email, Is.Null);
+            Assert.That(after.NeedsNewCredentials, Is.False);
+        });
+    }
+
+    [Test]
+    public async Task FindBySignInName_FindsUserNamesAndEmails_IgnoringCaseAndSpaces()
+    {
+        await _service.ChangeUserNameAsync(_userId, PASSWORD, "jane_d");
+
+        using var scope = _provider.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<DataContext>().Users;
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That((await users.FindBySignInNameAsync(" JANE_D "))?.Id, Is.EqualTo(_userId));
+            Assert.That((await users.FindBySignInNameAsync("Jane@Test.com"))?.Id, Is.EqualTo(_userId));
+            Assert.That((await users.FindBySignInNameAsync("admin@test.com"))?.Id, Is.EqualTo(_adminId));
+            Assert.That(await users.FindBySignInNameAsync("nobody"), Is.Null);
+            Assert.That(await users.FindBySignInNameAsync(" "), Is.Null);
+        });
+    }
+
+    /// <summary>An old account's user name can be an address another account now has; the user name wins.</summary>
+    [Test]
+    public async Task FindBySignInName_PrefersAUserNameOverAnotherAccountsEmail()
+    {
+        await _service.ChangeUserNameAsync(_adminId, PASSWORD, "boss");
+        await SetUserNameDirectlyAsync(_userId, "admin@test.com");
+
+        using var scope = _provider.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<DataContext>().Users;
+
+        Assert.That((await users.FindBySignInNameAsync("admin@test.com"))?.Id, Is.EqualTo(_userId));
+    }
+
+    [Test]
+    public async Task UserNameEmailSync_LeavesChosenUserNamesAlone()
+    {
+        await _service.ChangeUserNameAsync(_userId, PASSWORD, "jane_d");
+
+        using (var scope = _provider.CreateScope())
+            await UserNameEmailSync.RunAsync(
+                scope.ServiceProvider.GetRequiredService<DataContext>(),
+                scope.ServiceProvider.GetRequiredService<UserManager<User>>(),
+                NullLogger.Instance
+            );
+
+        Assert.That((await GetUserAsync(_userId)).UserName, Is.EqualTo("jane_d"));
     }
 
     // Start-up repair of user names

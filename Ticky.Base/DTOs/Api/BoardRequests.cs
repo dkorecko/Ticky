@@ -128,7 +128,7 @@ public class UpdateLabelRequest
 
 public class AddMemberRequest
 {
-    /// <summary>The e-mail address of the person's Ticky account.</summary>
+    /// <summary>The e-mail address of the person's Ticky account, or the username they sign in with.</summary>
     [Required(AllowEmptyStrings = false)]
     public required string Email { get; set; }
 }

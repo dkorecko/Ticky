@@ -173,13 +173,18 @@ This will:
 
 1. Open your web browser and go to: `http://localhost:4088`
 2. Log in with the default admin account:
-   - **Email**: `admin@ticky.com`
+   - **Username or e-mail address**: `admin@ticky.com`
    - **Password**: `abc123`
 3. You'll be prompted to change these credentials immediately for improved security
 4. After changing your password, you'll be logged out - just log back in with your new credentials
 
 **Step 7: Add Users (If SMTP Disabled)**
 If you disabled SMTP, you'll need to create user accounts manually through the Admin Panel. If SMTP is enabled, users can register themselves.
+
+People sign in with a username, an e-mail address, or either one when their account has both. An account made in the
+Admin Panel needs only one of them, and everyone can add, change or remove theirs under Settings → Credentials. Without
+an e-mail address, an account gets no reminders and can't reset a forgotten password; an administrator sets a new one
+instead.
 
 ### Troubleshooting
 

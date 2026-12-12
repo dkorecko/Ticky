@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
+using SignInResult = Microsoft.AspNetCore.Identity.SignInResult;
 
 namespace Ticky.Web.Pages.Auth;
 
@@ -36,34 +37,33 @@ public class LoginModel : PageModel
     {
         if (ModelState.IsValid)
         {
-            // Keyboards and autofill like to add a space, which would make the address not match.
-            var result = await _signInManager.PasswordSignInAsync(
-                Input.Email.Trim(),
-                Input.Password,
-                true,
-                lockoutOnFailure: true
-            );
+            // Keyboards and autofill like to add a space, which would make the name not match; the lookup trims it.
+            var user = await _signInManager.UserManager.Users.FindBySignInNameAsync(Input.UserName);
+            var result = user is null
+                ? SignInResult.Failed
+                : await _signInManager.PasswordSignInAsync(user, Input.Password, true, lockoutOnFailure: true);
 
             if (result.Succeeded)
                 return LocalRedirect(returnUrl ?? Url.Content("~/"));
             else if (result.IsLockedOut)
                 ModelState.AddModelError(
-                    $"{nameof(Input)}.{nameof(Input.Email)}",
+                    $"{nameof(Input)}.{nameof(Input.UserName)}",
                     $"Too many failed sign-in attempts. Please try again in {_lockoutMinutes} minutes."
                 );
             else if (result.IsNotAllowed)
             {
-                // Only reached with the right password, see SignUpAwareSignInManager.
-                ConfirmMailUrl = $"/auth/confirmmail?email={Uri.EscapeDataString(Input.Email.Trim())}";
+                // Only reached with the right password, see SignUpAwareSignInManager. Unfinished sign-ups always have
+                // an address: it is what they wait to confirm.
+                ConfirmMailUrl = $"/auth/confirmmail?email={Uri.EscapeDataString(user!.Email ?? string.Empty)}";
                 ModelState.AddModelError(
-                    $"{nameof(Input)}.{nameof(Input.Email)}",
+                    $"{nameof(Input)}.{nameof(Input.UserName)}",
                     "Your sign-up isn't finished. Please confirm your e-mail address with the code we sent you first."
                 );
             }
             else
                 ModelState.AddModelError(
-                    $"{nameof(Input)}.{nameof(Input.Email)}",
-                    "The provided e-mail/password combination does not exist."
+                    $"{nameof(Input)}.{nameof(Input.UserName)}",
+                    "The provided username/password combination does not exist."
                 );
         }
 
@@ -72,10 +72,9 @@ public class LoginModel : PageModel
 
     public class InputModel
     {
-        [Required]
-        [EmailAddress]
-        [Display(Name = "E-mail address", Prompt = "sample@email.com")]
-        public string Email { get; set; } = string.Empty;
+        [Required(ErrorMessage = "Enter your username or e-mail address.")]
+        [Display(Name = "Username or e-mail address", Prompt = "jdoe or sample@email.com")]
+        public string UserName { get; set; } = string.Empty;
 
         [Required]
         [DataType(DataType.Password)]

@@ -8,7 +8,8 @@ namespace Ticky.Internal.Data;
 /// sign in with the address shown for them.
 /// </summary>
 /// <remarks>
-/// Safe to run on every start: it only looks at accounts whose user name and e-mail differ. An account whose e-mail
+/// Safe to run on every start: it only looks at accounts whose user name and e-mail differ. Accounts whose user name
+/// was chosen (see <see cref="User.HasOwnUserName"/>) are meant to differ and are left alone. An account whose e-mail
 /// is another account's user name is left alone and logged, since only a person can tell which one should get it.
 /// </remarks>
 public static class UserNameEmailSync
@@ -16,7 +17,12 @@ public static class UserNameEmailSync
     public static async Task RunAsync(DataContext dataContext, UserManager<User> userManager, ILogger logger)
     {
         var mismatched = await dataContext
-            .Users.Where(x => x.Email != null && x.NormalizedEmail != x.NormalizedUserName)
+            .Users.Where(x =>
+                x.Email != null
+                && x.NormalizedEmail != x.NormalizedUserName
+                // Same as User.HasOwnUserName, which can't be translated to SQL.
+                && (x.UserName == null || x.UserName.Contains("@"))
+            )
             .ToListAsync();
 
         foreach (var user in mismatched)

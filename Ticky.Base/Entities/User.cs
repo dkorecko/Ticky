@@ -32,6 +32,20 @@ public class User : IdentityUser<int>, IDbEntry, IDeletable
 
     public virtual List<ApiToken> ApiTokens { get; set; } = [];
 
+    /// <summary>The characters a chosen user name may contain. Leaving out <c>@</c> keeps user names and e-mails apart.</summary>
+    public const string USER_NAME_PATTERN = "^[A-Za-z0-9._-]+$";
+
+    /// <summary>
+    /// Whether the person chose a user name to sign in with. Otherwise <see cref="IdentityUser{TKey}.UserName"/> holds
+    /// their e-mail address, which they sign in with, and it follows the address when that changes.
+    /// </summary>
+    [NotMapped]
+    public bool HasOwnUserName => UserName is not null && !UserName.Contains('@');
+
+    /// <summary>The user name the person chose, or null when they sign in with their e-mail address.</summary>
+    [NotMapped]
+    public string? OwnUserName => HasOwnUserName ? UserName : null;
+
     public required string DisplayName { get; set; }
 
     public bool InstantDelete { get; set; }

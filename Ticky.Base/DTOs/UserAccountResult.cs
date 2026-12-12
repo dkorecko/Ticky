@@ -13,6 +13,9 @@ public class UserAccountResult
 
     public bool DisplayNameChanged { get; set; }
 
+    /// <summary>The user name the person chose was set, changed or removed.</summary>
+    public bool UserNameChanged { get; set; }
+
     public bool EmailChanged { get; set; }
 
     /// <summary>
@@ -21,7 +24,7 @@ public class UserAccountResult
     /// </summary>
     public bool PasswordChanged { get; set; }
 
-    public bool AnythingChanged => DisplayNameChanged || EmailChanged || PasswordChanged;
+    public bool AnythingChanged => DisplayNameChanged || UserNameChanged || EmailChanged || PasswordChanged;
 
     /// <summary>The change needs a fresher sign-in than the current one, so the user has to sign in again.</summary>
     public bool SignInRequired { get; set; }

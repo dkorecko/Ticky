@@ -15,10 +15,16 @@
             </div>
 
             <div class="form-group">
+                <Name For="() => _model.UserName" />
+                <InputText class="input-field" autocomplete="off" autocapitalize="off" spellcheck="false" @bind-Value="_model.UserName" placeholder="jdoe" />
+                <ValidationMessage For="() => _model.UserName" />
+            </div>
+
+            <div class="form-group">
                 <Name For="() => _model.Email" />
                 <InputText type="email" class="input-field" autocomplete="off" autocapitalize="off" spellcheck="false" @bind-Value="_model.Email" placeholder="sample@email.com" />
                 <ValidationMessage For="() => _model.Email" />
-                <p class="subtext ml-1 text-xs">@(_isSelf ? "You sign" : "They sign") in with this address.</p>
+                <p class="subtext ml-1 text-xs">@(_isSelf ? "You sign" : "They sign") in with either one. One of them can be left empty.</p>
             </div>
 
             <HorizontalSeparator />
@@ -104,7 +110,12 @@
         _isSelf = target.Id == _user.Id;
         _needsNewCredentials = target.NeedsNewCredentials;
         _generalError = null;
-        _model = new() { DisplayName = target.DisplayName, Email = target.Email ?? string.Empty };
+        _model = new()
+        {
+            DisplayName = target.DisplayName,
+            UserName = target.OwnUserName ?? string.Empty,
+            Email = target.Email ?? string.Empty
+        };
         _editContext = new EditContext(_model);
         _serverErrors = _editContext.CreateServerErrorStore();
 
@@ -129,6 +140,7 @@
                 _user.Id,
                 _targetUserId,
                 _model.DisplayName,
+                _model.UserName,
                 _model.Email,
                 _isSelf ? null : _model.NewPassword,
                 _model.RequirePasswordChange);
@@ -137,6 +149,7 @@
             {
                 _generalError = result.ShowOn(_editContext, _serverErrors,
                     (UserAccountField.DisplayName, nameof(EditUserModel.DisplayName)),
+                    (UserAccountField.UserName, nameof(EditUserModel.UserName)),
                     (UserAccountField.Email, nameof(EditUserModel.Email)),
                     (UserAccountField.NewPassword, nameof(EditUserModel.NewPassword)));
                 return;

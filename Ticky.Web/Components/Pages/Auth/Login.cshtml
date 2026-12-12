@@ -19,9 +19,9 @@
     }
     <div class="auth-section">
         <div class="auth-inp-label">
-            @Html.LabelFor(model => model.Input.Email, new { @class = "auth-label" })
-            @Html.EditorFor(model => model.Input.Email, new { htmlAttributes = new { @class = "auth-input" } })
-            @Html.ValidationMessageFor(model => model.Input.Email)
+            @Html.LabelFor(model => model.Input.UserName, new { @class = "auth-label" })
+            @Html.EditorFor(model => model.Input.UserName, new { htmlAttributes = new { @class = "auth-input", autocomplete = "username", autocapitalize = "off", spellcheck = "false" } })
+            @Html.ValidationMessageFor(model => model.Input.UserName)
         </div>
         <div class="auth-inp-label">
             @Html.LabelFor(model => model.Input.Password, new { @class = "auth-label" })

@@ -14,9 +14,16 @@
             </div>
 
             <div class="form-group">
+                <Name For="() => _userModel.UserName" />
+                <InputText class="input-field" autocomplete="off" autocapitalize="off" spellcheck="false" @bind-Value="_userModel.UserName" placeholder="jdoe" />
+                <ValidationMessage For="() => _userModel.UserName" />
+            </div>
+
+            <div class="form-group">
                 <Name For="() => _userModel.Email" />
                 <InputText type="email" class="input-field" autocomplete="off" autocapitalize="off" spellcheck="false" @bind-Value="_userModel.Email" placeholder="sample@email.com" />
                 <ValidationMessage For="() => _userModel.Email" />
+                <p class="subtext ml-1 text-xs">They sign in with either one. Leave one empty if they don't need it. Without an email address, they get no reminders and can't reset a forgotten password.</p>
             </div>
 
             <div class="form-group">
@@ -77,12 +84,13 @@
 
         try
         {
-            var result = await _userAccountService.CreateUserAsync(_user.Id, _userModel.DisplayName, _userModel.Email, _userModel.Password);
+            var result = await _userAccountService.CreateUserAsync(_user.Id, _userModel.DisplayName, _userModel.UserName, _userModel.Email, _userModel.Password);
 
             if (!result.Succeeded)
             {
                 _generalError = result.ShowOn(_editContext, _serverErrors,
                     (UserAccountField.DisplayName, nameof(UserModel.DisplayName)),
+                    (UserAccountField.UserName, nameof(UserModel.UserName)),
                     (UserAccountField.Email, nameof(UserModel.Email)),
                     (UserAccountField.NewPassword, nameof(UserModel.Password)));
                 return;

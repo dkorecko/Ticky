@@ -34,7 +34,11 @@ public class TrelloImportService
         if (importModel.MemberIdentifiers is not null && importModel.MemberIdentifiers.Length != 0)
         {
             var users = await db.Users
-                .Where(u => importModel.MemberIdentifiers.Contains(u.Email) || importModel.MemberIdentifiers.Contains(u.DisplayName))
+                .Where(u =>
+                    importModel.MemberIdentifiers.Contains(u.Email)
+                    || importModel.MemberIdentifiers.Contains(u.UserName)
+                    || importModel.MemberIdentifiers.Contains(u.DisplayName)
+                )
                 .ToListAsync();
 
             for (int i = 0; i < importModel.MemberIdentifiers.Length; i++)
@@ -45,6 +49,7 @@ public class TrelloImportService
                 var user = users.FirstOrDefault(x =>
                     // Match the database's case-insensitive collation used by the query above.
                     identifier.Equals(x.Email, StringComparison.OrdinalIgnoreCase)
+                    || identifier.Equals(x.UserName, StringComparison.OrdinalIgnoreCase)
                     || identifier.Equals(x.DisplayName, StringComparison.OrdinalIgnoreCase)
                 );
 

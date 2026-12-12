@@ -119,6 +119,9 @@ namespace Ticky.Base
 
             /// <summary>Identity stores e-mails and user names in columns of this length.</summary>
             public const int MAX_EMAIL_LENGTH = 256;
+
+            public const int MIN_USER_NAME_LENGTH = 3;
+            public const int MAX_USER_NAME_LENGTH = 32;
         }
 
         /// <summary>Project exports: templates and full backups, and importing them again.</summary>

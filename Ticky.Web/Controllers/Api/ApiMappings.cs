@@ -75,7 +75,14 @@ public static class ApiMappings
             .ToList();
 
     public static MemberDTO ToDto(this IMembership membership, MembershipSource source) =>
-        new(membership.UserId, membership.User.DisplayName, membership.User.Email, membership.IsAdmin, source);
+        new(
+            membership.UserId,
+            membership.User.DisplayName,
+            membership.User.OwnUserName,
+            membership.User.Email,
+            membership.IsAdmin,
+            source
+        );
 
     /// <summary>
     /// Loads what <see cref="ToSummaryDto"/> and <see cref="ToDetailDto"/> need: memberships with their users, and the

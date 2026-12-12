@@ -39,7 +39,18 @@
                                 <img class="avatar !h-32 !w-32" src="@Constants.ACCESS_UPLOADED_IMAGES_PATH/@user.ProfilePictureFileName" />
                                 <div class="flex w-full flex-1 flex-col items-center px-5 pb-3 select-none">
                                     <div class="max-w-full truncate font-semibold" title="@user.DisplayName">@user.DisplayName</div>
-                                    <div class="max-w-full truncate text-sm" title="@user.Email">@user.Email</div>
+                                    @if (user.HasOwnUserName)
+                                    {
+                                        <div class="max-w-full truncate text-sm" title="@user.UserName">@@@user.UserName</div>
+                                    }
+                                    @if (user.Email is not null)
+                                    {
+                                        <div class="max-w-full truncate text-sm" title="@user.Email">@user.Email</div>
+                                    }
+                                    else
+                                    {
+                                        <div class="subtext max-w-full truncate text-sm italic">No email address</div>
+                                    }
                                     @if (user.Id == _user.Id || _adminIds.Contains(user.Id))
                                     {
                                         <div class="mt-2 flex flex-row gap-1">

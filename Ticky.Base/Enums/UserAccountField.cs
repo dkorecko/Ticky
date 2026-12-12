@@ -6,6 +6,7 @@ public enum UserAccountField
     /// <summary>Not tied to one field, e.g. missing permissions.</summary>
     General,
     DisplayName,
+    UserName,
     Email,
     CurrentPassword,
     NewPassword

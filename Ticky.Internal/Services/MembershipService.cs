@@ -12,8 +12,8 @@ public class MembershipService(IDbContextFactory<DataContext> dbContextFactory)
 
     #region Boards
 
-    /// <summary>Adds the person with this e-mail address to the board as a member.</summary>
-    public async Task<OperationResult<BoardMembership>> AddBoardMemberAsync(int boardId, int userId, string email)
+    /// <summary>Adds the person with this user name or e-mail address to the board as a member.</summary>
+    public async Task<OperationResult<BoardMembership>> AddBoardMemberAsync(int boardId, int userId, string signInName)
     {
         using var db = dbContextFactory.CreateDbContext();
 
@@ -22,7 +22,7 @@ public class MembershipService(IDbContextFactory<DataContext> dbContextFactory)
 
         var memberships = await db.BoardMemberships.Where(x => x.BoardId == boardId).ToListAsync();
 
-        return await AddAsync(db, memberships, userId, email, "board", user => new BoardMembership
+        return await AddAsync(db, memberships, userId, signInName, "board", user => new BoardMembership
         {
             BoardId = boardId,
             UserId = user.Id,
@@ -60,8 +60,11 @@ public class MembershipService(IDbContextFactory<DataContext> dbContextFactory)
 
     #region Projects
 
-    /// <summary>Adds the person with this e-mail address to the project as a member, which opens all its boards to them.</summary>
-    public async Task<OperationResult<ProjectMembership>> AddProjectMemberAsync(int projectId, int userId, string email)
+    /// <summary>
+    /// Adds the person with this user name or e-mail address to the project as a member, which opens all its boards to
+    /// them.
+    /// </summary>
+    public async Task<OperationResult<ProjectMembership>> AddProjectMemberAsync(int projectId, int userId, string signInName)
     {
         using var db = dbContextFactory.CreateDbContext();
 
@@ -70,7 +73,7 @@ public class MembershipService(IDbContextFactory<DataContext> dbContextFactory)
 
         var memberships = await db.ProjectMemberships.Where(x => x.ProjectId == projectId).ToListAsync();
 
-        return await AddAsync(db, memberships, userId, email, "project", user => new ProjectMembership
+        return await AddAsync(db, memberships, userId, signInName, "project", user => new ProjectMembership
         {
             ProjectId = projectId,
             UserId = user.Id,
@@ -109,19 +112,16 @@ public class MembershipService(IDbContextFactory<DataContext> dbContextFactory)
         DataContext db,
         List<T> memberships,
         int userId,
-        string email,
+        string signInName,
         string place,
         Func<User, T> create
     )
         where T : class, IMembership
     {
-        var normalizedEmail = email?.Trim().ToUpperInvariant() ?? string.Empty;
-        var user = normalizedEmail.Length == 0
-            ? null
-            : await db.Users.FirstOrDefaultAsync(x => x.NormalizedEmail == normalizedEmail);
+        var user = await db.Users.FindBySignInNameAsync(signInName);
 
         if (user is null)
-            return OperationResult.Invalid("Email", "There is no user with this e-mail address.");
+            return OperationResult.Invalid("Email", "There is no user with this username or e-mail address.");
 
         // The admin adding people already has access, so adding themselves counts as a duplicate too.
         if (user.Id == userId || memberships.Any(x => x.UserId == user.Id))
