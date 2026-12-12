@@ -49,6 +49,27 @@ public static class SignInNameHelper
         return users.AnyAsync(x => x.Id != exceptUserId && x.NormalizedUserName == normalized);
     }
 
+    /// <summary>
+    /// Whether the database refused the save because another account has the address, which the checks above can miss
+    /// when both save it at the same moment.
+    /// </summary>
+    public static bool IsEmailClash(this DbUpdateException exception) =>
+        Mentions(exception, "EmailIndex", "AspNetUsers.NormalizedEmail");
+
+    /// <summary>Whether the database refused the save because another account has the user name.</summary>
+    public static bool IsUserNameClash(this DbUpdateException exception) =>
+        Mentions(exception, "UserNameIndex", "AspNetUsers.NormalizedUserName");
+
+    /// <summary>
+    /// Whether the database's message names the unique index (MySQL) or its column (SQLite). The values it quotes are
+    /// normalized to upper case, so they can't pass for one of these names.
+    /// </summary>
+    private static bool Mentions(DbUpdateException exception, params string[] names)
+    {
+        var message = exception.InnerException?.Message ?? exception.Message;
+        return names.Any(x => message.Contains(x, StringComparison.Ordinal));
+    }
+
     /// <summary>The same as Identity's default lookup normalizer, used for both user names and e-mails.</summary>
     private static string Normalize(string? value) =>
         value?.Trim().Normalize().ToUpperInvariant() ?? string.Empty;

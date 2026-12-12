@@ -643,9 +643,21 @@ public class UserAccountService(IServiceScopeFactory scopeFactory, ILogger<UserA
         {
             AddIdentityErrors((await save()).Errors, user, result);
         }
+        // Another account saved the same address or user name a moment ago, and the unique index refused this one.
+        catch (DbUpdateException ex) when (ex.IsEmailClash())
+        {
+            result.AddError(UserAccountField.Email, EMAIL_TAKEN);
+        }
+        // Without a chosen user name, the user name is the e-mail address.
+        catch (DbUpdateException ex) when (ex.IsUserNameClash())
+        {
+            if (user.HasOwnUserName)
+                result.AddError(UserAccountField.UserName, USER_NAME_TAKEN);
+            else
+                result.AddError(UserAccountField.Email, EMAIL_TAKEN);
+        }
         catch (DbUpdateException ex)
         {
-            // E.g. another account took the same user name a moment ago and the unique index refused this one.
             logger.LogWarning(ex, "Saving user {UserId} failed.", user.Id);
             result.AddError(UserAccountField.General, "The changes couldn't be saved. Please try again.");
         }

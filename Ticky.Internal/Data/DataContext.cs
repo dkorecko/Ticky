@@ -35,6 +35,10 @@ namespace Ticky.Internal.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            // Identity's own index, made unique. Accounts with a user name of their own no longer have their address
+            // in the unique user name, so this keeps two of them from saving the same address at the same moment.
+            modelBuilder.Entity<User>().HasIndex(x => x.NormalizedEmail).HasDatabaseName("EmailIndex").IsUnique();
+
             modelBuilder
                 .Entity<User>()
                 .HasOne(x => x.EmailVerificationCode)

@@ -65,13 +65,7 @@ public class RegisterModel : PageModel
             // Identity only keeps user names unique, and accounts with a user name of their own keep their address
             // apart from it.
             if (await _userManager.Users.IsEmailTakenAsync(Input.Email))
-            {
-                ModelState.AddModelError(
-                    $"{nameof(Input)}.{nameof(Input.Email)}",
-                    "This e-mail address is already used by another account."
-                );
-                return Page();
-            }
+                return EmailTaken();
 
             var identity = new User
             {
@@ -81,7 +75,17 @@ public class RegisterModel : PageModel
                 ProfilePictureFileName = await _avatarService.FetchAvatarAsync(Input.DisplayName)
             };
 
-            var result = await _userManager.CreateAsync(identity, Input.Password);
+            IdentityResult result;
+
+            try
+            {
+                result = await _userManager.CreateAsync(identity, Input.Password);
+            }
+            // Another account saved the address a moment ago, after the check above.
+            catch (DbUpdateException ex) when (ex.IsEmailClash() || ex.IsUserNameClash())
+            {
+                return EmailTaken();
+            }
 
             if (result.Succeeded)
             {
@@ -126,6 +130,15 @@ public class RegisterModel : PageModel
                 }
         }
 
+        return Page();
+    }
+
+    private PageResult EmailTaken()
+    {
+        ModelState.AddModelError(
+            $"{nameof(Input)}.{nameof(Input.Email)}",
+            "This e-mail address is already used by another account."
+        );
         return Page();
     }
 

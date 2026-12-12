@@ -1048,6 +1048,35 @@ public class UserAccountServiceTest
         Assert.That((await users.FindBySignInNameAsync(" Admin@Test.com "))?.Id, Is.EqualTo(_adminId));
     }
 
+    [TestCase("copy", "jane@test.com", true, false)]
+    [TestCase("jane@test.com", "copy@test.com", false, true)]
+    public void Save_RefusedByAUniqueIndex_TellsWhichSignInNameClashed(
+        string userName,
+        string email,
+        bool emailClash,
+        bool userNameClash
+    )
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<DataContext>();
+        db.Users.Add(new User
+        {
+            DisplayName = "Copy",
+            UserName = userName,
+            NormalizedUserName = userName.ToUpperInvariant(),
+            Email = email,
+            NormalizedEmail = email.ToUpperInvariant(),
+        });
+
+        var refused = Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync())!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused.IsEmailClash(), Is.EqualTo(emailClash));
+            Assert.That(refused.IsUserNameClash(), Is.EqualTo(userNameClash));
+        });
+    }
+
     [Test]
     public async Task UserNameEmailSync_LeavesChosenUserNamesAlone()
     {
@@ -1073,9 +1102,13 @@ public class UserAccountServiceTest
         {
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
             var conflicting = await CreateUserAsync(userManager, "Conflict", "conflict@test.com");
-            // Drifted to an e-mail that is the admin's user name, as the old admin dialog allowed.
-            await scope
-                .ServiceProvider.GetRequiredService<DataContext>()
+            // Drifted to an e-mail that is the admin's user name, as the old admin dialog allowed. Only the admin's
+            // user name still has it: addresses are unique.
+            var db = scope.ServiceProvider.GetRequiredService<DataContext>();
+            await db
+                .Users.Where(x => x.Id == _adminId)
+                .ExecuteUpdateAsync(x => x.SetProperty(y => y.Email, (string?)null).SetProperty(y => y.NormalizedEmail, (string?)null));
+            await db
                 .Users.Where(x => x.Id == conflicting)
                 .ExecuteUpdateAsync(x => x.SetProperty(y => y.Email, "admin@test.com").SetProperty(y => y.NormalizedEmail, "ADMIN@TEST.COM"));
         }
