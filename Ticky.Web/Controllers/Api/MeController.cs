@@ -40,12 +40,12 @@ public class MeController(IDbContextFactory<DataContext> dbContextFactory) : Api
             .AccessibleBy(UserId)
             .WorkOf(UserId)
             .AsSplitQuery()
-            .Select(ApiMappings.CardSummaryProjection)
+            .Select(ApiMappings.CardSummaryProjection())
             .ToListAsync();
 
         var timers = await db.TimeRecords
             .RunningOf(UserId)
-            .Select(ApiMappings.TimeRecordProjection)
+            .Select(ApiMappings.TimeRecordProjection())
             .ToListAsync();
 
         return new WorkDTO(cards, timers);

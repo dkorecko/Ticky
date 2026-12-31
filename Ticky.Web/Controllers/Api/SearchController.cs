@@ -37,7 +37,7 @@ public class SearchController(IDbContextFactory<DataContext> dbContextFactory) :
             .Search(q)
             .Take(limit)
             .AsSplitQuery()
-            .Select(ApiMappings.CardSummaryProjection)
+            .Select(ApiMappings.CardSummaryProjection())
             .ToListAsync();
 
         return Ok(cards);

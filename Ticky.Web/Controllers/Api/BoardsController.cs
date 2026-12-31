@@ -207,7 +207,7 @@ public class BoardsController(
             .AsSplitQuery()
             .OrderBy(x => x.Column.Index)
             .ThenBy(x => x.Index)
-            .Select(ApiMappings.CardSummaryProjection)
+            .Select(ApiMappings.CardSummaryProjection())
             .ToListAsync();
 
         return Ok(result);
@@ -361,7 +361,7 @@ public class BoardsController(
         var columns = await db.Columns
             .Where(x => x.BoardId == id)
             .OrderBy(x => x.Index)
-            .Select(ApiMappings.ColumnProjection)
+            .Select(ApiMappings.ColumnProjection())
             .ToListAsync();
 
         return board.ToDetailDto(userId, columns);

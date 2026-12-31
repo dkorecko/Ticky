@@ -259,7 +259,7 @@ public class CardsController(IDbContextFactory<DataContext> dbContextFactory, Ca
 
         var created = await db.Comments
             .Where(x => x.Id == result.Value!.Id)
-            .Select(ApiMappings.CommentProjection)
+            .Select(ApiMappings.CommentProjection())
             .FirstAsync();
 
         await NotifyCardBoardsAsync(id);
@@ -437,7 +437,7 @@ public class CardsController(IDbContextFactory<DataContext> dbContextFactory, Ca
             .AsNoTracking()
             .AsSplitQuery()
             .Where(x => x.Id == id)
-            .Select(ApiMappings.CardDetailProjection)
+            .Select(ApiMappings.CardDetailProjection())
             .FirstOrDefaultAsync();
     }
 }
