@@ -1,5 +1,5 @@
-using System.Linq.Expressions;
 using System.Text.Json;
+using AlephMapper;
 using Ticky.Base.DTOs.Api;
 
 namespace Ticky.Web.Controllers.Api;
@@ -8,8 +8,12 @@ namespace Ticky.Web.Controllers.Api;
 /// How entities become the API's response shapes, in one place. The projections run as part of the database query,
 /// so only the fields and counts a response needs are read. Boards and projects are mapped after loading instead,
 /// because who administers them is decided by <see cref="Board.IsAdmin(int)"/>.
+/// <para>
+/// AlephMapper generates each projection at build time from the method marked <c>[Projectable]</c>, along with the
+/// mappings that method calls: <c>CardDetailProjection()</c> comes from <see cref="ToDetailDto(Card)"/>.
+/// </para>
 /// </summary>
-public static class ApiMappings
+public static partial class ApiMappings
 {
     #region Boards and projects
 
@@ -30,8 +34,8 @@ public static class ApiMappings
         );
 
     /// <summary>
-    /// A board with its columns, labels and members. Needs what <see cref="ToSummaryDto"/> does, with the members'
-    /// users, plus the labels.
+    /// A board with its columns, labels and members. Needs what <see cref="ToSummaryDto(Board, int)"/> does, with the
+    /// members' users, plus the labels.
     /// </summary>
     public static BoardDetailDTO ToDetailDto(this Board board, int userId, IReadOnlyList<ColumnDTO> columns) =>
         new(
@@ -85,8 +89,9 @@ public static class ApiMappings
         );
 
     /// <summary>
-    /// Loads what <see cref="ToSummaryDto"/> and <see cref="ToDetailDto"/> need: memberships with their users, and the
-    /// user's own favorite.
+    /// Loads what <see cref="ToSummaryDto(Board, int)"/> and
+    /// <see cref="ToDetailDto(Board, int, IReadOnlyList{ColumnDTO})"/> need: memberships with their users, and the user's
+    /// own favorite.
     /// </summary>
     public static IQueryable<Board> WithAccessDetails(this IQueryable<Board> boards, int userId) =>
         boards
@@ -102,8 +107,9 @@ public static class ApiMappings
     public static LabelDTO ToDto(this Label label) =>
         new(label.Id, label.Name, label.BackgroundColor.ToColorInputValue(), label.TextColor.ToColorInputValue());
 
-    public static readonly Expression<Func<Column, ColumnDTO>> ColumnProjection = column =>
-        new ColumnDTO(
+    [Projectable(Name = "ColumnProjection")]
+    public static ColumnDTO ToDto(this Column column) =>
+        new(
             column.Id,
             column.BoardId,
             column.Name,
@@ -120,22 +126,25 @@ public static class ApiMappings
 
     #region Cards
 
-    public static readonly Expression<Func<Comment, CommentDTO>> CommentProjection = comment =>
-        new CommentDTO(
+    [Projectable(Name = "CommentProjection")]
+    public static CommentDTO ToDto(this Comment comment) =>
+        new(
             comment.Id,
             comment.Text,
             comment.CreatedAt,
             comment.CreatedById,
             comment.CreatedBy.DisplayName,
-            comment.Attachments.OrderBy(a => a.Id).Select(a => a.ToDto()).ToList()
+            comment.Attachments.OrderBy(a => a.Id).Select(ToDto).ToList()
         );
 
-    public static readonly Expression<Func<TimeRecord, TimeRecordDTO>> TimeRecordProjection = record =>
-        new TimeRecordDTO(record.Id, record.CardId, record.UserId, record.User.DisplayName, record.StartedAt, record.EndedAt);
+    [Projectable(Name = "TimeRecordProjection")]
+    public static TimeRecordDTO ToDto(this TimeRecord record) =>
+        new(record.Id, record.CardId, record.UserId, record.User.DisplayName, record.StartedAt, record.EndedAt);
 
     /// <summary>A link as seen from the card it starts at (<see cref="CardLink.CardOne"/>).</summary>
-    public static readonly Expression<Func<CardLink, CardLinkDTO>> CardLinkProjection = link =>
-        new CardLinkDTO(
+    [Projectable(Name = "CardLinkProjection")]
+    public static CardLinkDTO ToDto(this CardLink link) =>
+        new(
             link.Id,
             link.Category,
             link.CardTwoId,
@@ -144,8 +153,9 @@ public static class ApiMappings
             link.CardTwo.Column.BoardId
         );
 
-    public static readonly Expression<Func<Card, CardSummaryDTO>> CardSummaryProjection = card =>
-        new CardSummaryDTO(
+    [Projectable(Name = "CardSummaryProjection")]
+    public static CardSummaryDTO ToSummaryDto(this Card card) =>
+        new(
             card.Id,
             card.Number,
             card.Column.Board.Code + "-" + card.Number,
@@ -168,8 +178,9 @@ public static class ApiMappings
             card.Comments.Count
         );
 
-    public static readonly Expression<Func<Card, CardDetailDTO>> CardDetailProjection = card =>
-        new CardDetailDTO(
+    [Projectable(Name = "CardDetailProjection")]
+    public static CardDetailDTO ToDetailDto(this Card card) =>
+        new(
             card.Id,
             card.Number,
             card.Column.Board.Code + "-" + card.Number,
@@ -185,20 +196,17 @@ public static class ApiMappings
             card.Flagged,
             card.SnoozedUntil,
             card.ArchivedAt,
-            card.RepeatInfo == null ? null : card.RepeatInfo.ToDto(),
+            card.RepeatInfo?.ToDto(),
             card.CreatedAt,
             card.CreatedById,
-            card.Assignees.OrderBy(a => a.DisplayName).Select(a => new CardAssigneeDTO(a.Id, a.DisplayName)).ToList(),
-            card.Labels.OrderBy(l => l.Id).Select(l => l.ToDto()).ToList(),
-            card.Subtasks
-                .OrderBy(s => s.Index)
-                .Select(s => new SubtaskDTO(s.Id, s.Text, s.Completed, s.Index, s.Assignees.Select(a => a.Id).ToList()))
-                .ToList(),
-            card.Comments.OrderByDescending(c => c.CreatedAt).AsQueryable().Select(CommentProjection).ToList(),
-            card.Reminders.OrderBy(r => r.At).Select(r => new ReminderDTO(r.Id, r.At)).ToList(),
-            card.Attachments.Where(a => a.CommentId == null).OrderBy(a => a.Id).Select(a => a.ToDto()).ToList(),
-            card.LinkedIssuesOne.OrderBy(l => l.Id).AsQueryable().Select(CardLinkProjection).ToList(),
-            card.TimeRecords.OrderBy(t => t.StartedAt).AsQueryable().Select(TimeRecordProjection).ToList()
+            card.Assignees.OrderBy(a => a.DisplayName).Select(ToAssigneeDto).ToList(),
+            card.Labels.OrderBy(l => l.Id).Select(ToDto).ToList(),
+            card.Subtasks.OrderBy(s => s.Index).Select(ToDto).ToList(),
+            card.Comments.OrderByDescending(c => c.CreatedAt).Select(ToDto).ToList(),
+            card.Reminders.OrderBy(r => r.At).Select(ToDto).ToList(),
+            card.Attachments.Where(a => a.CommentId == null).OrderBy(a => a.Id).Select(ToDto).ToList(),
+            card.LinkedIssuesOne.OrderBy(l => l.Id).Select(ToDto).ToList(),
+            card.TimeRecords.OrderBy(t => t.StartedAt).Select(ToDto).ToList()
         );
 
     public static SubtaskDTO ToDto(this Subtask subtask) =>

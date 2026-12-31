@@ -104,6 +104,6 @@ public class TimeTrackingController(IDbContextFactory<DataContext> dbContextFact
     {
         using var db = dbContextFactory.CreateDbContext();
 
-        return await db.TimeRecords.Where(x => x.Id == recordId).Select(ApiMappings.TimeRecordProjection).FirstAsync();
+        return await db.TimeRecords.Where(x => x.Id == recordId).Select(ApiMappings.TimeRecordProjection()).FirstAsync();
     }
 }

@@ -89,7 +89,7 @@ public class ColumnsController(IDbContextFactory<DataContext> dbContextFactory, 
         var boardId = await db.Columns.Where(x => x.Id == id).Select(x => x.BoardId).FirstAsync();
 
         await NotifyBoardsAsync(boardId);
-        return Ok(await db.Columns.Where(x => x.BoardId == boardId).OrderBy(x => x.Index).Select(ApiMappings.ColumnProjection).ToListAsync());
+        return Ok(await db.Columns.Where(x => x.BoardId == boardId).OrderBy(x => x.Index).Select(ApiMappings.ColumnProjection()).ToListAsync());
     }
 
     /// <summary>Delete a column</summary>
@@ -117,6 +117,6 @@ public class ColumnsController(IDbContextFactory<DataContext> dbContextFactory, 
     {
         using var db = dbContextFactory.CreateDbContext();
 
-        return await db.Columns.Where(x => x.Id == id).Select(ApiMappings.ColumnProjection).FirstAsync();
+        return await db.Columns.Where(x => x.Id == id).Select(ApiMappings.ColumnProjection()).FirstAsync();
     }
 }

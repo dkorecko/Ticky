@@ -37,7 +37,7 @@ public class LinksController(IDbContextFactory<DataContext> dbContextFactory, Ca
         using var db = dbContextFactory.CreateDbContext();
         var link = await db.CardLinks
             .Where(x => x.Id == result.Value!.Id)
-            .Select(ApiMappings.CardLinkProjection)
+            .Select(ApiMappings.CardLinkProjection())
             .FirstAsync();
 
         return CreatedAtAction(nameof(CardsController.Get), "Cards", new { id = cardId }, link);
